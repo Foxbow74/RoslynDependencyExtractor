@@ -23,20 +23,11 @@ namespace SolutionHelper.Infrastructure
             return !_isExecuting && (_canExecute?.Invoke(parameter) ?? true);
         }
 
-        public void Execute(object? parameter)
+        public async void Execute(object? parameter)
         {
             if (!CanExecute(parameter))
                 return;
 
-            var task = new Task(() => ExecuteInner(parameter));
-            
-            task.ConfigureAwait(false);
-
-            task.Start();
-        }
-
-        private async void ExecuteInner(object? parameter)
-        {
             _isExecuting = true;
             RaiseCanExecuteChanged();
             try
