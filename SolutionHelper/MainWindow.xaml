@@ -1,0 +1,279 @@
+﻿<Window x:Class="SolutionHelper.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:avalonedit="http://icsharpcode.net/sharpdevelop/avalonedit"
+        xmlns:sh="clr-namespace:SolutionHelper"
+        xmlns:tabs="clr-namespace:SolutionHelper.Tabs"
+        mc:Ignorable="d" FontSize="14"
+        Title="MainWindow" Height="450" Width="800" d:DataContext="{d:DesignInstance sh:MainWindow}">
+    <Window.Resources>
+        <sh:UnusedVMTemplateSelector x:Key="unusedTemplateSelector">
+            <sh:UnusedVMTemplateSelector.TypeDataTemplate>
+                <DataTemplate DataType="{x:Type tabs:UnusedVM}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Type" FontWeight="Bold" Foreground="DarkRed" Margin="0,0,4,0" FontSize="11" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding Add, Mode=OneTime}" />
+                        <TextBox Text="{Binding Symbol, Mode=OneTime}" IsReadOnly="True" BorderThickness="0" MouseDoubleClick="UIElement_OnMouseUp"/>
+                    </StackPanel>
+                </DataTemplate>
+            </sh:UnusedVMTemplateSelector.TypeDataTemplate>
+            <sh:UnusedVMTemplateSelector.FieldDataTemplate>
+                <DataTemplate DataType="{x:Type tabs:UnusedVM}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="field" FontWeight="Bold" Foreground="DarkOrange" Margin="0,0,4,0" FontSize="11" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding Add, Mode=OneTime}"/>
+                        <TextBox Text="{Binding Symbol, Mode=OneTime}" IsReadOnly="True" BorderThickness="0" MouseDoubleClick="UIElement_OnMouseUp"/>
+                    </StackPanel>
+                </DataTemplate>
+            </sh:UnusedVMTemplateSelector.FieldDataTemplate>
+            <sh:UnusedVMTemplateSelector.MethodDataTemplate>
+                <DataTemplate DataType="{x:Type tabs:UnusedVM}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="method" FontWeight="Bold" Foreground="DarkGreen" Margin="0,0,4,0" FontSize="11" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding Add, Mode=OneTime}"/>
+                        <TextBox Text="{Binding Symbol, Mode=OneTime}" IsReadOnly="True" BorderThickness="0" MouseDoubleClick="UIElement_OnMouseUp"/>
+                    </StackPanel>
+                </DataTemplate>
+            </sh:UnusedVMTemplateSelector.MethodDataTemplate>
+            <sh:UnusedVMTemplateSelector.PropertyDataTemplate>
+                <DataTemplate DataType="{x:Type tabs:UnusedVM}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="prop" FontWeight="Bold" Foreground="DarkBlue" Margin="0,0,4,0" FontSize="11" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding Add, Mode=OneTime}"/>
+                        <TextBox Text="{Binding Symbol, Mode=OneTime}" IsReadOnly="True" BorderThickness="0" MouseDoubleClick="UIElement_OnMouseUp"/>
+                    </StackPanel>
+                </DataTemplate>
+            </sh:UnusedVMTemplateSelector.PropertyDataTemplate>
+        </sh:UnusedVMTemplateSelector>
+        <Style TargetType="{x:Type Button}">
+            <Setter Property="Height" Value="24"/>
+        </Style>
+        <Style TargetType="{x:Type TextBlock}"/>
+        <DataTemplate DataType="{x:Type tabs:ЗагруженоTabViewModel}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <StackPanel Orientation="Horizontal" Margin="10">
+                    <ComboBox Width="400" IsEditable="True" VerticalAlignment="Center" ItemsSource="{Binding SlnPathes}" SelectedValue="{Binding SlnPath}"/>
+                    <Button Content="…" Command="{Binding ВыбратьCommand }" Margin="10,0" Padding="5,0"/>
+                    <Button Content="Загрузить" Command="{Binding ЗагрузитьCommand}" Padding="5,0"/>
+                </StackPanel>
+                <ToolBar Grid.Row="1">
+                    <Button Content="Стили" Command="{Binding СтилиCommand}"/>
+                    <Button Content="Total" Padding="5,0" Command="{Binding TotalCommand}" Margin="5,0"/>
+                </ToolBar>
+                <ListBox  Margin="0,10,0,0" ItemsSource="{Binding Workspaces}" SelectedItem="{Binding SelectedWorkspace}" Grid.Row="2">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal">
+                                <CheckBox IsChecked="{Binding IsMarked}" VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding Title}" Margin="10,0" Foreground="{Binding Brush}"  VerticalAlignment="Center"/>
+                                <Button Content="🗑" ToolTip="Удалить" Padding="5,0" Command="{Binding DeleteCommand}" Margin="5,0"  VerticalAlignment="Center"/>
+                                <Button Content="👣" ToolTip="Сделать слепок" Padding="5,0" Command="{Binding СлепокCommand}" Margin="5,0"  VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Grid>
+        </DataTemplate>
+
+        <DataTemplate DataType="{x:Type tabs:TotalTabViewModel}">
+
+            <Grid Margin="10">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="180"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <TextBlock HorizontalAlignment="Left" Text="{Binding  Data.WorkspaceViewModel.Title}" FontWeight="Bold" Foreground="{Binding Data.WorkspaceViewModel.Brush}"/>
+
+                <ItemsControl Grid.Row="1" ItemsSource="{Binding Data.OtherAnalyzerDatas}" Margin="20,5">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding WorkspaceViewModel.Title}" FontWeight="Bold" FontStyle="Italic"  Foreground="{Binding WorkspaceViewModel.Brush}"/>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <avalonedit:TextEditor x:Name="ResultTextEditor"
+                                           Loaded="ResultTextEditor_Loaded"
+                                           Grid.Row="4"
+                                           SyntaxHighlighting="C#"
+                                           ShowLineNumbers="True"
+                                           FontFamily="Consolas"
+                                           FontSize="14"
+                                           Margin="0,10,0,0"
+                                           VerticalScrollBarVisibility="Auto"
+                                           HorizontalScrollBarVisibility="Auto"
+                                           IsReadOnly="False"/>
+
+                <ScrollViewer Grid.Row="5" VerticalScrollBarVisibility="Auto">
+                    <ItemsControl ItemsSource="{Binding HeaderedDatas}" >
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type tabs:HeaderedData}">
+                                <Expander>
+                                    <Expander.Header>
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="{Binding Title}" FontWeight="Bold" FontSize="12"/>
+                                            <TextBlock Text="{Binding State}" Margin="10,0"  FontSize="12"/>
+                                            <TextBlock Text="{Binding ProgressString}" Margin="0"  FontSize="12" Foreground="DimGray"/>
+                                        </StackPanel>
+                                    </Expander.Header>
+                                    <ItemsControl ItemsSource="{Binding Results}" Margin="40,0,0,5" ItemTemplateSelector="{StaticResource unusedTemplateSelector}">
+
+                                    </ItemsControl>
+                                </Expander>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </Grid>
+
+        </DataTemplate>
+
+        <DataTemplate DataType="{x:Type tabs:СлепокTabViewModel}">
+            <Grid Margin="10">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <TextBlock HorizontalAlignment="Left" Text="{Binding WorkspaceViewModel.Title}" FontWeight="Bold" Foreground="{Binding WorkspaceViewModel.Brush}"/>
+
+                <ComboBox VerticalAlignment="Center" Grid.Row="1" Margin="0,10" HorizontalAlignment="Stretch"
+                          IsEditable="True"
+                          Text="{Binding ProjectName, UpdateSourceTrigger=PropertyChanged}"
+                          ItemsSource="{Binding Projects}"
+                          StaysOpenOnEdit="True"
+                          IsTextSearchEnabled="True"/>
+
+                <ComboBox VerticalAlignment="Center" Grid.Row="2" Margin="0,10" HorizontalAlignment="Stretch"
+                          IsEditable="True"
+                          Text="{Binding TypeName, UpdateSourceTrigger=PropertyChanged}"
+                          ItemsSource="{Binding TypeNameSuggestions}"
+                          StaysOpenOnEdit="True"
+                          IsTextSearchEnabled="True"/>
+
+                <ComboBox VerticalAlignment="Center" Grid.Row="3" Margin="0,10" HorizontalAlignment="Stretch"
+                          IsEditable="True"
+                          Text="{Binding MethodName, UpdateSourceTrigger=PropertyChanged}"
+                          ItemsSource="{Binding MethodNames}"
+                          StaysOpenOnEdit="True"
+                          IsTextSearchEnabled="True"/>
+
+                <Button Content="👣" FontSize="16" ToolTip="Сделать слепок" Command="{Binding Command}" Padding="2" Grid.Column="1" Margin="5,0,0,0" Grid.RowSpan="2"/>
+
+                <avalonedit:TextEditor Loaded="ResultTextEditor_Loaded"
+                                       Grid.Row="5"
+                                       SyntaxHighlighting="C#"
+                                       ShowLineNumbers="True"
+                                       FontFamily="Consolas"
+                                       FontSize="14"
+                                       Margin="0,10,0,0"
+                                       VerticalScrollBarVisibility="Auto"
+                                       HorizontalScrollBarVisibility="Auto"
+                                       IsReadOnly="False"/>
+
+                <StackPanel Orientation="Vertical"  Grid.Column="1" Grid.Row="5" Margin="5,0,0,0" >
+                    <Button Content="🖫" FontSize="16" ToolTip="Сохранить" Command="{Binding SaveAsMdCommand}" VerticalAlignment="Top" 
+                            Padding="2" />
+
+                    <Button Content="P" FontSize="16" ToolTip="Промпт" Command="{Binding PromptCommand}" Padding="2" Margin="0,5"/>
+                </StackPanel>
+
+            </Grid>
+        </DataTemplate>
+
+        <DataTemplate DataType="{x:Type tabs:СтилиTabViewModel}">
+            <Grid Margin="10">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <TextBlock HorizontalAlignment="Left" Text="{Binding WorkspaceViewModel.Title}" FontWeight="Bold" Foreground="{Binding WorkspaceViewModel.Brush}"/>
+
+                <ItemsControl Grid.Row="1" ItemsSource="{Binding WorkspaceViewModels}" Margin="20,5">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding Title}" FontWeight="Bold" FontStyle="Italic"  Foreground="{Binding Brush}"/>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <Button Grid.Row="1" Content="Найти лишнее" Command="{Binding Command}" Margin="10,0" Padding="5,0" Grid.Column="1"/>
+
+                <avalonedit:TextEditor x:Name="ResultTextEditor"
+                                       Loaded="ResultTextEditor_Loaded"
+                                       Grid.Row="5"
+                                       SyntaxHighlighting="C#"
+                                       ShowLineNumbers="True"
+                                       FontFamily="Consolas"
+                                       FontSize="14"
+                                       Margin="0,10,0,0"
+                                       VerticalScrollBarVisibility="Auto"
+                                       HorizontalScrollBarVisibility="Auto"
+                                       IsReadOnly="False"/>
+            </Grid>
+        </DataTemplate>
+    </Window.Resources>
+    <Grid Margin="5">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <TabControl Grid.Row="1" ItemsSource="{Binding Tabs}">
+            <TabControl.ItemTemplate>
+                <DataTemplate>
+                    <StackPanel Orientation="Horizontal" d:DataContext="{d:DesignInstance tabs:AbstractTabViewModel}">
+                        <TextBlock Text="{Binding Title}" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                        <Button Content="×"
+                                Command="{Binding DataContext.CloseTabCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                CommandParameter="{Binding}"
+                                Width="20" Height="20"
+                                Padding="1"
+                                Margin="5,0,0,0"
+                                VerticalAlignment="Center"
+                                ToolTip="Закрыть вкладку"
+                                Style="{x:Null}"/>
+                    </StackPanel>
+                </DataTemplate>
+            </TabControl.ItemTemplate>
+            <TabControl.ContentTemplate>
+                <DataTemplate>
+                    <ContentPresenter Content="{Binding}" />
+                </DataTemplate>
+            </TabControl.ContentTemplate>
+        </TabControl>
+    </Grid>
+</Window>

@@ -1,0 +1,100 @@
+﻿using ICSharpCode.AvalonEdit;
+using Microsoft.Build.Locator;
+using SolutionHelper.Infrastructure;
+using System.Collections.ObjectModel;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using Microsoft.CodeAnalysis;
+using SolutionHelper.Tabs;
+
+namespace SolutionHelper;
+
+/// <summary>
+/// Interaction logic for MainWindow.xaml
+/// </summary>
+public partial class MainWindow : Window
+{
+    public ICommand CloseTabCommand { get; }
+
+    public ObservableCollection<AbstractNotifier> Tabs { get; } = [];
+
+    public MainWindow()
+    {
+        if (!MSBuildLocator.IsRegistered)
+        {
+            MSBuildLocator.RegisterDefaults();
+        }
+
+        DataContext = this;
+
+        Tabs.Add(new ЗагруженоTabViewModel(this));
+
+        InitializeComponent();
+        CloseTabCommand = new RelayCommand(ExecuteCloseTabCommand, CanExecuteCloseTab);
+    }
+
+    private bool CanExecuteCloseTab(object? p)
+    {
+        return p is AbstractWorkTabViewModel || p is TotalTabViewModel;
+    }
+
+    private void ExecuteCloseTabCommand(object param)
+    {
+        if (param is AbstractTabViewModel vm)
+        {
+            vm.OnClose();
+            vm.Dispose();
+            Tabs.Remove(vm);
+        }
+    }
+
+    private void ResultTextEditor_Loaded(object sender, RoutedEventArgs e)
+    {
+        if (sender is TextEditor { DataContext: AbstractWorkTabViewModel vm } editor)
+        {
+            vm.TextEditor = editor;
+        }
+        else if (sender is TextEditor { DataContext: TotalTabViewModel total } teditor)
+        {
+            total.TextEditor = teditor;
+        }
+    }
+
+    private void UIElement_OnMouseUp(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is TextBox tb)
+        {
+            tb.SelectionStart = 0;
+            tb.SelectionLength = tb.Text.Length;
+            Clipboard.SetText(tb.Text);
+        }
+    }
+}
+
+public class UnusedVMTemplateSelector : DataTemplateSelector
+{
+    public DataTemplate MethodDataTemplate { get; set; }
+
+    public DataTemplate PropertyDataTemplate { get; set; }
+
+    public DataTemplate TypeDataTemplate { get; set; }
+    
+    public DataTemplate FieldDataTemplate { get; set; }
+
+    public override DataTemplate SelectTemplate(object item, DependencyObject container)
+    {
+        if (item is UnusedVM vm)
+        {
+            return vm.Kind switch
+            {
+                SymbolKind.Method => MethodDataTemplate,
+                SymbolKind.Property => PropertyDataTemplate,
+                SymbolKind.NamedType => TypeDataTemplate,
+                SymbolKind.Field => FieldDataTemplate,
+                _ => base.SelectTemplate(item, container)
+            };
+        }
+        return base.SelectTemplate(item, container);
+    }
+}

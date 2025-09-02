@@ -1,0 +1,8 @@
+C:\PRGWORK\SP\General\src\SocialProtect.Client12.sln
+C:\PRGWORK\PK8\General\src\EmploymentCenter.Client12.sln
+C:\PRGWORK\PK8\General\src\Kiosk\src\EmploymentCenter.Kiosk.sln
+C:\PRGWORK\SP\General\src\Kiosk\src\SocialProtect.Kiosk.sln
+C:\PRGWORK\SP\Sandboxes\Chernyshenko\RoslynDependencyExtractor\RoslynDependencyExtractor.sln
+C:\PRGWORK\PK8\General\src\EmploymentCenter.Server12.sln
+C:\PRGWORK\SP\General\src\SocialProtect.Server.Web12.sln
+C:\PRG\Echorogue\Echorogue.sln
