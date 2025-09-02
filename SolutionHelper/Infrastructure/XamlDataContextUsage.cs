@@ -20,6 +20,10 @@ public static class XamlDataContextUsage
     private static readonly Regex RxXType =
         new(@"\{x:Type\s+(?<qname>[\p{L}_][\p{L}\p{Nd}_]*:[\p{L}_][\p{L}\p{Nd}_]*)\}", RegexOptions.Compiled);
 
+    // {x:Static prefix:Type.Member} -> группа qname = "prefix:Type.Member"
+    private static readonly Regex RxXStatic =
+        new(@"\{x:Static\s+(?<qname>[\p{L}_][\p{L}\p{Nd}_]*:[\p{L}_][\p{L}\p{Nd}_]*\.[\p{L}_][\p{L}\p{Nd}_]*)\}", RegexOptions.Compiled);
+
     // {d:DesignInstance Type=prefix:TypeName}  или {d:DesignInstance prefix:TypeName ...}
     private static readonly Regex RxDesignInstance =
         new(@"\{d:DesignInstance\b[^}]*?(?:Type\s*=\s*)?(?<qname>[\p{L}_][\p{L}\p{Nd}_]*:[\p{L}_][\p{L}\p{Nd}_]*)}", RegexOptions.Compiled);
@@ -94,6 +98,20 @@ public static class XamlDataContextUsage
             }
         }
 
+        // 9) Статические члены через {x:Static prefix:Type.Member}
+        foreach (var (prefix, typeName, member) in ExtractXStaticMembers(uncommented))
+        {
+            if (!xmlnsMap.TryGetValue(prefix, out var map)) continue;
+
+            var metadata = $"{map.clrNs}.{typeName}";
+            if (compilation.GetTypeByMetadataName(metadata) is not ITypeSymbol t) continue;
+
+            var sym = t.GetMembers(member).FirstOrDefault(m =>
+                m.IsStatic && (m is IPropertySymbol || m is IFieldSymbol));
+            if (sym != null)
+                result.Add($"{TrimGlobal(t)}.{sym.Name}");
+        }
+
         return result.OrderBy(s => s).ToArray();
     }
 
@@ -124,6 +142,25 @@ public static class XamlDataContextUsage
         }
 
         return set;
+    }
+
+    private static IEnumerable<(string prefix, string typeName, string member)> ExtractXStaticMembers(string fullText)
+    {
+        foreach (Match m in RxXStatic.Matches(fullText))
+        {
+            var qn = m.Groups["qname"].Value; // prefix:Type.Member
+            var parts = qn.Split(':');
+            if (parts.Length != 2) continue;
+
+            var prefix = parts[0];
+            var typeMember = parts[1];
+            var dot = typeMember.LastIndexOf('.');
+            if (dot <= 0 || dot >= typeMember.Length - 1) continue;
+
+            var typeName = typeMember[..dot];
+            var member = typeMember[(dot + 1)..];
+            yield return (prefix, typeName, member);
+        }
     }
 
     private static IEnumerable<string> ExtractBindingPathsFromSubtree(XElement subtree)
