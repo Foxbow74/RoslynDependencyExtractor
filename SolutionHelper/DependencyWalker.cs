@@ -39,7 +39,7 @@ class DependencyWalker : CSharpSyntaxWalker
 
         if (_visited.Contains(symbol, SymbolEqualityComparer.Default)) return;
 
-        CollectDependenciesAsync(symbol, _depth).Wait();
+        CollectDependenciesAsync(symbol, _depth).GetAwaiter().GetResult();
         base.VisitInvocationExpression(node);
     }
 
@@ -56,7 +56,8 @@ class DependencyWalker : CSharpSyntaxWalker
 
         if (_visited.Contains(symbol, SymbolEqualityComparer.Default)) return;
 
-        CollectDependenciesAsync(symbol, _depth).Wait();
+        CollectDependenciesAsync(symbol, _depth).GetAwaiter().GetResult();
+        base.VisitIdentifierName(node);
     }
 
     public async Task CollectDependenciesAsync(ISymbol symbol, int depth)
@@ -75,8 +76,8 @@ class DependencyWalker : CSharpSyntaxWalker
 
                     Debug.WriteLine(symbol + " => " + doc.Name);
 
-                    var root = await loc.SourceTree.GetRootAsync();
-                    var model = await doc.GetSemanticModelAsync();
+                    var root = await loc.SourceTree.GetRootAsync().ConfigureAwait(false);
+                    var model = await doc.GetSemanticModelAsync().ConfigureAwait(false);
                     if (model == null) continue;
 
                     var walker = new DependencyWalker(model, _project, _visited, _docs, depth + 1, _progress);
