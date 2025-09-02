@@ -10,7 +10,6 @@ namespace SolutionHelper.Tabs;
 public class ЗагруженоTabViewModel : AbstractTabViewModel
 {
     private const string SlnHistoryFile = "sln_history.txt";
-    private List<string> _slnHistory = new();
 
     public ЗагруженоTabViewModel(MainWindow mainWindow)
     {
@@ -38,7 +37,7 @@ public class ЗагруженоTabViewModel : AbstractTabViewModel
 
     public RelayCommand TotalCommand { get; }
 
-    public RelayCommand ВыбратьCommand => new(_ => Выбрать(), _ => !string.IsNullOrEmpty(SlnPath));
+    public RelayCommand ВыбратьCommand => new(_ => Выбрать(), _ => true);
 
     public RelayCommand ЗагрузитьCommand => new(_ => Загрузить(), _ => !string.IsNullOrEmpty(SlnPath));
 
@@ -59,22 +58,25 @@ public class ЗагруженоTabViewModel : AbstractTabViewModel
     {
         if (File.Exists(SlnHistoryFile))
         {
-            _slnHistory = File.ReadAllLines(SlnHistoryFile).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct().ToList();
-            foreach (var path in _slnHistory)
+            SlnPaths.Clear();
+            foreach (var s in File.ReadAllLines(SlnHistoryFile).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct().OrderBy(s => s))
             {
-                SlnPathes.Add(path);
+                if (File.Exists(s))
+                {
+                    SlnPaths.Add(s);
+                }
             }
-            SlnPath = SlnPathes.FirstOrDefault();
+            SlnPath = SlnPaths.FirstOrDefault();
         }
     }
 
-    public List<string> SlnPathes { get; } = [];
+    public ObservableCollection<string> SlnPaths { get; } = [];
     
     public WorkspaceViewModel SelectedWorkspace { get; set; }
 
     private void SaveSlnHistory()
     {
-        File.WriteAllLines(SlnHistoryFile, _slnHistory);
+        File.WriteAllLines(SlnHistoryFile, SlnPaths);
     }
 
     private void Выбрать()
@@ -90,13 +92,11 @@ public class ЗагруженоTabViewModel : AbstractTabViewModel
         if (dialog.ShowDialog() == true)
         {
             var selectedPath = dialog.FileName;
-            if (!_slnHistory.Contains(selectedPath))
+            if (!SlnPaths.Contains(selectedPath))
             {
-                _slnHistory.Add(selectedPath);
-                SlnPathes.Add(selectedPath);
+                SlnPaths.Add(selectedPath);
                 SaveSlnHistory();
             }
-            OnPropertyChanged(nameof(SlnPathes));
 
             SlnPath = selectedPath;
             OnPropertyChanged(nameof(SlnPath));

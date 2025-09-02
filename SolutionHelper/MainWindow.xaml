@@ -59,7 +59,7 @@
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
                 <StackPanel Orientation="Horizontal" Margin="10">
-                    <ComboBox Width="400" IsEditable="True" VerticalAlignment="Center" ItemsSource="{Binding SlnPathes}" SelectedValue="{Binding SlnPath}"/>
+                    <ComboBox Width="400" IsEditable="True" VerticalAlignment="Center" ItemsSource="{Binding SlnPaths}" SelectedValue="{Binding SlnPath}"/>
                     <Button Content="…" Command="{Binding ВыбратьCommand }" Margin="10,0" Padding="5,0"/>
                     <Button Content="Загрузить" Command="{Binding ЗагрузитьCommand}" Padding="5,0"/>
                 </StackPanel>
