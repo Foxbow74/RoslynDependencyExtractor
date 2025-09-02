@@ -9,7 +9,7 @@ namespace SolutionHelper.Infrastructure;
 
 public class AnalyzerProjectData : AbstractNotifier
 {
-    public AnalyzerProjectData(AnalyzerData data, string name, IEnumerable<Project> projects)
+    public AnalyzerProjectData(AnalyzerWorkspaceData data, string name, IEnumerable<Project> projects)
     {
         var arr = projects.ToArray();
         Debug.Assert(arr.Length > 0);
@@ -26,6 +26,8 @@ public class AnalyzerProjectData : AbstractNotifier
         Compilations = arr.Select(data.GetCompilation).ToList();
     }
 
+    public HashSet<IAnalyzer> AnalyzersDone { get; } = [];
+
     public Project[] Projects { get; set; }
 
     public List<Compilation> Compilations { get; set; }
@@ -38,13 +40,11 @@ public class AnalyzerProjectData : AbstractNotifier
 
     public Solution Solution { get; }
 
-    public AnalyzerData Data { get; }
+    public AnalyzerWorkspaceData Data { get; }
 
     public ConcurrentSymbolHashSet<INamedTypeSymbol> AllTypes { get; } = new();
 
     public Dictionary<ISymbol,List<Solution>> UseOther { get; } = new();
-
-    public ConcurrentSymbolHashSet<INamedTypeSymbol> UnusedTypes { get; } = new();
 
     public ConcurrentSymbolHashSet<ISymbol> AllMembers { get; set; } = new();
     

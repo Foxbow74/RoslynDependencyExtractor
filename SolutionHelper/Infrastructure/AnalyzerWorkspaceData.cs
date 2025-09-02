@@ -1,0 +1,86 @@
+﻿using Microsoft.CodeAnalysis;
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.IO;
+using System.Text.RegularExpressions;
+
+namespace SolutionHelper.Infrastructure;
+
+public class AnalyzerWorkspaceData : AbstractNotifier
+{
+    public WorkspaceViewModel WorkspaceViewModel { get; }
+
+    public ConcurrentSymbolHashSet<ISymbol> AllMembers { get; set; } = new();
+
+    public bool IsReady => WorkspaceViewModel.IsReady;
+
+    public bool Enabled => WorkspaceViewModel.Enabled;
+
+    public ObservableCollection<AnalyzerProjectData> AnalyzedProjects { get; } = [];
+
+    public Solution Solution => WorkspaceViewModel.Workspace.CurrentSolution;
+
+    public AnalyzerWorkspaceData(WorkspaceViewModel workspaceViewModel)
+    {
+        WorkspaceViewModel = workspaceViewModel;
+        WorkspaceViewModel.PropertyChanged += OnWorkspaceViewModelOnPropertyChanged;
+    }
+
+    public Compilation GetCompilation(Project project)
+    {
+        return WorkspaceViewModel.GetCompilation(project);
+    }
+
+    private void OnWorkspaceViewModelOnPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (sender is WorkspaceViewModel vm)
+        {
+            if (e.PropertyName == nameof(WorkspaceViewModel.Enabled))
+            {
+                OnPropertyChanged(nameof(Enabled));
+            }
+
+            if (e.PropertyName == nameof(WorkspaceViewModel.IsReady))
+            {
+                OnPropertyChanged(nameof(IsReady));
+            }
+        }
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        WorkspaceViewModel.PropertyChanged -= OnWorkspaceViewModelOnPropertyChanged;
+    }
+
+    public void Prepare()
+    {
+        AnalyzedProjects.Clear();
+
+        var slnPath = WorkspaceViewModel.FileName;
+        var slnProjectPaths = File.ReadAllLines(slnPath)
+            .Where(line => line.StartsWith("Project("))
+            .Select(line =>
+            {
+                var match = Regex.Match(line, @"""[^""]+"",\s*""([^""]+\.csproj)""");
+                return match.Success ? match.Groups[1].Value.Replace('\\', Path.DirectorySeparatorChar) : null;
+            })
+            .Where(path => path != null)
+            .Select(path => Path.GetFullPath(Path.Combine(Path.GetDirectoryName(slnPath)!, path!)))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var group in Solution.Projects.GroupBy(e => Path.GetFileNameWithoutExtension(e.FilePath)))
+        {
+            var projects = group.ToList();
+            if (!string.IsNullOrEmpty(projects[0].FilePath) &&
+                slnProjectPaths.Contains(Path.GetFullPath(projects[0].FilePath!)))
+            {
+                AnalyzedProjects.Add(new AnalyzerProjectData(this, group.Key, group));
+            }
+            else
+            {
+                Debugger.Break();
+            }
+        }
+    }
+}

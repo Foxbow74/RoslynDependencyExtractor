@@ -11,24 +11,14 @@ public static class GlobalInfo
 
     public static ConcurrentSymbolHashSet<INamedTypeSymbol> UsedAsAssignableFrom { get; } = new();
 
-    private static Dictionary<WorkspaceViewModel, AnalyzerData> _datas = [];
+    private static readonly Dictionary<WorkspaceViewModel, AnalyzerWorkspaceData> _datas = [];
 
-    public static AnalyzerData GetData(WorkspaceViewModel model)
+    public static AnalyzerWorkspaceData GetData(WorkspaceViewModel model)
     {
         if (!_datas.TryGetValue(model, out var data))
         {
-            data = new AnalyzerData(model);
+            data = new AnalyzerWorkspaceData(model);
             _datas.Add(model, data);
-        }
-
-        return data;
-    }
-
-    public static AnalyzerData GetData(WorkspaceViewModel model, IEnumerable<AnalyzerData> datas)
-    {
-        if (!_datas.TryGetValue(model, out var data))
-        {
-            data = new AnalyzerData(model, datas);
         }
 
         return data;

@@ -19,7 +19,7 @@ public class TotalTabViewModel : AbstractTabViewModel
 
     public TotalTabViewModel(WorkspaceViewModel workspaceViewModel, List<WorkspaceViewModel> workspaceViewModels)
     {
-        Data = GlobalInfo.GetData(workspaceViewModel, workspaceViewModels.Select(GlobalInfo.GetData));
+        Data = new AnalyzerData(GlobalInfo.GetData(workspaceViewModel), workspaceViewModels.Where(e=>e!=workspaceViewModel).Select(GlobalInfo.GetData));
         Data.PropertyChanged += OnDataPropertyChanged;
         Run();
     }
@@ -41,7 +41,7 @@ public class TotalTabViewModel : AbstractTabViewModel
 
             HeaderedDatas.Clear();
 
-            foreach (var projectData in Data.AnalyzedProjects.OrderBy(e=>e.FilePath))
+            foreach (var projectData in Data.CurentData.AnalyzedProjects.OrderBy(e=>e.FilePath))
             {
                 var hd = new HeaderedData(projectData);
                 HeaderedDatas.Add(hd);
@@ -101,12 +101,15 @@ public class TotalTabViewModel : AbstractTabViewModel
         {
             sb.AppendLine($"={projectData.Name}=");
 
-            Print(projectData.UnusedTypes.OrderBy(e => e.ToDisplayString()), "Types");
+            var unusedTypes = projectData.AllTypes.Where(e => !GlobalInfo.UsedTypes.Contains(e)).OrderBy(e => e.ToDisplayString()).ToList();
 
-            var members = projectData.AllMembers.Where(e=>!GlobalInfo.UsedMembers.Contains(e)).OrderBy(e => e.ToDisplayString()).ToList();
-            Print(members.Where(e => e.Kind == SymbolKind.Field), "Fields");
-            Print(members.Where(e => e.Kind == SymbolKind.Property), "Properties");
-            Print(members.Where(e => e.Kind == SymbolKind.Method), "Methods");
+            Print(unusedTypes, "Types");
+
+            var unusedMembers = projectData.AllMembers.Where(e => !GlobalInfo.UsedMembers.Contains(e)).OrderBy(e => e.ToDisplayString()).ToList();
+
+            Print(unusedMembers.Where(e => e.Kind == SymbolKind.Field), "Fields");
+            Print(unusedMembers.Where(e => e.Kind == SymbolKind.Property), "Properties");
+            Print(unusedMembers.Where(e => e.Kind == SymbolKind.Method), "Methods");
 
             if (projectData.UseOther.Count > 0)
             {
@@ -125,7 +128,7 @@ public class TotalTabViewModel : AbstractTabViewModel
         {
             Title = "Save Wiki Text",
             Filter = "Text Files (*.txt)|*.txt|All Files (*.*)|*.*",
-            FileName = Path.GetFileNameWithoutExtension(Data.WorkspaceViewModel.FileName) + ".txt",
+            FileName = Path.GetFileNameWithoutExtension(Data.CurentData.Solution.FilePath) + ".txt",
             DefaultExt = ".txt"
         };
 
@@ -167,14 +170,13 @@ public class TotalTabViewModel : AbstractTabViewModel
             new CheckAssignableFrom(),
             new CollectTypesUsedInXaml(),
             new CheckTypeExceptionsUsage(),
-            new CheckTypeUsage(),
+            new CheckTypeUsage(false),
+            new CheckTypeUsage(true),
             new MemberCollector(),
             new CheckAttributedMembers(),
             new CollectMembersUsedInXaml(),
-            new CheckMembersUsage(),
-            new CheckMembersOtherUsage(),
-            //new CheckMemberUsage(),
-            //new CheckMemberInOtherUsage(),
+            new CheckMembersUsage(false),
+            new CheckMembersUsage(true),
             new FinalReport()
         };
 

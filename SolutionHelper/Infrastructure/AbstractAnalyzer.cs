@@ -14,6 +14,8 @@ public abstract class AbstractAnalyzerEx<T>: IAnalyzerEx
     public int Current { get; protected set; }
 
     public int Pages { get; protected set; }
+    
+    public bool InOther { get; protected set; }
 
     public void Init(IEnumerable<AnalyzerProjectData> projectDatas, CancellationToken token)
     {
@@ -63,9 +65,5 @@ public interface IAnalyzerEx : IAnalyzer
     float Total { get; }
     int Current { get; }
     int Pages { get; }
-}
-
-public interface IOtherAnalyzer
-{
-
+    bool InOther { get; }
 }

@@ -1,5 +1,6 @@
 ﻿using Microsoft.CodeAnalysis;
 using SolutionHelper.Infrastructure;
+using SolutionHelper.Tabs;
 using static SolutionHelper.Infrastructure.NamedTypeSymbolDisplayStringComparer;
 
 namespace SolutionHelper.Analyzers;
@@ -26,7 +27,7 @@ public class MemberCollector : AbstractAnalyzer
         {
             if (token.IsCancellationRequested) return;
 
-            if (projectData.UnusedTypes.Contains(type)) continue;
+            if (GlobalInfo.UsedTypes.Contains(type)) continue;
 
             var baseAndInterfaces = new HashSet<ISymbol>(GetBaseMembers(type).Concat(GetInterfacesMembers(type)), SymbolStringComparer<ISymbol>.Instance);
 

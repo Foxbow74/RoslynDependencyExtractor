@@ -1,44 +1,28 @@
 ﻿using Microsoft.CodeAnalysis;
-using System.Collections.ObjectModel;
+using SolutionHelper.Analyzers;
 using System.ComponentModel;
 using System.Diagnostics;
-using System.IO;
-using System.Text.RegularExpressions;
-using SolutionHelper.Analyzers;
 
 namespace SolutionHelper.Infrastructure;
 
 public class AnalyzerData : AbstractNotifier
 {
-    public WorkspaceViewModel WorkspaceViewModel { get; }
+    public AnalyzerWorkspaceData CurentData { get; }
 
-    public List<AnalyzerData> OtherAnalyzerDatas { get; set; } = [];
+    public List<AnalyzerWorkspaceData> OtherAnalyzerWorkspaceDatas { get; set; } = [];
 
-    public IEnumerable<AnalyzerData> AllAnalyzerDatas => new[] { this }.Concat(OtherAnalyzerDatas);
+    public IEnumerable<AnalyzerWorkspaceData> AllAnalyzerWorkspaceDatas => new[] { CurentData }.Concat(OtherAnalyzerWorkspaceDatas);
 
-    public ConcurrentSymbolHashSet<ISymbol> AllMembers { get; set; } = new();
+    public bool IsReady => AllAnalyzerWorkspaceDatas.Select(e=>e.WorkspaceViewModel).All(e => e.IsReady);
 
-    public bool IsReady => AllAnalyzerDatas.Select(e=>e.WorkspaceViewModel).All(e => e.IsReady);
+    public bool Enabled => AllAnalyzerWorkspaceDatas.Select(e => e.WorkspaceViewModel).All(e => e.Enabled);
 
-    public bool Enabled => AllAnalyzerDatas.Select(e => e.WorkspaceViewModel).All(e => e.Enabled);
-
-    public ObservableCollection<AnalyzerProjectData> AnalyzedProjects { get; } = [];
-
-    public IEnumerable<AnalyzerProjectData> OtherProjects => OtherAnalyzerDatas.SelectMany(e => e.AnalyzedProjects).Distinct();
-    
-    public Solution Solution => WorkspaceViewModel.Workspace.CurrentSolution;
-
-    public AnalyzerData(WorkspaceViewModel workspaceViewModel)
+    public AnalyzerData(AnalyzerWorkspaceData current, IEnumerable<AnalyzerWorkspaceData> other)
     {
-        WorkspaceViewModel = workspaceViewModel;
-        WorkspaceViewModel.PropertyChanged += OnWorkspaceViewModelOnPropertyChanged;
-    }
-
-    public AnalyzerData(WorkspaceViewModel workspaceViewModel, IEnumerable<AnalyzerData> datas) :this(workspaceViewModel)
-    {
-        OtherAnalyzerDatas = datas.ToList();
+        CurentData = current;
+        OtherAnalyzerWorkspaceDatas = other.ToList();
         
-        foreach (var analyzerData in OtherAnalyzerDatas)
+        foreach (var analyzerData in AllAnalyzerWorkspaceDatas)
         {
             analyzerData.PropertyChanged += OnWorkspaceViewModelOnPropertyChanged;
         }
@@ -46,13 +30,10 @@ public class AnalyzerData : AbstractNotifier
     
     public Compilation GetCompilation(Project project)
     {
-        if (WorkspaceViewModel.Workspace.CurrentSolution == project.Solution)
-            return WorkspaceViewModel.GetCompilation(project);
-        
-        foreach (var workspaceViewModel in OtherAnalyzerDatas.Select(e=>e.WorkspaceViewModel))
+        foreach (var data in AllAnalyzerWorkspaceDatas)
         {
-            if (workspaceViewModel.Workspace.CurrentSolution == project.Solution)
-                return workspaceViewModel.GetCompilation(project);
+            if (data.Solution == project.Solution)
+                return data.GetCompilation(project);
         }
 
         throw new NotImplementedException();
@@ -60,20 +41,7 @@ public class AnalyzerData : AbstractNotifier
 
     private void OnWorkspaceViewModelOnPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (sender is WorkspaceViewModel vm)
-        {
-            if (e.PropertyName == nameof(WorkspaceViewModel.Enabled))
-            {
-                OnPropertyChanged(nameof(Enabled));
-            }
-
-            if (e.PropertyName == nameof(WorkspaceViewModel.IsReady))
-            {
-                OnPropertyChanged(nameof(IsReady));
-            }
-        }
-
-        if (sender is AnalyzerData ad)
+        if (sender is AnalyzerWorkspaceData ad)
         {
             if (e.PropertyName == nameof(Enabled))
             {
@@ -89,8 +57,7 @@ public class AnalyzerData : AbstractNotifier
 
     protected override void Dispose(bool disposing)
     {
-        WorkspaceViewModel.PropertyChanged -= OnWorkspaceViewModelOnPropertyChanged;
-        foreach (var analyzerData in OtherAnalyzerDatas)
+        foreach (var analyzerData in AllAnalyzerWorkspaceDatas)
         {
             analyzerData.PropertyChanged -= OnWorkspaceViewModelOnPropertyChanged;
         }
@@ -98,32 +65,9 @@ public class AnalyzerData : AbstractNotifier
 
     public void Prepare()
     {
-        AnalyzedProjects.Clear();
-
-        var slnPath = WorkspaceViewModel.FileName;
-        var slnProjectPaths = File.ReadAllLines(slnPath)
-            .Where(line => line.StartsWith("Project("))
-            .Select(line =>
-            {
-                var match = Regex.Match(line, @"""[^""]+"",\s*""([^""]+\.csproj)""");
-                return match.Success ? match.Groups[1].Value.Replace('\\', Path.DirectorySeparatorChar) : null;
-            })
-            .Where(path => path != null)
-            .Select(path => Path.GetFullPath(Path.Combine(Path.GetDirectoryName(slnPath)!, path!)))
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
-
-        foreach (var group in Solution.Projects.GroupBy(e => Path.GetFileNameWithoutExtension(e.FilePath)))
+        foreach (var data in AllAnalyzerWorkspaceDatas)
         {
-            var projects = group.ToList();
-            if (!string.IsNullOrEmpty(projects[0].FilePath) &&
-                slnProjectPaths.Contains(Path.GetFullPath(projects[0].FilePath!)))
-            {
-                AnalyzedProjects.Add(new AnalyzerProjectData(this, group.Key, group));
-            }
-            else
-            {
-                Debugger.Break();
-            }
+            data.Prepare();
         }
     }
 
@@ -135,20 +79,23 @@ public class AnalyzerData : AbstractNotifier
 
         var percent = 0;
 
+        var analyzedProjects = CurentData.AnalyzedProjects.Where(e=>e.AnalyzersDone.Add(analyzer)).ToList();
+        var otherProjects = OtherAnalyzerWorkspaceDatas.SelectMany(d => d.AnalyzedProjects).Where(e => e.AnalyzersDone.Add(analyzer)).ToList();
+
         if (analyzer is AbstractAnalyzer aa)
         {
             var current = 0;
-            foreach (var projectData in AnalyzedProjects)
+            foreach (var projectData in analyzedProjects)
             {
                 projectData.HeaderedData.Progress.Report("(wait...)");
                 await Task.Yield();
             }
 
-            var total = AnalyzedProjects.Count;
+            var total = analyzedProjects.Count;
             progress.Report((analyzer, $"begin: {total} projects"));
             await Task.Yield();
 
-            await Parallel.ForEachAsync(AnalyzedProjects, new ParallelOptions { MaxDegreeOfParallelism = degree, CancellationToken = token }, async (projectData, ct) =>
+            await Parallel.ForEachAsync(analyzedProjects, new ParallelOptions { MaxDegreeOfParallelism = degree, CancellationToken = token }, async (projectData, ct) =>
             {
                 if (ct.IsCancellationRequested) return;
 
@@ -173,14 +120,7 @@ public class AnalyzerData : AbstractNotifier
         }
         else if (analyzer is IAnalyzerEx aae)
         {
-            if (aae is IOtherAnalyzer)
-            {
-                aae.Init(OtherProjects, token);
-            }
-            else
-            {
-                aae.Init(AnalyzedProjects, token);
-            }
+            aae.Init(aae.InOther ? otherProjects : analyzedProjects, token);
 
             progress.Report((analyzer, $"begin {aae.Total}"));
             await Task.Yield();

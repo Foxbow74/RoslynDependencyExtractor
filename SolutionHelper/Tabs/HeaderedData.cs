@@ -51,22 +51,31 @@ public class HeaderedData : AbstractNotifier
 
     public void UpdateState()
     {
-        var usedMembersCount = 0;
+        var unusedMembersCount = 0;
         foreach (var member in ProjectData.AllMembers)
         {
             if (!GlobalInfo.UsedMembers.Contains(member))
             {
-                usedMembersCount++;
+                unusedMembersCount++;
             }
         }
 
+        var unusedMembersCount1 = ProjectData.AllMembers.Count(e => !GlobalInfo.UsedMembers.Contains(e));
+
+        if (unusedMembersCount != unusedMembersCount1)
+        {
+            Debugger.Break();
+        }
+        
+        var unusedTypesCount = ProjectData.AllTypes.Count(e => !GlobalInfo.UsedTypes.Contains(e));
+
         Dispatcher.BeginInvoke(() =>
         {
-            State = $"{ProjectData.UnusedTypes.Count}/{usedMembersCount}/{ProjectData.UseOther.Count}";
+            State = $"{unusedTypesCount}/{unusedMembersCount}/{ProjectData.UseOther.Count}";
             OnPropertyChanged(nameof(State));
         }, DispatcherPriority.ApplicationIdle);
 
-        IsEmpty = ProjectData.UnusedTypes.Count == 0 && usedMembersCount == 0 && ProjectData.UseOther.Count == 0;
+        IsEmpty = unusedTypesCount == 0 && unusedMembersCount == 0 && ProjectData.UseOther.Count == 0;
     }
 
     public void Report()
@@ -79,7 +88,7 @@ public class HeaderedData : AbstractNotifier
 
             List<UnusedVM> vms = [];
 
-            foreach (var symbol in ProjectData.UnusedTypes)
+            foreach (var symbol in ProjectData.AllTypes.Except(GlobalInfo.UsedTypes))
             {
                 vms.Add(new UnusedVM(symbol, ""));
             }

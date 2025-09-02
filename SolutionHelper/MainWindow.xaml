@@ -98,9 +98,9 @@
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
 
-                <TextBlock HorizontalAlignment="Left" Text="{Binding  Data.WorkspaceViewModel.Title}" FontWeight="Bold" Foreground="{Binding Data.WorkspaceViewModel.Brush}"/>
+                <TextBlock HorizontalAlignment="Left" Text="{Binding  Data.CurentData.WorkspaceViewModel.Title}" FontWeight="Bold" Foreground="{Binding Data.WorkspaceViewModel.Brush}"/>
 
-                <ItemsControl Grid.Row="1" ItemsSource="{Binding Data.OtherAnalyzerDatas}" Margin="20,5">
+                <ItemsControl Grid.Row="1" ItemsSource="{Binding Data.OtherAnalyzerWorkspaceDatas}" Margin="20,5">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
                             <TextBlock Text="{Binding WorkspaceViewModel.Title}" FontWeight="Bold" FontStyle="Italic"  Foreground="{Binding WorkspaceViewModel.Brush}"/>

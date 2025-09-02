@@ -8,6 +8,11 @@ namespace SolutionHelper.Analyzers;
 
 public class CheckMembersUsage : AbstractAnalyzerEx<Document>
 {
+    public CheckMembersUsage(bool inOther)
+    {
+        InOther = inOther;
+    }
+    
     protected override IEnumerable<(AnalyzerProjectData, Document[])> SlicePortions(IEnumerable<AnalyzerProjectData> projectDatas)
     {
         foreach (var tuple in projectDatas.SelectMany(data => data.SourceDocuments.Chunk(ChunkSize).Select(c=>(data,c))))
@@ -202,8 +207,4 @@ public class CheckMembersUsage : AbstractAnalyzerEx<Document>
 
         return false;
     }
-}
-
-public class CheckMembersOtherUsage : CheckMembersUsage, IOtherAnalyzer
-{
 }
