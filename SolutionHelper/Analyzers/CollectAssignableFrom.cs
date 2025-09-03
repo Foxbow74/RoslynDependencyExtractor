@@ -7,6 +7,11 @@ namespace SolutionHelper.Analyzers;
 
 public class CollectAssignableFrom : AbstractAnalyzer
 {
+    public CollectAssignableFrom(bool inOther)
+    {
+        InOther = inOther;
+    }
+    
     public override async Task Process(AnalyzerProjectData projectData, CancellationToken token)
     {
         foreach (var baseSymbol in await FindTypesUsedInIsAssignableFrom(projectData))

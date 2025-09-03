@@ -15,7 +15,7 @@ public class CheckMembersUsage : AbstractAnalyzerEx<Document>
     
     protected override IEnumerable<(AnalyzerProjectData, Document[])> SlicePortions(IEnumerable<AnalyzerProjectData> projectDatas)
     {
-        foreach (var tuple in projectDatas.SelectMany(data => data.SourceDocuments.Chunk(ChunkSize).Select(c=>(data,c))))
+        foreach (var tuple in projectDatas.SelectMany(data => data.SourceDocuments.Chunk(5).Select(c=>(data,c))))
         {
             yield return tuple;
         }
@@ -42,7 +42,7 @@ public class CheckMembersUsage : AbstractAnalyzerEx<Document>
 
             foreach (var symbol in invocations)
             {
-                AddMethod(symbol, allMembers);
+                AddMethod(projectData, symbol, allMembers);
             }
 
             var members = root.DescendantNodes()
@@ -51,12 +51,15 @@ public class CheckMembersUsage : AbstractAnalyzerEx<Document>
 
             foreach (var symbol in members)
             {
-                AddMember(symbol, allMembers);
+                AddMember(projectData, symbol, allMembers);
             }
 
             var idents = root.DescendantNodes()
                 .OfType<IdentifierNameSyntax>()
-                .Select(inv => semanticModel.GetSymbolInfo(inv, token));
+                .Select(inv => semanticModel.GetSymbolInfo(inv, token))
+                .GroupBy(e=>e.Symbol)
+                .Select(e=>e.First())
+                .ToList();
 
             foreach (var symbolInfo in idents)
             {
@@ -64,7 +67,7 @@ public class CheckMembersUsage : AbstractAnalyzerEx<Document>
 
                 if (symbol is IMethodSymbol methodSymbol)
                 {
-                    AddMethod(methodSymbol, allMembers);
+                    AddMethod(projectData, methodSymbol, allMembers);
                 }
                 // 2. Если это candidate symbols (method group)
                 else if (symbol == null && symbolInfo.CandidateSymbols.Length > 0)
@@ -73,13 +76,13 @@ public class CheckMembersUsage : AbstractAnalyzerEx<Document>
                     {
                         if (candidate is IMethodSymbol candidateMethod)
                         {
-                            AddMethod(candidateMethod, allMembers);
+                            AddMethod(projectData, candidateMethod, allMembers);
                         }
                     }
                 }
                 else
                 {
-                    AddMember(symbol, allMembers);
+                    AddMember(projectData, symbol, allMembers);
 
                 }
             }
@@ -88,7 +91,7 @@ public class CheckMembersUsage : AbstractAnalyzerEx<Document>
         AddProgress(documents.Length, projectData);
     }
 
-    private void AddMember(ISymbol? symbol, ConcurrentSymbolHashSet<ISymbol> allMembers)
+    private void AddMember(AnalyzerProjectData projectData, ISymbol? symbol, ConcurrentSymbolHashSet<ISymbol> allMembers)
     {
         if (symbol == null)
         {
@@ -96,72 +99,72 @@ public class CheckMembersUsage : AbstractAnalyzerEx<Document>
         }
         else if (symbol is IMethodSymbol methodSymbol)
         {
-            AddMethod(methodSymbol, allMembers);
+            AddMethod(projectData, methodSymbol, allMembers);
         }
         else if (symbol is IPropertySymbol propertySymbol)
         {
-            AddProperty(propertySymbol, allMembers);
+            AddProperty(projectData, propertySymbol, allMembers);
         }
         else if (symbol is IFieldSymbol fieldSymbol)
         {
             if (allMembers.Contains(fieldSymbol))
             {
-                GlobalInfo.UsedMembers.Add(fieldSymbol);
+                projectData.AddUsed(symbol);
             }
         }
     }
 
-    private bool AddMethod(IMethodSymbol methodSymbol, ConcurrentSymbolHashSet<ISymbol> allMembers)
+    private bool AddMethod(AnalyzerProjectData projectData, IMethodSymbol symbol, ConcurrentSymbolHashSet<ISymbol> allMembers)
     {
-        if (GlobalInfo.UsedMembers.Contains(methodSymbol))
+        if (GlobalInfo.UsedMembers.Contains(symbol))
         {
             return true;
         }
         
-        if (allMembers.Contains(methodSymbol))
+        if (allMembers.Contains(symbol))
         {
-            GlobalInfo.UsedMembers.Add(methodSymbol);
+            projectData.AddUsed(symbol);
             return true;
         }
 
-        if (methodSymbol.ExplicitInterfaceImplementations.Any())
+        if (symbol.ExplicitInterfaceImplementations.Any())
         {
             return false;
         }
 
 
-        if (methodSymbol.OverriddenMethod is { } om)
+        if (symbol.OverriddenMethod is { } om)
         {
-            if (AddMethod(om, allMembers))
+            if (AddMethod(projectData, om, allMembers))
             {
-                GlobalInfo.UsedMembers.Add(methodSymbol);
+                projectData.AddUsed(symbol);
                 return true;
             }
         }
 
-        if (methodSymbol.OriginalDefinition is { } od && od!=methodSymbol)
+        if (symbol.OriginalDefinition is { } od && od!=symbol)
         {
-            if (AddMethod(od, allMembers))
+            if (AddMethod(projectData, od, allMembers))
             {
-                GlobalInfo.UsedMembers.Add(methodSymbol);
+                projectData.AddUsed(symbol);
                 return true;
             }
         }
 
-        if (methodSymbol.ReducedFrom is { } red)
+        if (symbol.ReducedFrom is { } red)
         {
-            if (AddMethod(red, allMembers))
+            if (AddMethod(projectData, red, allMembers))
             {
-                GlobalInfo.UsedMembers.Add(methodSymbol);
+                projectData.AddUsed(symbol);
                 return true;
             }
         }
 
-        if (methodSymbol.ConstructedFrom is { } cf && cf!=methodSymbol)
+        if (symbol.ConstructedFrom is { } cf && cf!=symbol)
         {
-            if (AddMethod(cf, allMembers))
+            if (AddMethod(projectData, cf, allMembers))
             {
-                GlobalInfo.UsedMembers.Add(methodSymbol);
+                projectData.AddUsed(symbol);
                 return true;
             }
         }
@@ -169,7 +172,7 @@ public class CheckMembersUsage : AbstractAnalyzerEx<Document>
         return false;
     }
 
-    private bool AddProperty(IPropertySymbol propertySymbol, ConcurrentSymbolHashSet<ISymbol> allMembers)
+    private bool AddProperty(AnalyzerProjectData projectData, IPropertySymbol propertySymbol, ConcurrentSymbolHashSet<ISymbol> allMembers)
     {
         if (GlobalInfo.UsedMembers.Contains(propertySymbol))
         {
@@ -178,9 +181,9 @@ public class CheckMembersUsage : AbstractAnalyzerEx<Document>
 
         if (propertySymbol.OverriddenProperty is {} op)
         {
-            if (AddProperty(op, allMembers))
+            if (AddProperty(projectData, op, allMembers))
             {
-                GlobalInfo.UsedMembers.Add(propertySymbol);
+                projectData.AddUsed(propertySymbol);
                 return true;
             }
         }
@@ -192,15 +195,15 @@ public class CheckMembersUsage : AbstractAnalyzerEx<Document>
 
         if (allMembers.Contains(propertySymbol))
         {
-            GlobalInfo.UsedMembers.Add(propertySymbol);
+            projectData.AddUsed(propertySymbol);
             return true;
         }
 
         if (propertySymbol.OriginalDefinition is { } od && od!=propertySymbol)
         {
-            if (AddProperty(od, allMembers))
+            if (AddProperty(projectData, od, allMembers))
             {
-                GlobalInfo.UsedMembers.Add(propertySymbol);
+                projectData.AddUsed(propertySymbol);
                 return true;
             }
         }

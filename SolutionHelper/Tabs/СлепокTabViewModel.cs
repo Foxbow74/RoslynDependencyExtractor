@@ -112,7 +112,7 @@ public class СлепокTabViewModel : AbstractWorkTabViewModel
                 type.TypeKind != TypeKind.Delegate &&
                 type.TypeKind != TypeKind.Enum &&
                 type.CheckLocation(project))
-            .ToHashSet();
+            .ToSymbolHashSet();
 
         progress.Report($"Найдено {types.Count} типов.");
         _types = types.ToList();

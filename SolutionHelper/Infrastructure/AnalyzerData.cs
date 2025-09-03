@@ -79,27 +79,30 @@ public class AnalyzerData : AbstractNotifier
 
         var percent = 0;
 
-        var analyzedProjects = CurentData.AnalyzedProjects.Where(e=>e.AnalyzersDone.Add(analyzer)).ToList();
-        var otherProjects = OtherAnalyzerWorkspaceDatas.SelectMany(d => d.AnalyzedProjects).Where(e => e.AnalyzersDone.Add(analyzer)).ToList();
-
+        var projects = CurentData.AnalyzedProjects.Where(e=>e.AnalyzersDone.Add(analyzer.GetType())).ToList();
+        if (analyzer.InOther)
+        {
+            projects = OtherAnalyzerWorkspaceDatas.SelectMany(d => d.AnalyzedProjects).Where(e => e.AnalyzersDone.Add(analyzer.GetType())).ToList();
+        }
+        
         if (analyzer is AbstractAnalyzer aa)
         {
             var current = 0;
-            foreach (var projectData in analyzedProjects)
+            foreach (var projectData in projects)
             {
-                projectData.HeaderedData.Progress.Report("(wait...)");
+                projectData.HeaderedData?.Progress.Report("(wait...)");
                 await Task.Yield();
             }
 
-            var total = analyzedProjects.Count;
+            var total = projects.Count;
             progress.Report((analyzer, $"begin: {total} projects"));
             await Task.Yield();
 
-            await Parallel.ForEachAsync(analyzedProjects, new ParallelOptions { MaxDegreeOfParallelism = degree, CancellationToken = token }, async (projectData, ct) =>
+            await Parallel.ForEachAsync(projects, new ParallelOptions { MaxDegreeOfParallelism = degree, CancellationToken = token }, async (projectData, ct) =>
             {
                 if (ct.IsCancellationRequested) return;
 
-                projectData.HeaderedData.Progress.Report("(process...)");
+                projectData.HeaderedData?.Progress.Report("(process...)");
 
                 await aa.Process(projectData, ct);
 
@@ -107,7 +110,7 @@ public class AnalyzerData : AbstractNotifier
 
                 if (analyzer is not FinalReport)
                 {
-                    projectData.HeaderedData.Progress.Report("");
+                    projectData.HeaderedData?.Progress.Report("");
 
                     var temp = (int)(current / (double)total * 100);
                     if (temp != percent)
@@ -120,7 +123,7 @@ public class AnalyzerData : AbstractNotifier
         }
         else if (analyzer is IAnalyzerEx aae)
         {
-            aae.Init(aae.InOther ? otherProjects : analyzedProjects, token);
+            aae.Init(projects, token);
 
             progress.Report((analyzer, $"begin {aae.Total}"));
             await Task.Yield();

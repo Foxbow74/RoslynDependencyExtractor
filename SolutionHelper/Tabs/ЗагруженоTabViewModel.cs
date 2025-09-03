@@ -38,7 +38,7 @@ public class ЗагруженоTabViewModel : AbstractTabViewModel
 
     public RelayCommand TotalCommand { get; }
 
-    public RelayCommand ВыбратьCommand => new(_ => Выбрать(), _ => !string.IsNullOrEmpty(SlnPath));
+    public RelayCommand ВыбратьCommand => new(_ => Выбрать(), _ => true);
 
     public RelayCommand ЗагрузитьCommand => new(_ => Загрузить(), _ => !string.IsNullOrEmpty(SlnPath));
 

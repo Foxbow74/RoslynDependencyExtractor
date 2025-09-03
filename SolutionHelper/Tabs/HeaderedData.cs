@@ -9,12 +9,14 @@ namespace SolutionHelper.Tabs;
 
 public class HeaderedData : AbstractNotifier
 {
+    private readonly List<AnalyzerWorkspaceData> _otherAnalyzerWorkspaceDatas;
     private readonly Stopwatch _logStopwatch = Stopwatch.StartNew();
 
     public Dispatcher Dispatcher { get; private set; } = Dispatcher.CurrentDispatcher;
 
-    public HeaderedData(AnalyzerProjectData projectProjectData)
+    public HeaderedData(AnalyzerProjectData projectProjectData, List<AnalyzerWorkspaceData> otherAnalyzerWorkspaceDatas)
     {
+        _otherAnalyzerWorkspaceDatas = otherAnalyzerWorkspaceDatas;
         ProjectData = projectProjectData;
         Title = projectProjectData.Name;
         Progress = new Progress<string>(UpdateState);
@@ -60,14 +62,14 @@ public class HeaderedData : AbstractNotifier
             }
         }
 
-        var unusedMembersCount1 = ProjectData.AllMembers.Count(e => !GlobalInfo.UsedMembers.Contains(e));
+        var unusedMembersCount1 = ProjectData.AllMembers.Except(GlobalInfo.UsedMembers).Count();
 
         if (unusedMembersCount != unusedMembersCount1)
         {
             Debugger.Break();
         }
         
-        var unusedTypesCount = ProjectData.AllTypes.Count(e => !GlobalInfo.UsedTypes.Contains(e));
+        var unusedTypesCount = ProjectData.AllTypes.Except(GlobalInfo.UsedTypes).Count();
 
         Dispatcher.BeginInvoke(() =>
         {

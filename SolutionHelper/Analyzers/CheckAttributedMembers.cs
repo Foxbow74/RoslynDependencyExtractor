@@ -7,6 +7,11 @@ namespace SolutionHelper.Analyzers;
 
 public class CheckAttributedMembers : AbstractAnalyzer
 {
+    public CheckAttributedMembers(bool inOther)
+    {
+        InOther = inOther;
+    }
+
     public override Task Process(AnalyzerProjectData projectData, CancellationToken token)
     {
         var исключения = """
@@ -24,23 +29,23 @@ public class CheckAttributedMembers : AbstractAnalyzer
         {
             if (token.IsCancellationRequested) break;
 
-            var attrs = symbol.GetAttributes().Select(e => e.AttributeClass!).ToHashSet(SymbolStringComparer<ISymbol>.Instance);
+            var attrs = symbol.GetAttributes().Select(e => e.AttributeClass!).ToSymbolHashSet();
             if (attrs.Count == 0) continue;
 
             if(attrs.Any(GlobalInfo.UsedTypes.Contains))
             {
-                GlobalInfo.UsedMembers.Add(symbol);
+                projectData.AddUsed(symbol);
                 continue;
             }
 
             if (attrs.Any(a=> исключения.Contains(a.Name)))
             {
-                GlobalInfo.UsedMembers.Add(symbol);
+                projectData.AddUsed(symbol);
                 continue;
             }
 
             current++;
-            projectData.HeaderedData.Progress.Report($"({current / total:P1})");
+            projectData.HeaderedData?.Progress.Report($"({current / total:P1})");
         }
 
         return Task.CompletedTask;

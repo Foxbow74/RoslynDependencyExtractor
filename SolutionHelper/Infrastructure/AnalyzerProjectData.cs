@@ -26,7 +26,12 @@ public class AnalyzerProjectData : AbstractNotifier
         Compilations = arr.Select(data.GetCompilation).ToList();
     }
 
-    public HashSet<IAnalyzer> AnalyzersDone { get; } = [];
+    public void AddUsed(ISymbol symbol)
+    {
+        Data.AddUsed(symbol);
+    }
+
+    public HashSet<Type> AnalyzersDone { get; } = [];
 
     public Project[] Projects { get; set; }
 

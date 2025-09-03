@@ -7,6 +7,11 @@ namespace SolutionHelper.Analyzers;
 
 public class MemberCollector : AbstractAnalyzer
 {
+    public MemberCollector(bool inOther)
+    {
+        InOther = inOther;
+    }
+    
     public override async Task Process(AnalyzerProjectData projectData, CancellationToken token)
     {
         var исключения = """
@@ -27,7 +32,7 @@ public class MemberCollector : AbstractAnalyzer
         {
             if (token.IsCancellationRequested) return;
 
-            if (GlobalInfo.UsedTypes.Contains(type)) continue;
+            if (!GlobalInfo.UsedTypes.Contains(type)) continue;
 
             var baseAndInterfaces = new HashSet<ISymbol>(GetBaseMembers(type).Concat(GetInterfacesMembers(type)), SymbolStringComparer<ISymbol>.Instance);
 
@@ -152,7 +157,8 @@ public class MemberCollector : AbstractAnalyzer
             }
 
             current++;
-            projectData.HeaderedData.Progress.Report($"({current / total:P1})");
+            
+            projectData.HeaderedData?.Progress.Report($"({current / total:P1})");
         }
 
         foreach (var symbol in candidates)
