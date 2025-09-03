@@ -3,6 +3,7 @@ using SolutionHelper.Analyzers;
 using SolutionHelper.Infrastructure;
 using System.Collections.ObjectModel;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Text;
 using Microsoft.Win32;
 
@@ -256,7 +257,8 @@ public class TotalTabViewModel : AbstractTabViewModel
     private void Report((IAnalyzer, string) pair)
     {
         _analyzerStatuses[pair.Item1] = pair.Item2;
-        Report(string.Join(Environment.NewLine, _analyzerStatuses.Select(p=>p.Key.GetType().Name + ": " + p.Value)));
+        var lst = _analyzerStatuses.Select(p => p.Key.GetType().Name + ": " + p.Value).ToList();
+        Report(string.Join(Environment.NewLine, lst));
     }
 
     public override void OnClose()
