@@ -2,12 +2,14 @@
 
 public abstract class AbstractAnalyzer: IAnalyzer
 {
+    public bool InOther { get; protected set; }
+    
     public abstract Task Process(AnalyzerProjectData projectData, CancellationToken token);
 }
 
 public abstract class AbstractAnalyzerEx<T>: IAnalyzerEx
 {
-    public const int ChunkSize = 100;
+    public const int ChunkSize = 50;
 
     public float Total { get; protected set; }
 
@@ -55,7 +57,7 @@ public abstract class AbstractAnalyzerEx<T>: IAnalyzerEx
 
 public interface IAnalyzer
 {
-
+    bool InOther { get; }
 }
 
 public interface IAnalyzerEx : IAnalyzer
@@ -65,5 +67,4 @@ public interface IAnalyzerEx : IAnalyzer
     float Total { get; }
     int Current { get; }
     int Pages { get; }
-    bool InOther { get; }
 }

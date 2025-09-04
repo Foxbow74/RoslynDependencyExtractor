@@ -1,11 +1,16 @@
 ﻿using Microsoft.CodeAnalysis;
 using SolutionHelper.Infrastructure;
-using SolutionHelper.Tabs;
 
 namespace SolutionHelper.Analyzers;
 
 public class CheckTypeExceptionsUsage : AbstractAnalyzerEx<INamedTypeSymbol>
 {
+    public CheckTypeExceptionsUsage(bool inOther)
+    {
+        InOther = inOther;
+    }
+
+
     private static readonly HashSet<string> ИсключенияCommon;
 
     private static readonly HashSet<string> Исключения;
@@ -45,16 +50,15 @@ public class CheckTypeExceptionsUsage : AbstractAnalyzerEx<INamedTypeSymbol>
     {
         foreach (var type in symbols)
         {
-            if (CheckИсключения(type, Исключения) || UsedAsException(type, ИсключенияCommon))
+            if (CheckИсключения(projectData, type, Исключения) || UsedAsException(projectData, type, ИсключенияCommon))
             {
-                GlobalInfo.UsedTypes.Add(type);
+                projectData.AddUsed(type);
             }
-            
         }
     }
 
 
-    private bool UsedAsException(INamedTypeSymbol type, HashSet<string> exceptional)
+    private bool UsedAsException(AnalyzerProjectData projectData, INamedTypeSymbol type, HashSet<string> exceptional)
     {
         var formUid = type.GetAttributes().FirstOrDefault(e => e.AttributeClass!.Name == "FormUIdAttribute");
         if (formUid != null)
@@ -102,19 +106,19 @@ public class CheckTypeExceptionsUsage : AbstractAnalyzerEx<INamedTypeSymbol>
             }
         }
 
-        if (CheckИсключения(type, exceptional))
+        if (CheckИсключения(projectData, type, exceptional))
         {
             return true;
         }
 
         while (type != null)
         {
-            if (type.Interfaces.Any(e => CheckИсключения(e, exceptional)))
+            if (type.Interfaces.Any(e => CheckИсключения(projectData, e, exceptional)))
             {
                 return true;
             }
 
-            if (type.GetAttributes().Any(a => CheckИсключения(a.AttributeClass, exceptional)))
+            if (type.GetAttributes().Any(a => CheckИсключения(projectData, a.AttributeClass, exceptional)))
             {
                 return true;
             }
@@ -125,28 +129,23 @@ public class CheckTypeExceptionsUsage : AbstractAnalyzerEx<INamedTypeSymbol>
         return false;
     }
 
-    private bool CheckИсключения(INamedTypeSymbol? symbol, HashSet<string> exceptional)
+    private bool CheckИсключения(AnalyzerProjectData projectData, INamedTypeSymbol? type, HashSet<string> exceptional)
     {
-        if (symbol == null)
+        if (type == null)
         {
             return false;
         }
 
-        if (symbol.Name.Contains("ВакансииАдресРабочегоМестаMapping"))
-        {
-
-        }
-
-        if (exceptional.Contains(symbol.Name))
+        if (exceptional.Contains(type.Name))
         {
             return true;
         }
 
-        if (symbol.BaseType != null)
+        if (type.BaseType != null)
         {
-            if (CheckИсключения(symbol.BaseType, exceptional))
+            if (CheckИсключения(projectData, type.BaseType, exceptional))
             {
-                GlobalInfo.UsedTypes.Add(symbol);
+                projectData.AddUsed(type);
                 return true;
             }
         }

@@ -6,6 +6,11 @@ namespace SolutionHelper.Analyzers;
 
 public class CheckAssignableFrom : AbstractAnalyzerEx<INamedTypeSymbol>
 {
+    public CheckAssignableFrom(bool inOther)
+    {
+        InOther = inOther;
+    }
+
     protected override IEnumerable<(AnalyzerProjectData, INamedTypeSymbol[])> SlicePortions(IEnumerable<AnalyzerProjectData> projectDatas)
     {
         foreach (var tuple in projectDatas.SelectMany(data => data.AllTypes.Chunk(ChunkSize).Select(c => (data, c))))
@@ -22,13 +27,10 @@ public class CheckAssignableFrom : AbstractAnalyzerEx<INamedTypeSymbol>
             {
                 if (token.IsCancellationRequested) break;
 
-                if (!GlobalInfo.UsedTypes.Contains(type))
+                if (type.AllInterfaces.Any(e => e.EqualsTo(baseSymbol)) ||
+                    type.InheritsFromOrEquals(baseSymbol))
                 {
-                    if (type.AllInterfaces.Any(e => e.EqualsTo(baseSymbol)) ||
-                        type.InheritsFromOrEquals(baseSymbol))
-                    {
-                        GlobalInfo.UsedTypes.Add(type);
-                    }
+                    projectData.AddUsed(type);
                 }
             }
         }

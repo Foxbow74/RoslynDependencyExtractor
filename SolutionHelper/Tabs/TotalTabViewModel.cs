@@ -3,6 +3,7 @@ using SolutionHelper.Analyzers;
 using SolutionHelper.Infrastructure;
 using System.Collections.ObjectModel;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Text;
 using Microsoft.Win32;
 
@@ -14,6 +15,37 @@ public class TotalTabViewModel : AbstractTabViewModel
     private bool _ran;
 
     private readonly CancellationTokenSource _cancellationTokenSource = new();
+    private static readonly IAnalyzer[] _analyzers;
+
+    static TotalTabViewModel()
+    {
+        _analyzers =
+        [
+            new TypeCollector(false),
+            new TypeCollector(true),
+            new CollectAssignableFrom(false),
+            new CollectAssignableFrom(true),
+            new CheckAssignableFrom(false),
+            new CheckAssignableFrom(true),
+            new CollectTypesUsedInXaml(false),
+            new CollectTypesUsedInXaml(true),
+            new CheckTypeExceptionsUsage(false),
+            new CheckTypeExceptionsUsage(true),
+            new CheckTypeUsage(false),
+            new CheckTypeUsage(true),
+            new MemberCollector(false),
+            new MemberCollector(true),
+            new CheckAttributedMembers(false),
+            new CheckAttributedMembers(true),
+            new CollectMembersUsedInXaml(false),
+            new CollectMembersUsedInXaml(true),
+            new CheckMembersUsage(false),
+            new CheckMembersUsage(true),
+            new FinalReport()
+        ];
+
+
+    }
 
     public AnalyzerData Data { get; }
 
@@ -43,7 +75,7 @@ public class TotalTabViewModel : AbstractTabViewModel
 
             foreach (var projectData in Data.CurentData.AnalyzedProjects.OrderBy(e=>e.FilePath))
             {
-                var hd = new HeaderedData(projectData);
+                var hd = new HeaderedData(projectData, Data.OtherAnalyzerWorkspaceDatas);
                 HeaderedDatas.Add(hd);
             }
 
@@ -86,7 +118,7 @@ public class TotalTabViewModel : AbstractTabViewModel
 
         void Print(IEnumerable<ISymbol> symbols, string header)
         {
-            var lsymbols = symbols.ToList();
+            var lsymbols = symbols.OrderBy(e => e.ToDisplayString()).ToList();
             if (lsymbols.Count > 0)
             {
                 sb.AppendLine($"==={header} ({lsymbols.Count})===");
@@ -97,29 +129,75 @@ public class TotalTabViewModel : AbstractTabViewModel
             }
         }
 
-        foreach (var projectData in HeaderedDatas.Where(e => !e.IsEmpty).Select(h => h.ProjectData).OrderBy(p => p.AssemblyName))
+        Dictionary<ISymbol, List<Solution>> UseOther = new();
+
+        foreach (var projectData in HeaderedDatas.Select(h => h.ProjectData).OrderBy(p => p.AssemblyName))
         {
             sb.AppendLine($"={projectData.Name}=");
 
-            var unusedTypes = projectData.AllTypes.Where(e => !GlobalInfo.UsedTypes.Contains(e)).OrderBy(e => e.ToDisplayString()).ToList();
+            var unusedTypes = projectData.AllTypes.Except(projectData.Data.UsedTypes).OrderBy(e => e.ToDisplayString()).ToSymbolHashSet();
+            var unusedMembers = projectData.AllMembers.Except(projectData.Data.UsedMembers).OrderBy(e => e.ToDisplayString()).ToSymbolHashSet();
 
+            foreach (var unusedType in unusedTypes.Intersect(GlobalInfo.UsedTypes))
+            {
+                foreach (var data in Data.OtherAnalyzerWorkspaceDatas)
+                {
+                    if (data.UsedTypes.Contains(unusedType))
+                    {
+                        if (UseOther.TryGetValue(unusedType, out var lst))
+                        {
+                            lst.Add(data.Solution);
+                        }
+                        else
+                        {
+                            UseOther.Add(unusedType, [data.Solution]);
+                        }
+                    }
+                }
+            }
+
+            foreach (var symbol in unusedMembers.Intersect(GlobalInfo.UsedMembers))
+            {
+                foreach (var data in Data.OtherAnalyzerWorkspaceDatas)
+                {
+                    if (data.UsedMembers.Contains(symbol))
+                    {
+                        if (UseOther.TryGetValue(symbol, out var lst))
+                        {
+                            lst.Add(data.Solution);
+                        }
+                        else
+                        {
+                            UseOther.Add(symbol, [data.Solution]);
+                        }
+                    }
+                }
+            }
+
+            unusedMembers = unusedMembers.Except(GlobalInfo.UsedMembers).ToSymbolHashSet();
+            unusedTypes = unusedTypes.Except(GlobalInfo.UsedTypes).ToSymbolHashSet();
+            
             Print(unusedTypes, "Types");
-
-            var unusedMembers = projectData.AllMembers.Where(e => !GlobalInfo.UsedMembers.Contains(e)).OrderBy(e => e.ToDisplayString()).ToList();
-
             Print(unusedMembers.Where(e => e.Kind == SymbolKind.Field), "Fields");
             Print(unusedMembers.Where(e => e.Kind == SymbolKind.Property), "Properties");
             Print(unusedMembers.Where(e => e.Kind == SymbolKind.Method), "Methods");
+        }
 
-            if (projectData.UseOther.Count > 0)
+        foreach (var tuples in UseOther.SelectMany(p=>p.Value.Select(s=>(s,p))).GroupBy(p=>p.s))
+        {
+            sb.AppendLine($"=Used in {Path.GetFileName(tuples.Key.FilePath)}=");
+
+            var symbols = tuples.Select(t => t.p.Key).ToList();
+            Print(symbols.OfType<INamedTypeSymbol>(), "Types");
+
+            var members = symbols.Where(s=>s is not INamedTypeSymbol).GroupBy(s => s.ContainingType).OrderBy(s=>s.Key.ToDisplayString()).ToList();
+
+            foreach (var pair in members)
             {
-                sb.AppendLine($"==Other solutions ({projectData.UseOther.Count})==");
-                foreach (var pair1 in projectData.UseOther.GroupBy(pair => string.Join(", ", pair.Value.Select(e => Path.GetFileNameWithoutExtension(e.FilePath)).OrderBy(s => s).ToArray())))
-                {
-                    var add = pair1.Select(e => e.Key).OrderBy(s => s.ToDisplayString());
-
-                    Print(add, pair1.Key);
-                }
+                sb.AppendLine($"=={pair.Key.ToDisplayString()}==");
+                Print(pair.Where(e => e.Kind == SymbolKind.Field), "Fields");
+                Print(pair.Where(e => e.Kind == SymbolKind.Property), "Properties");
+                Print(pair.Where(e => e.Kind == SymbolKind.Method), "Methods");
             }
         }
 
@@ -136,7 +214,13 @@ public class TotalTabViewModel : AbstractTabViewModel
         {
             try
             {
-                File.WriteAllText(dialog.FileName, sb.ToString(), Encoding.UTF8);
+                var s = sb.ToString();
+                if (s.Length > 1024 * 2048)
+                {
+                    var add = "=That's not all, Folks=";
+                    s = s.Substring(0, 1024 * 2048 - add.Length) + add.Length;
+                }
+                File.WriteAllText(dialog.FileName, s, Encoding.UTF8);
             }
             catch (Exception ex)
             {
@@ -163,24 +247,7 @@ public class TotalTabViewModel : AbstractTabViewModel
     {
         var progress = (IProgress<(IAnalyzer, string)>)new Progress<(IAnalyzer, string)>(Report);
 
-        var analyzers = new IAnalyzer[]
-        {
-            new TypeCollector(),
-            new CollectAssignableFrom(),
-            new CheckAssignableFrom(),
-            new CollectTypesUsedInXaml(),
-            new CheckTypeExceptionsUsage(),
-            new CheckTypeUsage(false),
-            new CheckTypeUsage(true),
-            new MemberCollector(),
-            new CheckAttributedMembers(),
-            new CollectMembersUsedInXaml(),
-            new CheckMembersUsage(false),
-            new CheckMembersUsage(true),
-            new FinalReport()
-        };
-
-        foreach (var analyzer in analyzers)
+        foreach (var analyzer in _analyzers)
         {
             if (_cancellationTokenSource.Token.IsCancellationRequested) return;
             await Data.ProcessAnalyzer(analyzer, progress, _cancellationTokenSource.Token);
@@ -190,7 +257,8 @@ public class TotalTabViewModel : AbstractTabViewModel
     private void Report((IAnalyzer, string) pair)
     {
         _analyzerStatuses[pair.Item1] = pair.Item2;
-        Report(string.Join(Environment.NewLine, _analyzerStatuses.Select(p=>p.Key.GetType().Name + ": " + p.Value)));
+        var lst = _analyzerStatuses.Select(p => p.Key.GetType().Name + ": " + p.Value).ToList();
+        Report(string.Join(Environment.NewLine, lst));
     }
 
     public override void OnClose()

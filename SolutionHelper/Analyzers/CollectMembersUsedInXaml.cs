@@ -1,12 +1,16 @@
 ﻿using Microsoft.CodeAnalysis;
 using SolutionHelper.Infrastructure;
-using SolutionHelper.Tabs;
 using System.Diagnostics;
 
 namespace SolutionHelper.Analyzers;
 
 public class CollectMembersUsedInXaml : AbstractAnalyzer
 {
+    public CollectMembersUsedInXaml(bool inOther)
+    {
+        InOther = inOther;
+    }
+
     public override async Task Process(AnalyzerProjectData projectData, CancellationToken token)
     {
         foreach (var (content, _) in projectData.FindAllXamlFiles())
@@ -36,15 +40,7 @@ public class CollectMembersUsedInXaml : AbstractAnalyzer
                     Debugger.Break();
                 }
 
-                if (propertySymbol.ContainingType != null)
-                {
-                    if (GlobalInfo.UsedTypes.Add(propertySymbol.ContainingType))
-                    {
-                        Debugger.Break();
-                    }
-                }
-
-                GlobalInfo.UsedMembers.Add(propertySymbol);
+                projectData.AddUsed(propertySymbol);
             }
         }
     }

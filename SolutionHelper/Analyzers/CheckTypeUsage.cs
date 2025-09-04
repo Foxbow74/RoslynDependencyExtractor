@@ -26,6 +26,11 @@ public class CheckTypeUsage : AbstractAnalyzerEx<INamedTypeSymbol>
         {
             if (token.IsCancellationRequested) return;
 
+            if (type.Name == "PeriodRule")
+            {
+
+            }
+
             if (!GlobalInfo.UsedTypes.Contains(type))
             {
                 // Пропускаем типы, которые предположительно используются в XAML или по исключениям
@@ -41,35 +46,7 @@ public class CheckTypeUsage : AbstractAnalyzerEx<INamedTypeSymbol>
 
                 if (used)
                 {
-                    GlobalInfo.UsedTypes.Add(type);
-                }
-                else
-                {
-                    //var usedIn = new List<Solution>();
-                    //foreach (var addAnalyzerData in projectData.Data.OtherAnalyzerDatas)
-                    //{
-                    //    foreach (var addProject in addAnalyzerData.AnalyzedProjects)
-                    //    {
-                    //        foreach (var addProjectProject in addProject.Projects)
-                    //        {
-                    //            var addCompilation = addAnalyzerData.GetCompilation(addProjectProject);
-                    //            var localType = addCompilation.GetTypeByMetadataName(type.ToDisplayString());
-                    //            if (localType != null)
-                    //            {
-                    //                if (await IsUsed(addAnalyzerData.Solution, localType))
-                    //                {
-                    //                    usedIn.Add(addAnalyzerData.Solution);
-                    //                    break;
-                    //                }
-                    //            }
-                    //        }
-                    //    }
-                    //}
-
-                    //if (usedIn.Count > 0)
-                    //{
-                    //    projectData.UseOther.Add(type, usedIn);
-                    //}
+                    projectData.AddUsed(type);
                 }
             }
         }

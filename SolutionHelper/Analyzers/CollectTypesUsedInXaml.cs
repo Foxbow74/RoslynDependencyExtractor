@@ -5,6 +5,11 @@ namespace SolutionHelper.Analyzers;
 
 public class CollectTypesUsedInXaml : AbstractAnalyzer
 {
+    public CollectTypesUsedInXaml(bool inOther)
+    {
+        InOther = inOther;
+    }
+
     public override async Task Process(AnalyzerProjectData projectData, CancellationToken token)
     {
         HashSet<string> usedInXaml = [];
@@ -44,10 +49,10 @@ public class CollectTypesUsedInXaml : AbstractAnalyzer
 
             foreach (var analyzedProject in projectData.Data.AnalyzedProjects)
             {
-                var typeSymbol = analyzedProject.AllTypes.FirstOrDefault(t => t.Name == typeName);
-                if (typeSymbol != null)
+                var type = analyzedProject.AllTypes.FirstOrDefault(t => t.Name == typeName);
+                if (type != null)
                 {
-                    GlobalInfo.UsedTypes.Add(typeSymbol);
+                    projectData.AddUsed(type);
                 }
             }
         }

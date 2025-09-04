@@ -1,15 +1,23 @@
 ﻿using Microsoft.CodeAnalysis;
+using Microsoft.VisualBasic.ApplicationServices;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Text.RegularExpressions;
+using SolutionHelper.Tabs;
 
 namespace SolutionHelper.Infrastructure;
 
 public class AnalyzerWorkspaceData : AbstractNotifier
 {
+    private bool _isPrepared;
+
     public WorkspaceViewModel WorkspaceViewModel { get; }
+
+    public ConcurrentSymbolHashSet<INamedTypeSymbol> UsedTypes { get; } = new();
+
+    public ConcurrentSymbolHashSet<ISymbol> UsedMembers { get; } = new();
 
     public ConcurrentSymbolHashSet<ISymbol> AllMembers { get; set; } = new();
 
@@ -55,6 +63,8 @@ public class AnalyzerWorkspaceData : AbstractNotifier
 
     public void Prepare()
     {
+        if(_isPrepared) return;
+        _isPrepared = true;
         AnalyzedProjects.Clear();
 
         var slnPath = WorkspaceViewModel.FileName;
@@ -82,5 +92,24 @@ public class AnalyzerWorkspaceData : AbstractNotifier
                 Debugger.Break();
             }
         }
+    }
+
+    public void AddUsed(ISymbol symbol)
+    {
+        if (symbol == null)
+        {
+            Debugger.Break();
+        }
+        if (symbol is INamedTypeSymbol nt)
+        {
+            UsedTypes.Add(nt);
+            GlobalInfo.UsedTypes.Add(nt);
+        }
+        else
+        {
+            UsedMembers.Add(symbol);
+            GlobalInfo.UsedMembers.Add(symbol);
+        }
+
     }
 }

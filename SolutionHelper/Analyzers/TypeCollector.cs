@@ -5,6 +5,11 @@ namespace SolutionHelper.Analyzers;
 
 public class TypeCollector : AbstractAnalyzerEx<INamedTypeSymbol>
 {
+    public TypeCollector(bool inOther)
+    {
+        InOther = inOther;
+    }
+
     private static readonly HashSet<string> ИсключенияAttributes;
 
     protected override IEnumerable<(AnalyzerProjectData, INamedTypeSymbol[])> SlicePortions(IEnumerable<AnalyzerProjectData> projectDatas)
@@ -48,6 +53,11 @@ public class TypeCollector : AbstractAnalyzerEx<INamedTypeSymbol>
             if (!type.IsAccessibilityAllow()) continue;
 
             if (!type.CheckLocation(projectData.Projects)) continue;
+
+            if (type.Name == "PeriodRule")
+            {
+
+            }
 
             projectData.AllTypes.Add(type);
         }
