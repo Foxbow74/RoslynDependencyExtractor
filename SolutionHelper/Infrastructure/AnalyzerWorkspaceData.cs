@@ -12,6 +12,7 @@ namespace SolutionHelper.Infrastructure;
 public class AnalyzerWorkspaceData : AbstractNotifier
 {
     private bool _isPrepared;
+    private bool _selected;
 
     public WorkspaceViewModel WorkspaceViewModel { get; }
 
@@ -28,6 +29,13 @@ public class AnalyzerWorkspaceData : AbstractNotifier
     public ObservableCollection<AnalyzerProjectData> AnalyzedProjects { get; } = [];
 
     public Solution Solution => WorkspaceViewModel.Workspace.CurrentSolution;
+
+    public bool Selected
+    {
+        get => _selected;
+        set => SetValue(ref _selected, value);
+    }
+
 
     public AnalyzerWorkspaceData(WorkspaceViewModel workspaceViewModel)
     {

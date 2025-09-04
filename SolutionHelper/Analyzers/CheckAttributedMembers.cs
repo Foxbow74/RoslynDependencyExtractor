@@ -1,7 +1,5 @@
-﻿using Microsoft.CodeAnalysis;
-using SolutionHelper.Infrastructure;
+﻿using SolutionHelper.Infrastructure;
 using SolutionHelper.Tabs;
-using static SolutionHelper.Infrastructure.NamedTypeSymbolDisplayStringComparer;
 
 namespace SolutionHelper.Analyzers;
 

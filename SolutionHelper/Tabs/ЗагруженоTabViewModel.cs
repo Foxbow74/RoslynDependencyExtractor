@@ -16,7 +16,7 @@ public class ЗагруженоTabViewModel : AbstractTabViewModel
         MainWindow = mainWindow;
 
         СтилиCommand = new RelayCommand(_ => ExecuteСтилиCommand(), _ => SelectedWorkspace!=null);
-        TotalCommand = new RelayCommand(_ => ExecuteTotalCommand(), _ => SelectedWorkspace != null);
+        TotalCommand = new RelayCommand(_ => ExecuteTotalCommand(), _ => Workspaces.Any(e => e.IsMarked));
 
         LoadSlnHistory();
     }
@@ -29,8 +29,7 @@ public class ЗагруженоTabViewModel : AbstractTabViewModel
 
     private void ExecuteTotalCommand()
     {
-        var lst = Workspaces.Where(e => e.IsMarked).ToList();
-        MainWindow.Tabs.Add(new TotalTabViewModel(SelectedWorkspace, lst));
+        MainWindow.Tabs.Add(new TotalTabViewModel(Workspaces.Where(e => e.IsMarked)));
     }
 
     public RelayCommand СтилиCommand { get; }

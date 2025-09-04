@@ -3,13 +3,12 @@ using SolutionHelper.Analyzers;
 using SolutionHelper.Infrastructure;
 using System.Collections.ObjectModel;
 using System.IO;
-using System.Runtime.InteropServices;
 using System.Text;
 using Microsoft.Win32;
 
 namespace SolutionHelper.Tabs;
 
-public class TotalTabViewModel : AbstractTabViewModel
+public class TotalTabViewModel : AbstractTabViewModel, IHasTick
 {
     readonly Dictionary<IAnalyzer, string> _analyzerStatuses = new();
     private bool _ran;
@@ -47,40 +46,45 @@ public class TotalTabViewModel : AbstractTabViewModel
 
     }
 
-    public AnalyzerData Data { get; }
+    public Bundle Bundle { get; }
 
-    public TotalTabViewModel(WorkspaceViewModel workspaceViewModel, List<WorkspaceViewModel> workspaceViewModels)
+    public TotalTabViewModel(IEnumerable<WorkspaceViewModel> workspaceViewModels)
     {
-        Data = new AnalyzerData(GlobalInfo.GetData(workspaceViewModel), workspaceViewModels.Where(e=>e!=workspaceViewModel).Select(GlobalInfo.GetData));
-        Data.PropertyChanged += OnDataPropertyChanged;
-        Run();
+        Bundle = new Bundle(workspaceViewModels.Select(GlobalInfo.GetData));
+        RunCommand = new RelayCommand(_ => Run(), _ => _ran==false);
+        
     }
 
-    private void OnDataPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
-    {
-        Dispatcher.BeginInvoke(Run);
-    }
+    public RelayCommand RunCommand { get; }
+
+    //private void OnBundlePropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    //{
+    //    Dispatcher.BeginInvoke(Run);
+    //}
 
     public ObservableCollection<HeaderedData> HeaderedDatas { get; } = [];
 
     private void Run()
     {
-        if (Data.IsReady && !_ran)
+        if (Bundle.IsReady && !_ran)
         {
             _ran = true;
 
-            Data.Prepare();
+            Bundle.Prepare();
 
             HeaderedDatas.Clear();
 
-            foreach (var projectData in Data.CurentData.AnalyzedProjects.OrderBy(e=>e.FilePath))
+            foreach (var projectData in Bundle.CurentData.AnalyzedProjects.OrderBy(e=>e.FilePath))
             {
-                var hd = new HeaderedData(projectData, Data.OtherAnalyzerWorkspaceDatas);
+                var hd = new HeaderedData(projectData);
                 HeaderedDatas.Add(hd);
             }
 
             Task.Run(ExecuteAsync).ContinueWith(task =>
             {
+                _ran = false;
+                RunCommand.RaiseCanExecuteChanged();
+
                 if (task.Exception != null)
                 {
                     System.Windows.Application.Current.Dispatcher.Invoke(() =>
@@ -140,7 +144,7 @@ public class TotalTabViewModel : AbstractTabViewModel
 
             foreach (var unusedType in unusedTypes.Intersect(GlobalInfo.UsedTypes))
             {
-                foreach (var data in Data.OtherAnalyzerWorkspaceDatas)
+                foreach (var data in Bundle.OtherAnalyzerWorkspaceDatas)
                 {
                     if (data.UsedTypes.Contains(unusedType))
                     {
@@ -158,7 +162,7 @@ public class TotalTabViewModel : AbstractTabViewModel
 
             foreach (var symbol in unusedMembers.Intersect(GlobalInfo.UsedMembers))
             {
-                foreach (var data in Data.OtherAnalyzerWorkspaceDatas)
+                foreach (var data in Bundle.OtherAnalyzerWorkspaceDatas)
                 {
                     if (data.UsedMembers.Contains(symbol))
                     {
@@ -206,7 +210,7 @@ public class TotalTabViewModel : AbstractTabViewModel
         {
             Title = "Save Wiki Text",
             Filter = "Text Files (*.txt)|*.txt|All Files (*.*)|*.*",
-            FileName = Path.GetFileNameWithoutExtension(Data.CurentData.Solution.FilePath) + ".txt",
+            FileName = Path.GetFileNameWithoutExtension(Bundle.CurentData.Solution.FilePath) + ".txt",
             DefaultExt = ".txt"
         };
 
@@ -239,31 +243,35 @@ public class TotalTabViewModel : AbstractTabViewModel
     protected override void Dispose(bool disposing)
     {
         base.Dispose(disposing);
-        Data.PropertyChanged -= OnDataPropertyChanged;
-        Data.Dispose();
+        Bundle.Dispose();
     }
 
     private async Task ExecuteAsync()
     {
-        var progress = (IProgress<(IAnalyzer, string)>)new Progress<(IAnalyzer, string)>(Report);
+        var progress = (IProgress<(IAnalyzer, string)>)new Progress<(IAnalyzer, string)>(EnqueueTick);
 
         foreach (var analyzer in _analyzers)
         {
             if (_cancellationTokenSource.Token.IsCancellationRequested) return;
-            await Data.ProcessAnalyzer(analyzer, progress, _cancellationTokenSource.Token);
+            await Bundle.ProcessAnalyzer(analyzer, progress, _cancellationTokenSource.Token);
         }
     }
 
-    private void Report((IAnalyzer, string) pair)
+    private void EnqueueTick((IAnalyzer, string) pair)
     {
         _analyzerStatuses[pair.Item1] = pair.Item2;
-        var lst = _analyzerStatuses.Select(p => p.Key.GetType().Name + ": " + p.Value).ToList();
-        Report(string.Join(Environment.NewLine, lst));
+        GlobalInfo.EnqueueTick(this);
     }
 
     public override void OnClose()
     {
         base.OnClose();
         _cancellationTokenSource.Cancel();
+    }
+
+    public void Tick()
+    {
+        var lst = _analyzerStatuses.Select(p => p.Key.GetType().Name + ": " + p.Value).ToList();
+        Report(string.Join(Environment.NewLine, lst));
     }
 }

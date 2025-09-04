@@ -8,7 +8,7 @@ namespace SolutionHelper.Infrastructure;
 /// <summary>
 /// Потокобезопасный HashSet для ISymbol, использующий ToDisplayString для сравнения.
 /// </summary>
-[DebuggerDisplay("Count: {Count()}")]
+[DebuggerDisplay("Count: {Count}")]
 public class ConcurrentSymbolHashSet<T> : IEnumerable<T> where T:ISymbol
 {
     private readonly ConcurrentDictionary<T, byte> _dict = new(NamedTypeSymbolDisplayStringComparer.SymbolStringComparer<T>.Instance);
@@ -51,15 +51,6 @@ public class ConcurrentSymbolHashSet<T> : IEnumerable<T> where T:ISymbol
     {
         return this.Where(second.Contains);
     }
-
-    ///// <summary>
-    ///// Добавляет символ или возвращает существующий.
-    ///// </summary>
-    //public ISymbol GetOrAdd(ISymbol item)
-    //{
-    //    _dict.GetOrAdd(item, _ => 0);
-    //    return item;
-    //}
 }
 
 
@@ -67,6 +58,6 @@ public static class ConcurrentSymbolHashSetHelper
 {
     public static ConcurrentSymbolHashSet<T> ToSymbolHashSet<T>(this IEnumerable<T> enumerable) where T : ISymbol
     {
-        return new ConcurrentSymbolHashSet<T>(enumerable);
+        return new(enumerable);
     }
 }

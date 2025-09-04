@@ -8,7 +8,7 @@ using Document = Microsoft.CodeAnalysis.Document;
 
 namespace SolutionHelper.Tabs;
 
-public class СлепокTabViewModel : AbstractWorkTabViewModel
+public class СлепокTabViewModel : AbstractWorkTabViewModel, IHasTick
 {
     private List<INamedTypeSymbol> _types = new();
     private string _typeName;
@@ -92,7 +92,7 @@ public class СлепокTabViewModel : AbstractWorkTabViewModel
 
     private async Task PrepareAsync()
     {
-        IProgress<string> progress = new Progress<string>(Report);
+        IProgress<string> progress = new Progress<string>(UpdateReport);
         progress.Report("Prepare data");
 
         var solution = WorkspaceViewModel.Workspace.CurrentSolution;
@@ -100,8 +100,7 @@ public class СлепокTabViewModel : AbstractWorkTabViewModel
         if (project == null) return;
 
         progress.Report($"Compile project: {project.Name}");
-        await Task.Yield();
-
+        
         var compilation = await project.GetCompilationAsync();
         if (compilation == null) return;
 
@@ -122,6 +121,12 @@ public class СлепокTabViewModel : AbstractWorkTabViewModel
             .Select(s => s.StartsWith(prefix) ? s.Substring(prefix.Length) : s)
             .OrderBy(t => t)
             .ToList();
+    }
+
+    private void UpdateReport(string s)
+    {
+        _last = s;
+        GlobalInfo.EnqueueTick(this);
     }
 
     private void ExecutePromptCommand(IProgress<string> progress)
@@ -368,5 +373,10 @@ public class СлепокTabViewModel : AbstractWorkTabViewModel
         foreach (var c in input)
             sb.Append(map.TryGetValue(c, out var latin) ? latin : c.ToString());
         return sb.ToString();
+    }
+
+    public void Tick()
+    {
+        Report(_last);
     }
 }

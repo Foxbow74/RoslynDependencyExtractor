@@ -98,12 +98,18 @@
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
 
-                <TextBlock HorizontalAlignment="Left" Text="{Binding  Data.CurentData.WorkspaceViewModel.Title}" FontWeight="Bold" Foreground="{Binding Data.WorkspaceViewModel.Brush}"/>
+                <ToolBar>
+                    <Button Content="Run" Command="{Binding RunCommand}"/>
+                </ToolBar>
 
-                <ItemsControl Grid.Row="1" ItemsSource="{Binding Data.OtherAnalyzerWorkspaceDatas}" Margin="20,5">
+                <ItemsControl Grid.Row="1" ItemsSource="{Binding Bundle.AnalyzerWorkspaceDatas}" Margin="2">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <TextBlock Text="{Binding WorkspaceViewModel.Title}" FontWeight="Bold" FontStyle="Italic"  Foreground="{Binding WorkspaceViewModel.Brush}"/>
+                            <RadioButton VerticalAlignment="Center" VerticalContentAlignment="Center"
+                                IsChecked="{Binding Selected}"
+                                Content="{Binding WorkspaceViewModel.Title}"
+                                Foreground="{Binding WorkspaceViewModel.Brush}"
+                                GroupName="A"/>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>

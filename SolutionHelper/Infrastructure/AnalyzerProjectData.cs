@@ -9,6 +9,8 @@ namespace SolutionHelper.Infrastructure;
 
 public class AnalyzerProjectData : AbstractNotifier
 {
+    private readonly HashSet<Type> _analyzersDone = [];
+
     public AnalyzerProjectData(AnalyzerWorkspaceData data, string name, IEnumerable<Project> projects)
     {
         var arr = projects.ToArray();
@@ -31,7 +33,14 @@ public class AnalyzerProjectData : AbstractNotifier
         Data.AddUsed(symbol);
     }
 
-    public HashSet<Type> AnalyzersDone { get; } = [];
+    public bool ApplyAnalyzers(IAnalyzer analyzer)
+    {
+        if (_analyzersDone.Add(analyzer.GetType()))
+        {
+            return true;
+        }
+        return false;
+    }
 
     public Project[] Projects { get; set; }
 

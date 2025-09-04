@@ -8,7 +8,7 @@ namespace SolutionHelper.Tabs;
 public abstract class AbstractTabViewModel : AbstractNotifier
 {
     private TextEditor? _textEditor;
-    private string? _last;
+    protected string? _last;
     private readonly Stopwatch _logStopwatch = Stopwatch.StartNew();
 
     public Dispatcher Dispatcher { get; private set; } = Dispatcher.CurrentDispatcher;
@@ -43,10 +43,10 @@ public abstract class AbstractTabViewModel : AbstractNotifier
     protected void Report(string message)
     {
         _last = message;
-        Dispatcher.BeginInvoke(() =>
+        if (_textEditor != null)
         {
-            if (_textEditor != null) TextEditor.Text = message;
-        }, DispatcherPriority.Render);
+            _textEditor.Text = message;
+        }
     }
 
     public virtual void OnClose()

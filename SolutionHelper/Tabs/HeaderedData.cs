@@ -7,36 +7,25 @@ using SolutionHelper.Infrastructure;
 
 namespace SolutionHelper.Tabs;
 
-public class HeaderedData : AbstractNotifier
+public class HeaderedData : AbstractNotifier, IHasTick
 {
-    private readonly List<AnalyzerWorkspaceData> _otherAnalyzerWorkspaceDatas;
-    private readonly Stopwatch _logStopwatch = Stopwatch.StartNew();
+    public Dispatcher Dispatcher { get; } = Dispatcher.CurrentDispatcher;
 
-    public Dispatcher Dispatcher { get; private set; } = Dispatcher.CurrentDispatcher;
-
-    public HeaderedData(AnalyzerProjectData projectProjectData, List<AnalyzerWorkspaceData> otherAnalyzerWorkspaceDatas)
+    public HeaderedData(AnalyzerProjectData projectProjectData)
     {
-        _otherAnalyzerWorkspaceDatas = otherAnalyzerWorkspaceDatas;
         ProjectData = projectProjectData;
         Title = projectProjectData.Name;
-        Progress = new Progress<string>(UpdateState);
+        Progress = new Progress<string>(EnqueueTick);
 
         projectProjectData.HeaderedData = this;
     }
 
     public AnalyzerProjectData ProjectData { get; }
 
-    private void UpdateState(string s)
+    private void EnqueueTick(string s)
     {
         ProgressString = s;
-        if (s=="" || _logStopwatch.Elapsed.Milliseconds > 100)
-        {
-            _logStopwatch.Restart();
-            Dispatcher.BeginInvoke(() =>
-            {
-                OnPropertyChanged(nameof(ProgressString));
-            }, DispatcherPriority.Render);
-        }
+        GlobalInfo.EnqueueTick(this);
     }
 
     public string Title { get; }
@@ -71,21 +60,18 @@ public class HeaderedData : AbstractNotifier
         
         var unusedTypesCount = ProjectData.AllTypes.Except(GlobalInfo.UsedTypes).Count();
 
-        Dispatcher.BeginInvoke(() =>
-        {
-            State = $"{unusedTypesCount}/{unusedMembersCount}/{ProjectData.UseOther.Count}";
-            OnPropertyChanged(nameof(State));
-        }, DispatcherPriority.ApplicationIdle);
-
+        State = $"{unusedTypesCount}/{unusedMembersCount}/{ProjectData.UseOther.Count}";
+        OnPropertyChanged(nameof(State));
+    
         IsEmpty = unusedTypesCount == 0 && unusedMembersCount == 0 && ProjectData.UseOther.Count == 0;
     }
 
     public void Report()
     {
-        UpdateState();
-
         Dispatcher.Invoke(() =>
         {
+            UpdateState();
+
             ProgressString = "";
 
             List<UnusedVM> vms = [];
@@ -132,5 +118,10 @@ public class HeaderedData : AbstractNotifier
             OnPropertyChanged(nameof(Results));
 
         });
+    }
+
+    public void Tick()
+    {
+        OnPropertyChanged(nameof(ProgressString));
     }
 }

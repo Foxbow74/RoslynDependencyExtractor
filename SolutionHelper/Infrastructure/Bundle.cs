@@ -1,47 +1,36 @@
-﻿using Microsoft.CodeAnalysis;
-using SolutionHelper.Analyzers;
+﻿using SolutionHelper.Analyzers;
 using System.ComponentModel;
 using System.Diagnostics;
 
 namespace SolutionHelper.Infrastructure;
 
-public class AnalyzerData : AbstractNotifier
+public class Bundle : AbstractNotifier
 {
-    public AnalyzerWorkspaceData CurentData { get; }
+    public List<AnalyzerWorkspaceData> AnalyzerWorkspaceDatas { get; }
 
-    public List<AnalyzerWorkspaceData> OtherAnalyzerWorkspaceDatas { get; set; } = [];
+    public AnalyzerWorkspaceData CurentData { get; set; }
 
-    public IEnumerable<AnalyzerWorkspaceData> AllAnalyzerWorkspaceDatas => new[] { CurentData }.Concat(OtherAnalyzerWorkspaceDatas);
+    public IEnumerable<AnalyzerWorkspaceData> OtherAnalyzerWorkspaceDatas => AnalyzerWorkspaceDatas.Where(e => e != CurentData);
 
-    public bool IsReady => AllAnalyzerWorkspaceDatas.Select(e=>e.WorkspaceViewModel).All(e => e.IsReady);
+    public bool IsReady => AnalyzerWorkspaceDatas.Select(e=>e.WorkspaceViewModel).All(e => e.IsReady);
 
-    public bool Enabled => AllAnalyzerWorkspaceDatas.Select(e => e.WorkspaceViewModel).All(e => e.Enabled);
+    public bool Enabled => AnalyzerWorkspaceDatas.Select(e => e.WorkspaceViewModel).All(e => e.Enabled);
 
-    public AnalyzerData(AnalyzerWorkspaceData current, IEnumerable<AnalyzerWorkspaceData> other)
+    public Bundle(IEnumerable<AnalyzerWorkspaceData> datas)
     {
-        CurentData = current;
-        OtherAnalyzerWorkspaceDatas = other.ToList();
-        
-        foreach (var analyzerData in AllAnalyzerWorkspaceDatas)
+        AnalyzerWorkspaceDatas = datas.ToList();
+        CurentData = AnalyzerWorkspaceDatas.First();
+        CurentData.Selected = true;
+
+        foreach (var analyzerData in AnalyzerWorkspaceDatas)
         {
             analyzerData.PropertyChanged += OnWorkspaceViewModelOnPropertyChanged;
         }
     }
-    
-    public Compilation GetCompilation(Project project)
-    {
-        foreach (var data in AllAnalyzerWorkspaceDatas)
-        {
-            if (data.Solution == project.Solution)
-                return data.GetCompilation(project);
-        }
-
-        throw new NotImplementedException();
-    }
 
     private void OnWorkspaceViewModelOnPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (sender is AnalyzerWorkspaceData ad)
+        if (sender is AnalyzerWorkspaceData wsd)
         {
             if (e.PropertyName == nameof(Enabled))
             {
@@ -52,12 +41,17 @@ public class AnalyzerData : AbstractNotifier
             {
                 OnPropertyChanged(nameof(IsReady));
             }
+
+            if (e.PropertyName == nameof(AnalyzerWorkspaceData.Selected) && wsd.Selected)
+            {
+                CurentData = wsd;
+            }
         }
     }
 
     protected override void Dispose(bool disposing)
     {
-        foreach (var analyzerData in AllAnalyzerWorkspaceDatas)
+        foreach (var analyzerData in AnalyzerWorkspaceDatas)
         {
             analyzerData.PropertyChanged -= OnWorkspaceViewModelOnPropertyChanged;
         }
@@ -65,7 +59,7 @@ public class AnalyzerData : AbstractNotifier
 
     public void Prepare()
     {
-        foreach (var data in AllAnalyzerWorkspaceDatas)
+        foreach (var data in AnalyzerWorkspaceDatas)
         {
             data.Prepare();
         }
@@ -75,14 +69,14 @@ public class AnalyzerData : AbstractNotifier
     {
         var sw = Stopwatch.StartNew();
 
-        var degree = Math.Max(2, Environment.ProcessorCount - 1);
+        var degree = Math.Max(2, Environment.ProcessorCount - 2);
 
         var percent = 0;
 
-        var projects = CurentData.AnalyzedProjects.Where(e=>e.AnalyzersDone.Add(analyzer.GetType())).ToList();
+        var projects = CurentData.AnalyzedProjects.Where(e=>e.ApplyAnalyzers(analyzer)).ToList();
         if (analyzer.InOther)
         {
-            projects = OtherAnalyzerWorkspaceDatas.SelectMany(d => d.AnalyzedProjects).Where(e => e.AnalyzersDone.Add(analyzer.GetType())).ToList();
+            projects = OtherAnalyzerWorkspaceDatas.SelectMany(d => d.AnalyzedProjects).Where(e => e.ApplyAnalyzers(analyzer)).ToList();
         }
         
         if (analyzer is AbstractAnalyzer aa)
@@ -91,33 +85,19 @@ public class AnalyzerData : AbstractNotifier
             foreach (var projectData in projects)
             {
                 projectData.HeaderedData?.Progress.Report("(wait...)");
-                await Task.Yield();
             }
 
             var total = projects.Count;
             progress.Report((analyzer, $"begin: {total} projects"));
-            await Task.Yield();
 
             await Parallel.ForEachAsync(projects, new ParallelOptions { MaxDegreeOfParallelism = degree, CancellationToken = token }, async (projectData, ct) =>
             {
-                if (ct.IsCancellationRequested) return;
-
-                projectData.HeaderedData?.Progress.Report("(process...)");
-
-                await aa.Process(projectData, ct);
-
                 Interlocked.Increment(ref current);
-
+                await ProcessAnalyzer(aa, projectData, ct);
+                
                 if (analyzer is not FinalReport)
                 {
                     projectData.HeaderedData?.Progress.Report("");
-
-                    var temp = (int)(current / (double)total * 100);
-                    if (temp != percent)
-                    {
-                        percent = temp;
-                        progress.Report((analyzer, $"process: {percent}% ({current}/{total})"));
-                    }
                 }
             });
         }
@@ -126,7 +106,6 @@ public class AnalyzerData : AbstractNotifier
             aae.Init(projects, token);
 
             progress.Report((analyzer, $"begin {aae.Total}"));
-            await Task.Yield();
 
             await Parallel.ForEachAsync(Enumerable.Range(0, aae.Pages), new ParallelOptions { MaxDegreeOfParallelism = degree, CancellationToken = token }, async (i, ct) =>
             {
@@ -139,7 +118,12 @@ public class AnalyzerData : AbstractNotifier
         }
 
         progress.Report((analyzer, $"finished: {sw.Elapsed.TotalHours:00}:{sw.Elapsed.Minutes:00}:{sw.Elapsed.Seconds:00}"));
-        await Task.Yield();
+    }
+
+    private static async Task ProcessAnalyzer(AbstractAnalyzer analyzer, AnalyzerProjectData projectData, CancellationToken token)
+    {
+        await analyzer.Process(projectData, token);
+
     }
 
     private static async Task ProcessAnalyzerEx(IAnalyzerEx analyzer, IProgress<(IAnalyzer, string)> progress, CancellationToken token, int i)

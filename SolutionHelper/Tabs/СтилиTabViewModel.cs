@@ -28,7 +28,6 @@ internal class СтилиTabViewModel : AbstractWorkTabViewModel
 
         var solution = WorkspaceViewModel.Workspace.CurrentSolution;
         progress.Report("Load solution " + solution.FilePath);
-        await Task.Yield();
 
         foreach (var project in solution.Projects)
         {
@@ -45,7 +44,6 @@ internal class СтилиTabViewModel : AbstractWorkTabViewModel
                     files.Add(fileName);
                 }
                 progress.Report($"Processed XAML file: {fileName}");
-                await Task.Yield();
             }
         }
 
@@ -68,7 +66,6 @@ internal class СтилиTabViewModel : AbstractWorkTabViewModel
                     }
                 }
                 progress.Report($"Checked usages in XAML: {fileName}");
-                await Task.Yield();
             }
 
         }
@@ -110,7 +107,6 @@ internal class СтилиTabViewModel : AbstractWorkTabViewModel
                     }
                 }
                 progress.Report($"Checked usages in CS: {cs}");
-                await Task.Yield();
             }
         }
 
@@ -140,7 +136,6 @@ internal class СтилиTabViewModel : AbstractWorkTabViewModel
                     }
 
                     progress.Report($"Checked usages in XAML: {fileName}");
-                    await Task.Yield();
                 }
             }
 
@@ -160,7 +155,6 @@ internal class СтилиTabViewModel : AbstractWorkTabViewModel
                     }
 
                     progress.Report($"Checked usages in CS: {cs}");
-                    await Task.Yield();
                 }
             }
         }
