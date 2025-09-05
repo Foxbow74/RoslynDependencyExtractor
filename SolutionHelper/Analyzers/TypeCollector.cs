@@ -54,11 +54,6 @@ public class TypeCollector : AbstractAnalyzerEx<INamedTypeSymbol>
 
             if (!type.CheckLocation(projectData.Projects)) continue;
 
-            if (type.Name == "PeriodRule")
-            {
-
-            }
-
             projectData.AllTypes.Add(type);
         }
 

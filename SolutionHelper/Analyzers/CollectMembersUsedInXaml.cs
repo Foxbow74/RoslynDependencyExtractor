@@ -1,6 +1,7 @@
 ﻿using Microsoft.CodeAnalysis;
 using SolutionHelper.Infrastructure;
 using System.Diagnostics;
+using System.Xml;
 
 namespace SolutionHelper.Analyzers;
 

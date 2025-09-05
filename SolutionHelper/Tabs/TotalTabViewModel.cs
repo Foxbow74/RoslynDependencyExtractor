@@ -51,16 +51,17 @@ public class TotalTabViewModel : AbstractTabViewModel, IHasTick
     public TotalTabViewModel(IEnumerable<WorkspaceViewModel> workspaceViewModels)
     {
         Bundle = new Bundle(workspaceViewModels.Select(GlobalInfo.GetData));
+        Bundle.PropertyChanged += OnBundlePropertyChanged;
         RunCommand = new RelayCommand(_ => Run(), _ => _ran==false);
         
     }
 
     public RelayCommand RunCommand { get; }
 
-    //private void OnBundlePropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
-    //{
-    //    Dispatcher.BeginInvoke(Run);
-    //}
+    private void OnBundlePropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        Dispatcher.BeginInvoke(Run);
+    }
 
     public ObservableCollection<HeaderedData> HeaderedDatas { get; } = [];
 

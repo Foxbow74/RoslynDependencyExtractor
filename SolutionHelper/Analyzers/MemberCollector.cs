@@ -113,6 +113,12 @@ public class MemberCollector : AbstractAnalyzer
 
                 var prop = propertyTemp;
 
+                if (prop.ToDisplayString() ==
+                    "Katharsis.SocialProtect.Administration.НастройкаУведомлений.Views.НастройкаАвтоматическихУведомленийView.HotKeyBindings")
+                {
+
+                }
+
                 if (baseAndInterfaces.OfType<IPropertySymbol>().Any(p => ArePropertiesEquivalent(p, prop)))
                 {
                     continue;

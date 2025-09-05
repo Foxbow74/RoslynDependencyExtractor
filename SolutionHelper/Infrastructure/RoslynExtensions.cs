@@ -137,6 +137,29 @@ public static class RoslynExtensions
         return false;
     }
 
+    static INamedTypeSymbol? ResolveTypeByMetadataName(Compilation c, string metadataName)
+        => c.GetTypeByMetadataName(metadataName);
+
+    static INamedTypeSymbol? GetElementType(ITypeSymbol type, Compilation c)
+    {
+        // Массивы
+        if (type is IArrayTypeSymbol arr) return arr.ElementType as INamedTypeSymbol;
+
+        // IEnumerable<T> (через все интерфейсы и базовые)
+        foreach (var t in type.AllInterfaces.Prepend(type))
+        {
+            if (t is INamedTypeSymbol nt && nt.IsGenericType)
+            {
+                if (nt.OriginalDefinition.SpecialType == SpecialType.System_Collections_Generic_IEnumerable_T)
+                    return nt.TypeArguments[0] as INamedTypeSymbol;
+            }
+        }
+        // Попытка по общим коллекциям: IList<T>, ICollection<T>
+        var ienum = c.GetTypeByMetadataName("System.Collections.IEnumerable");
+        if (ienum != null && type.AllInterfaces.Contains(ienum))
+            return null; // негeneric — тип не вывести без x:DataType
+        return null;
+    }
 }
 
 public static class EnumerableExtensions
