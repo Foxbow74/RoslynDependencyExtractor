@@ -1,6 +1,8 @@
-﻿using System.Windows.Threading;
+﻿using System.Collections.Concurrent;
+using System.Diagnostics;
 using Microsoft.CodeAnalysis;
 using SolutionHelper.Infrastructure;
+using System.Windows.Threading;
 
 namespace SolutionHelper.Tabs;
 
@@ -15,6 +17,42 @@ public static class GlobalInfo
     public static ConcurrentSymbolHashSet<INamedTypeSymbol> UsedAsAssignableFrom { get; } = new();
 
     private static readonly Dictionary<WorkspaceViewModel, AnalyzerWorkspaceData> _datas = [];
+
+    private static ConcurrentDictionary<ITypeSymbol, ITypeSymbol> _baseTypes = [];
+
+    public static void RegisterBaseType(INamedTypeSymbol type, INamedTypeSymbol baseType)
+    {
+        Debug.Assert(type != baseType);
+        Debug.Assert(type != null);
+        Debug.Assert(baseType != null);
+
+        if (_baseTypes.TryAdd(type, baseType))
+        {
+
+        }
+        else
+        {
+
+        }
+    }
+
+    public static ITypeSymbol? GetBaseType(this ITypeSymbol type)
+    {
+        if (_baseTypes.TryGetValue(type, out var bt))
+        {
+            return bt;
+        }
+
+        return type.BaseType;
+    }
+
+    public static IEnumerable<ITypeSymbol> BaseTypes(this ITypeSymbol type)
+    {
+        for (var t = type; t != null; t = t.GetBaseType())
+        {
+            yield return t;
+        }
+    }
 
     public static AnalyzerWorkspaceData GetData(WorkspaceViewModel model)
     {

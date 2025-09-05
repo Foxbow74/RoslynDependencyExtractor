@@ -1,8 +1,7 @@
 ﻿using Microsoft.CodeAnalysis;
-using System.Net;
 using System.Text.RegularExpressions;
-using System.Xml;
 using System.Xml.Linq;
+using SolutionHelper.Tabs;
 
 namespace SolutionHelper.Infrastructure;
 
@@ -44,8 +43,7 @@ public static class XamlDataContextUsage
         var doc = XDocument.Parse(uncommented, LoadOptions.PreserveWhitespace);
 
         var result = new HashSet<string>(StringComparer.Ordinal);
-        var result1 = new HashSet<string>(StringComparer.Ordinal);
-
+        
         var root = doc.Root ?? throw new InvalidOperationException("XAML root not found");
 
         var xmlnsMap = BuildClrNamespaceMap(root);
@@ -159,10 +157,9 @@ public static class XamlDataContextUsage
                 var segs = SplitPath(path);
                 if (segs.Length == 0) continue;
                 
-                foreach (var step in ResolveChain(compilation, dataContextType, segs))
+                foreach (var step in ResolveChain(dataContextType, segs))
                     if (result.Add(step))
                     {
-                        result1.Add(step);
                     }
             }
         }
@@ -176,10 +173,9 @@ public static class XamlDataContextUsage
                 var segs = SplitPath(p);
                 if (segs.Length == 0) continue;
 
-                foreach (var step in ResolveChain(compilation, tplType, segs))
+                foreach (var step in ResolveChain(tplType, segs))
                     if (result.Add(step))
                     {
-                        result1.Add(step);
                     }
             }
         }
@@ -198,14 +194,8 @@ public static class XamlDataContextUsage
                 var step = $"{TrimGlobal(t)}.{sym.Name}";
                 if (result.Add(step))
                 {
-                    result1.Add(step);
                 }
             }
-        }
-
-        if (result1.Count < result.Count)
-        {
-
         }
         return result;
     }
@@ -288,7 +278,7 @@ public static class XamlDataContextUsage
         return set;
     }
 
-    private static Dictionary<string, (string clrNs, string? asm)> BuildClrNamespaceMap(XElement root)
+    public static Dictionary<string, (string clrNs, string? asm)> BuildClrNamespaceMap(XElement root)
     {
         var map = new Dictionary<string, (string clrNs, string? asm)>(StringComparer.Ordinal);
         foreach (var a in root.Attributes().Where(a => a.IsNamespaceDeclaration))
@@ -422,7 +412,7 @@ public static class XamlDataContextUsage
         }
     }
 
-    private static IEnumerable<string> ResolveChain(Compilation compilation, ITypeSymbol rootType, string[] segments)
+    private static IEnumerable<string> ResolveChain(ITypeSymbol rootType, string[] segments)
     {
         var output = new List<string>();
         ITypeSymbol? current = rootType;
@@ -453,9 +443,9 @@ public static class XamlDataContextUsage
 
     private static IPropertySymbol? GetPropertyIncludingBases(ITypeSymbol type, string name)
     {
-        for (var t = type; t != null; t = t.BaseType)
+        foreach (var baseType in type.BaseTypes())
         {
-            var p = t.GetMembers(name).OfType<IPropertySymbol>().FirstOrDefault();
+            var p = baseType.GetMembers(name).OfType<IPropertySymbol>().FirstOrDefault();
             if (p != null) return p;
         }
         return null;
@@ -706,9 +696,9 @@ public static class XamlDataContextUsage
     private static IPropertySymbol? FindPropertyDeep(ITypeSymbol type, string name)
     {
         // Ищем по иерархии классов
-        for (var t = type; t != null; t = t.BaseType)
+        foreach (var baseType in type.BaseTypes())
         {
-            var p = t.GetMembers(name).OfType<IPropertySymbol>().FirstOrDefault();
+            var p = baseType.GetMembers(name).OfType<IPropertySymbol>().FirstOrDefault();
             if (p != null) return p;
         }
 

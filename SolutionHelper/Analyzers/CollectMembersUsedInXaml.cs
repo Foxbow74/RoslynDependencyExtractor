@@ -1,7 +1,7 @@
 ﻿using Microsoft.CodeAnalysis;
 using SolutionHelper.Infrastructure;
+using SolutionHelper.Tabs;
 using System.Diagnostics;
-using System.Xml;
 
 namespace SolutionHelper.Analyzers;
 
@@ -71,15 +71,20 @@ public class CollectMembersUsedInXaml : AbstractAnalyzer
         return prop;
     }
 
-    private static IPropertySymbol? GetPropertyFromBase(ITypeSymbol type, string propName)
+    private static IPropertySymbol? GetPropertyFromBase(INamedTypeSymbol? type, string propName)
     {
-        for (var t = type.BaseType; t != null; t = t.BaseType)
+        if (type != null)
         {
-            var p = t.GetMembers()
-                .OfType<IPropertySymbol>()
-                .FirstOrDefault(m => m.Name == propName);
-            if (p != null) return p;
+
+            for (var t = type.GetBaseType(); t != null; t = t.GetBaseType())
+            {
+                var p = t.GetMembers()
+                    .OfType<IPropertySymbol>()
+                    .FirstOrDefault(m => m.Name == propName);
+                if (p != null) return p;
+            }
         }
+
         return null;
     }
 }

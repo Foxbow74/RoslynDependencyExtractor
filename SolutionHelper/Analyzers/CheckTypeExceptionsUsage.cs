@@ -1,5 +1,6 @@
 ﻿using Microsoft.CodeAnalysis;
 using SolutionHelper.Infrastructure;
+using SolutionHelper.Tabs;
 
 namespace SolutionHelper.Analyzers;
 
@@ -111,25 +112,33 @@ public class CheckTypeExceptionsUsage : AbstractAnalyzerEx<INamedTypeSymbol>
             return true;
         }
 
-        while (type != null)
-        {
-            if (type.Interfaces.Any(e => CheckИсключения(projectData, e, exceptional)))
-            {
-                return true;
-            }
-
-            if (type.GetAttributes().Any(a => CheckИсключения(projectData, a.AttributeClass, exceptional)))
-            {
-                return true;
-            }
-
-            type = type.BaseType;
-        }
+        if (CheckBaseTypes(projectData, exceptional, type)) return true;
 
         return false;
     }
 
-    private bool CheckИсключения(AnalyzerProjectData projectData, INamedTypeSymbol? type, HashSet<string> exceptional)
+    // Проверка базовых типов и интерфейсов рекурсивно
+    private bool CheckBaseTypes(AnalyzerProjectData projectData, HashSet<string> exceptional, ITypeSymbol? bt)
+    {
+        if(bt == null)
+        {
+            return false;
+        }
+
+        if (bt.Interfaces.Any(e => CheckИсключения(projectData, e, exceptional)))
+        {
+            return true;
+        }
+
+        if (bt.GetAttributes().Any(a => CheckИсключения(projectData, a.AttributeClass, exceptional)))
+        {
+            return true;
+        }
+
+        return CheckBaseTypes(projectData, exceptional, bt.GetBaseType());
+    }
+
+    private bool CheckИсключения(AnalyzerProjectData projectData, ITypeSymbol? type, HashSet<string> exceptional)
     {
         if (type == null)
         {
@@ -141,9 +150,10 @@ public class CheckTypeExceptionsUsage : AbstractAnalyzerEx<INamedTypeSymbol>
             return true;
         }
 
-        if (type.BaseType != null)
+        var bt = type.GetBaseType();
+        if (bt != null)
         {
-            if (CheckИсключения(projectData, type.BaseType, exceptional))
+            if (CheckИсключения(projectData, bt, exceptional))
             {
                 projectData.AddUsed(type);
                 return true;

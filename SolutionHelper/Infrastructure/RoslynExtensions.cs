@@ -1,6 +1,7 @@
 ﻿using Microsoft.CodeAnalysis;
 using System.IO;
 using System.Text.RegularExpressions;
+using SolutionHelper.Tabs;
 
 namespace SolutionHelper.Infrastructure;
 
@@ -129,9 +130,9 @@ public static class RoslynExtensions
 
     public static bool InheritsFromOrEquals(this INamedTypeSymbol type, INamedTypeSymbol baseType)
     {
-        for (var t = type; t != null; t = t.BaseType)
+        foreach (var bt in type.BaseTypes())
         {
-            if (t.EqualsTo(baseType))
+            if (bt.EqualsTo(baseType))
                 return true;
         }
         return false;

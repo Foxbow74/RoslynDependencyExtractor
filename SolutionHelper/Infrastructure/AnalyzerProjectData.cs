@@ -26,7 +26,7 @@ public class AnalyzerProjectData : AbstractNotifier
         SourceDocuments = BuildDocumentsFilter(arr[0]);
 
         Compilations = arr.Select(data.GetCompilation).ToList();
-    }
+   }
 
     public void AddUsed(ISymbol symbol)
     {

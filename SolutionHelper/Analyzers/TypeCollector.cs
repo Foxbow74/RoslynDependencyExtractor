@@ -1,5 +1,10 @@
 ﻿using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.FindSymbols;
 using SolutionHelper.Infrastructure;
+using System.IO;
+using System.Text.RegularExpressions;
+using System.Xml.Linq;
+using SolutionHelper.Tabs;
 
 namespace SolutionHelper.Analyzers;
 
@@ -11,6 +16,8 @@ public class TypeCollector : AbstractAnalyzerEx<INamedTypeSymbol>
     }
 
     private static readonly HashSet<string> ИсключенияAttributes;
+
+    Regex _tagRegex = new System.Text.RegularExpressions.Regex(@"<\s*(\w+):(\w+)", System.Text.RegularExpressions.RegexOptions.Compiled);
 
     protected override IEnumerable<(AnalyzerProjectData, INamedTypeSymbol[])> SlicePortions(IEnumerable<AnalyzerProjectData> projectDatas)
     {
@@ -31,7 +38,7 @@ public class TypeCollector : AbstractAnalyzerEx<INamedTypeSymbol>
 
     protected override async Task Process(AnalyzerProjectData projectData, INamedTypeSymbol[] symbols, CancellationToken token)
     {
-        foreach (var type in symbols)
+        foreach (INamedTypeSymbol type in symbols)
         {
             if (token.IsCancellationRequested) return;
 
@@ -52,7 +59,49 @@ public class TypeCollector : AbstractAnalyzerEx<INamedTypeSymbol>
 
             if (!type.IsAccessibilityAllow()) continue;
 
-            if (!type.CheckLocation(projectData.Projects)) continue;
+            var location = type.GetLocation(projectData.Projects);
+
+            if (location==null) continue;
+
+            var doc = projectData.Solution.GetDocument(location.SourceTree)!;
+            if (doc.FilePath!.EndsWith(".xaml.cs"))
+            {
+                var xamlPath = doc.FilePath.Substring(0, doc.FilePath.Length - ".cs".Length);
+                if (File.Exists(xamlPath))
+                {
+                    var xaml = File.ReadAllText(xamlPath);
+
+                    var xamlDoc = XDocument.Parse(xaml, LoadOptions.PreserveWhitespace);
+                    if (xamlDoc != null)
+                    {
+                        var root = xamlDoc ?? throw new InvalidOperationException("XAML root not found");
+
+                        var match = _tagRegex.Match(root.ToString());
+                        if (match.Success)
+                        {
+                            var typeName = match.Groups[2].Value;
+                            
+                            var baseType = projectData.Compilations[0]
+                                .GlobalNamespace
+                                .GetNamespaceTypesRecursive()
+                                .FirstOrDefault(t => t.Name == typeName);
+
+                            if (baseType != null && baseType!= type)
+                            {
+                                GlobalInfo.RegisterBaseType(type, baseType);
+                            }
+                            else
+                            {
+
+                            }
+                        }
+                    }
+                    else
+                    {
+
+                    }
+                }
+            }
 
             projectData.AllTypes.Add(type);
         }

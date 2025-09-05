@@ -37,7 +37,7 @@ public class MemberCollector : AbstractAnalyzer
             var baseAndInterfaces = new HashSet<ISymbol>(GetBaseMembers(type).Concat(GetInterfacesMembers(type)), SymbolStringComparer<ISymbol>.Instance);
 
             var isDependencyObject = false;
-            var bt = type.BaseType;
+            var bt = type.GetBaseType();
             while (bt != null)
             {
                 if (bt.ToDisplayString() == "System.Windows.DependencyObject")
@@ -113,15 +113,15 @@ public class MemberCollector : AbstractAnalyzer
 
                 var prop = propertyTemp;
 
+                if (baseAndInterfaces.OfType<IPropertySymbol>().Any(p => ArePropertiesEquivalent(p, prop)))
+                {
+                    continue;
+                }
+
                 if (prop.ToDisplayString() ==
                     "Katharsis.SocialProtect.Administration.НастройкаУведомлений.Views.НастройкаАвтоматическихУведомленийView.HotKeyBindings")
                 {
 
-                }
-
-                if (baseAndInterfaces.OfType<IPropertySymbol>().Any(p => ArePropertiesEquivalent(p, prop)))
-                {
-                    continue;
                 }
 
                 if (isDependencyObject)
@@ -221,14 +221,12 @@ public class MemberCollector : AbstractAnalyzer
 
     private static IEnumerable<ISymbol> GetBaseMembers(INamedTypeSymbol type)
     {
-        var baseType = type.BaseType;
-        while (baseType != null)
+        foreach (var baseType in type.BaseTypes())
         {
             foreach (var member in baseType.GetMembers())
             {
                 yield return member;
             }
-            baseType = baseType.BaseType;
         }
     }
 
