@@ -6,9 +6,9 @@ using SolutionHelper.Tabs;
 
 namespace SolutionHelper.Analyzers;
 
-public class CheckMembersUsage : AbstractAnalyzerEx<Document>
+public class MemberUsageAnalyzer : AbstractAnalyzerEx<Document>
 {
-    public CheckMembersUsage(bool inOther)
+    public MemberUsageAnalyzer(bool inOther)
     {
         InOther = inOther;
     }

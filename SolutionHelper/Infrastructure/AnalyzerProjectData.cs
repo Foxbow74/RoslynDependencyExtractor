@@ -5,7 +5,7 @@ using System.Diagnostics;
 
 namespace SolutionHelper.Infrastructure;
 
-public class AnalyzerProjectData : AbstractNotifier
+public class AnalyzerProjectData : NotifierBase
 {
     private readonly HashSet<Type> _analyzersDone = [];
 

@@ -1,13 +1,13 @@
 ﻿=SolutionHelper=
 ===Types (4)===
-:SolutionHelper.FakeClass<br>
-:SolutionHelper.FakeStaticClass<br>
+:SolutionHelper.DummySampleClass<br>
+:SolutionHelper.DummyStaticUtilities<br>
 :SolutionHelper.Infrastructure.EnumerableExtensions<br>
-:SolutionHelper.Infrastructure.NamedTypeSymbolDisplayStringComparer.NestedFakeClass<br>
+:SolutionHelper.Infrastructure.NamedTypeSymbolDisplayStringComparer.NestedDummySampleClass<br>
 ===Fields (2)===
 :SolutionHelper.Infrastructure.AbstractAnalyzerEx<T>.ChunkSize<br>
-:SolutionHelper.Infrastructure.NamedTypeSymbolDisplayStringComparer.SymbolStringComparer<T>.InstanceFake<br>
+:SolutionHelper.Infrastructure.NamedTypeSymbolDisplayStringComparer.SymbolStringComparer<T>.InstanceSample<br>
 ===Methods (3)===
-:SolutionHelper.Infrastructure.AbstractNotifier.RaiseRaisePropertyChanged(string)<br>
+:SolutionHelper.Infrastructure.NotifierBase.RaisePropertyChanged(string)<br>
 :SolutionHelper.Infrastructure.AnalyzerData.GetCompilation(Microsoft.CodeAnalysis.Project)<br>
 :SolutionHelper.Infrastructure.ConcurrentSymbolHashSet<T>.Remove(T)<br>

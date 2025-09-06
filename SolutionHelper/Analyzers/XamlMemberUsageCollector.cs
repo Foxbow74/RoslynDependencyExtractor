@@ -5,9 +5,9 @@ using System.Diagnostics;
 
 namespace SolutionHelper.Analyzers;
 
-public class CollectMembersUsedInXaml : AbstractAnalyzer
+public class XamlMemberUsageCollector : AbstractAnalyzer
 {
-    public CollectMembersUsedInXaml(bool inOther)
+    public XamlMemberUsageCollector(bool inOther)
     {
         InOther = inOther;
     }

@@ -5,7 +5,7 @@ using System.Windows.Threading;
 
 namespace SolutionHelper.Tabs;
 
-public abstract class AbstractTabViewModel : AbstractNotifier
+public abstract class AbstractTabViewModel : NotifierBase
 {
     private TextEditor? _textEditor;
     protected string? _last;

@@ -2,7 +2,7 @@
 
 namespace SolutionHelper.Tabs;
 
-public class UnusedVM(ISymbol symbol, string add)
+public class UnusedSymbolViewModel(ISymbol symbol, string add)
 {
     public string Symbol { get; } = symbol.ToDisplayString();
 

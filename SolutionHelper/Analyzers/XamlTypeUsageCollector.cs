@@ -5,9 +5,9 @@ using System.Text.RegularExpressions;
 
 namespace SolutionHelper.Analyzers;
 
-public class CollectTypesUsedInXaml : AbstractAnalyzer
+public class XamlTypeUsageCollector : AbstractAnalyzer
 {
-    public CollectTypesUsedInXaml(bool inOther)
+    public XamlTypeUsageCollector(bool inOther)
     {
         InOther = inOther;
     }

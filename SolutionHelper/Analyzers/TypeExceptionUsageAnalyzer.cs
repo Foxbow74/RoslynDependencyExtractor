@@ -4,9 +4,9 @@ using SolutionHelper.Tabs;
 
 namespace SolutionHelper.Analyzers;
 
-public class CheckTypeExceptionsUsage : AbstractAnalyzerEx<INamedTypeSymbol>
+public class TypeExceptionUsageAnalyzer : AbstractAnalyzerEx<INamedTypeSymbol>
 {
-    public CheckTypeExceptionsUsage(bool inOther)
+    public TypeExceptionUsageAnalyzer(bool inOther)
     {
         InOther = inOther;
     }
@@ -16,7 +16,7 @@ public class CheckTypeExceptionsUsage : AbstractAnalyzerEx<INamedTypeSymbol>
 
     private static readonly HashSet<string> Исключения;
 
-    static CheckTypeExceptionsUsage()
+    static TypeExceptionUsageAnalyzer()
     {
         Исключения = """
                      EntityTypeConfiguration

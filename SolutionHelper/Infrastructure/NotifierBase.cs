@@ -4,7 +4,7 @@ using System.Runtime.CompilerServices;
 
 namespace SolutionHelper.Infrastructure;
 
-public abstract class AbstractNotifier :
+public abstract class NotifierBase :
     INotifyPropertyChanged,
     IDisposable
 {
@@ -29,17 +29,17 @@ public abstract class AbstractNotifier :
     }
 
     [NotifyPropertyChangedInvocator]
-    protected void RaisePropertyChanged([CallerMemberName] string propertyName = null)
+    protected void RaisePropertyChangedCore([CallerMemberName] string propertyName = null)
     {
         OnPropertyChanged(propertyName);
     }
 
-    public void RaiseRaisePropertyChanged(string propertyName)
+    public void RaisePropertyChanged(string propertyName)
     {
         OnPropertyChanged(propertyName);
     }
 
-    public void RaiseRaisePropertyChangedAll()
+    public void RaiseAllPropertiesChanged()
     {
         OnPropertyChangedAll();
     }
@@ -92,14 +92,14 @@ public abstract class AbstractNotifier :
             if (anywayRaisePropertyChanged)
             {
                 OnPropertyChanged(propertyName, oldValue, value);
-                RaisePropertyChanged(propertyName);
+                RaisePropertyChangedCore(propertyName);
             }
             return false;
         }
 
         field = value;
         OnPropertyChanged(propertyName, oldValue, value);
-        RaisePropertyChanged(propertyName);
+        RaisePropertyChangedCore(propertyName);
         return true;
     }
 

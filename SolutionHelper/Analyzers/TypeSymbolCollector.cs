@@ -8,9 +8,9 @@ using SolutionHelper.Tabs;
 
 namespace SolutionHelper.Analyzers;
 
-public class TypeCollector : AbstractAnalyzerEx<INamedTypeSymbol>
+public class TypeSymbolCollector : AbstractAnalyzerEx<INamedTypeSymbol>
 {
-    public TypeCollector(bool inOther)
+    public TypeSymbolCollector(bool inOther)
     {
         InOther = inOther;
     }
@@ -88,7 +88,7 @@ public class TypeCollector : AbstractAnalyzerEx<INamedTypeSymbol>
 
                             if (baseType != null && baseType!= type)
                             {
-                                GlobalInfo.RegisterBaseType(type, baseType);
+                                AnalyzerState.RegisterBaseType(type, baseType);
                             }
                             else
                             {
@@ -109,7 +109,7 @@ public class TypeCollector : AbstractAnalyzerEx<INamedTypeSymbol>
         AddProgress(symbols.Length, projectData);
     }
 
-    static TypeCollector()
+    static TypeSymbolCollector()
     {
         ИсключенияAttributes = """
                                GeneratedCodeAttribute

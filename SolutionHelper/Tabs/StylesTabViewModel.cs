@@ -7,11 +7,11 @@ using Path = System.IO.Path;
 
 namespace SolutionHelper.Tabs;
 
-internal class СтилиTabViewModel : AbstractWorkTabViewModel
+internal class StylesTabViewModel : AbstractWorkTabViewModel
 {
     private readonly HashSet<string> _keys = [];
 
-    public СтилиTabViewModel(WorkspaceViewModel workspaceViewModel, List<WorkspaceViewModel> workspaceViewModels) : base(workspaceViewModel)
+    public StylesTabViewModel(WorkspaceViewModel workspaceViewModel, List<WorkspaceViewModel> workspaceViewModels) : base(workspaceViewModel)
     {
         WorkspaceViewModels = workspaceViewModels.Where(e => e != WorkspaceViewModel).ToList();
     }
@@ -314,7 +314,7 @@ internal class СтилиTabViewModel : AbstractWorkTabViewModel
             .ToList();
     }
 
-    public override string Title => "Стили";
+    public override string Title => "Styles";
 
     #region _categories
     private static string _spcategories = @"Category30,

@@ -7,10 +7,10 @@ using System.IO;
 
 namespace SolutionHelper;
 
-public class WorkspaceViewModel : AbstractNotifier
+public class WorkspaceViewModel : NotifierBase
 {
     readonly Dictionary<Project, Compilation> _compilations = new();
-    private readonly ЗагруженоTabViewModel? _загружено;
+    private readonly LoadedTabViewModel? _loadedTab;
 
     public int ProjectPercent
     {
@@ -30,19 +30,19 @@ public class WorkspaceViewModel : AbstractNotifier
     private bool _deleted;
     private int _projectPercent = -1;
 
-    public WorkspaceViewModel(ЗагруженоTabViewModel? загружено, MSBuildWorkspace workspace, string fileName, MainWindow? mainWindow)
+    public WorkspaceViewModel(LoadedTabViewModel? loaded, MSBuildWorkspace workspace, string fileName, MainWindow? mainWindow)
     {
-        _загружено = загружено;
+        _loadedTab = loaded;
 
-        DeleteCommand = new RelayCommand(_ => ExecuteDeleteCommand(), _ => MainWindow != null && _загружено != null);
-        СлепокCommand = new RelayCommand(_ => ExecuteСлепокCommand(), _ => MainWindow!=null && Enabled);
+        DeleteCommand = new DelegateCommand(_ => ExecuteDeleteCommand(), _ => MainWindow != null && _loadedTab != null);
+        СлепокCommand = new DelegateCommand(_ => ExecuteСлепокCommand(), _ => MainWindow!=null && Enabled);
 
         Workspace = workspace;
         FileName = fileName;
         MainWindow = mainWindow;
     }
 
-    public async Task Opensolution()
+    public async Task OpenSolutionAsync()
     {
         await Workspace.OpenSolutionAsync(FileName);
         await Prepare();
@@ -53,9 +53,9 @@ public class WorkspaceViewModel : AbstractNotifier
         OnPropertyChanged(nameof(Title));
     }
 
-    public RelayCommand СлепокCommand { get; }
+    public DelegateCommand СлепокCommand { get; }
 
-    public RelayCommand DeleteCommand { get; }
+    public DelegateCommand DeleteCommand { get; }
 
     public MainWindow? MainWindow { get; }
 
@@ -105,7 +105,7 @@ public class WorkspaceViewModel : AbstractNotifier
 
     private void ExecuteСлепокCommand()
     {
-        MainWindow!.Tabs.Add(new СлепокTabViewModel(this));
+        MainWindow!.Tabs.Add(new SnapshotTabViewModel(this));
     }
 
     private void ExecuteDeleteCommand()
@@ -121,7 +121,7 @@ public class WorkspaceViewModel : AbstractNotifier
 
         Workspace.Dispose();
 
-        _загружено!.Remove(this);
+        _loadedTab!.Remove(this);
     }
 
     private async Task Prepare()

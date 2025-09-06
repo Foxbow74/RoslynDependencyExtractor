@@ -7,7 +7,7 @@ using SolutionHelper.Infrastructure;
 
 namespace SolutionHelper.Tabs;
 
-public class HeaderedData : AbstractNotifier, IHasTick
+public class HeaderedData : NotifierBase, IHasTick
 {
     public Dispatcher Dispatcher { get; } = Dispatcher.CurrentDispatcher;
 
@@ -25,7 +25,7 @@ public class HeaderedData : AbstractNotifier, IHasTick
     private void EnqueueTick(string s)
     {
         ProgressString = s;
-        GlobalInfo.EnqueueTick(this);
+        AnalyzerState.EnqueueTick(this);
     }
 
     public string Title { get; }
@@ -34,7 +34,7 @@ public class HeaderedData : AbstractNotifier, IHasTick
 
     public string ProgressString { get; private set; }
 
-    public ObservableCollection<UnusedVM> Results { get; } = [];
+    public ObservableCollection<UnusedSymbolViewModel> Results { get; } = [];
 
     public IProgress<string> Progress { get; }
 
@@ -45,20 +45,20 @@ public class HeaderedData : AbstractNotifier, IHasTick
         var unusedMembersCount = 0;
         foreach (var member in ProjectData.AllMembers)
         {
-            if (!GlobalInfo.UsedMembers.Contains(member))
+            if (!AnalyzerState.UsedMembers.Contains(member))
             {
                 unusedMembersCount++;
             }
         }
 
-        var unusedMembersCount1 = ProjectData.AllMembers.Except(GlobalInfo.UsedMembers).Count();
+        var unusedMembersCount1 = ProjectData.AllMembers.Except(AnalyzerState.UsedMembers).Count();
 
         if (unusedMembersCount != unusedMembersCount1)
         {
             Debugger.Break();
         }
         
-        var unusedTypesCount = ProjectData.AllTypes.Except(GlobalInfo.UsedTypes).Count();
+        var unusedTypesCount = ProjectData.AllTypes.Except(AnalyzerState.UsedTypes).Count();
 
         State = $"{unusedTypesCount}/{unusedMembersCount}/{ProjectData.UseOther.Count}";
         OnPropertyChanged(nameof(State));
@@ -74,28 +74,28 @@ public class HeaderedData : AbstractNotifier, IHasTick
 
             ProgressString = "";
 
-            List<UnusedVM> vms = [];
+            List<UnusedSymbolViewModel> vms = [];
 
-            foreach (var symbol in ProjectData.AllTypes.Except(GlobalInfo.UsedTypes))
+            foreach (var symbol in ProjectData.AllTypes.Except(AnalyzerState.UsedTypes))
             {
-                vms.Add(new UnusedVM(symbol, ""));
+                vms.Add(new UnusedSymbolViewModel(symbol, ""));
             }
 
             foreach (var symbol in ProjectData.AllMembers.ToList())
             {
-                if (GlobalInfo.UsedMembers.Contains(symbol))
+                if (AnalyzerState.UsedMembers.Contains(symbol))
                 {
                     continue;
                 }
 
-                vms.Add(new UnusedVM(symbol, ""));
+                vms.Add(new UnusedSymbolViewModel(symbol, ""));
             }
 
             foreach (var pair in ProjectData.UseOther)
             {
                 foreach (var solution in pair.Value)
                 {
-                    vms.Add(new UnusedVM(pair.Key, "используется в " + Path.GetFileName(solution.FilePath)));
+                    vms.Add(new UnusedSymbolViewModel(pair.Key, "используется в " + Path.GetFileName(solution.FilePath)));
                 }
             }
 

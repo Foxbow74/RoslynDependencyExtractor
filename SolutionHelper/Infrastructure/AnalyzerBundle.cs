@@ -4,23 +4,23 @@ using System.Diagnostics;
 
 namespace SolutionHelper.Infrastructure;
 
-public class Bundle : AbstractNotifier
+public class AnalyzerBundle : NotifierBase
 {
     public List<AnalyzerWorkspaceData> AnalyzerWorkspaceDatas { get; }
 
-    public AnalyzerWorkspaceData CurentData { get; set; }
+    public AnalyzerWorkspaceData CurrentData { get; set; }
 
-    public IEnumerable<AnalyzerWorkspaceData> OtherAnalyzerWorkspaceDatas => AnalyzerWorkspaceDatas.Where(e => e != CurentData);
+    public IEnumerable<AnalyzerWorkspaceData> OtherAnalyzerWorkspaceDatas => AnalyzerWorkspaceDatas.Where(e => e != CurrentData);
 
     public bool IsReady => AnalyzerWorkspaceDatas.Select(e=>e.WorkspaceViewModel).All(e => e.IsReady);
 
     public bool Enabled => AnalyzerWorkspaceDatas.Select(e => e.WorkspaceViewModel).All(e => e.Enabled);
 
-    public Bundle(IEnumerable<AnalyzerWorkspaceData> datas)
+    public AnalyzerBundle(IEnumerable<AnalyzerWorkspaceData> datas)
     {
         AnalyzerWorkspaceDatas = datas.ToList();
-        CurentData = AnalyzerWorkspaceDatas.First();
-        CurentData.Selected = true;
+        CurrentData = AnalyzerWorkspaceDatas.First();
+        CurrentData.Selected = true;
 
         foreach (var analyzerData in AnalyzerWorkspaceDatas)
         {
@@ -44,7 +44,7 @@ public class Bundle : AbstractNotifier
 
             if (e.PropertyName == nameof(AnalyzerWorkspaceData.Selected) && wsd.Selected)
             {
-                CurentData = wsd;
+                CurrentData = wsd;
             }
         }
     }
@@ -65,7 +65,7 @@ public class Bundle : AbstractNotifier
         }
     }
 
-    public async Task ProcessAnalyzer(IAnalyzer analyzer, IProgress<(IAnalyzer, string)> progress, CancellationToken token)
+    public async Task RunAnalyzerAsync(IAnalyzer analyzer, IProgress<(IAnalyzer, string)> progress, CancellationToken token)
     {
         var sw = Stopwatch.StartNew();
 
@@ -73,7 +73,7 @@ public class Bundle : AbstractNotifier
 
         var percent = 0;
 
-        var projects = CurentData.AnalyzedProjects.Where(e=>e.ApplyAnalyzers(analyzer)).ToList();
+        var projects = CurrentData.AnalyzedProjects.Where(e=>e.ApplyAnalyzers(analyzer)).ToList();
         if (analyzer.InOther)
         {
             projects = OtherAnalyzerWorkspaceDatas.SelectMany(d => d.AnalyzedProjects).Where(e => e.ApplyAnalyzers(analyzer)).ToList();
@@ -93,9 +93,9 @@ public class Bundle : AbstractNotifier
             await Parallel.ForEachAsync(projects, new ParallelOptions { MaxDegreeOfParallelism = degree, CancellationToken = token }, async (projectData, ct) =>
             {
                 Interlocked.Increment(ref current);
-                await ProcessAnalyzer(aa, projectData, ct);
+                await ProcessAnalyzerAsync(aa, projectData, ct);
                 
-                if (analyzer is not FinalReport)
+                if (analyzer is not FinalReportGenerator)
                 {
                     projectData.HeaderedData?.Progress.Report("");
                 }
@@ -109,7 +109,7 @@ public class Bundle : AbstractNotifier
 
             await Parallel.ForEachAsync(Enumerable.Range(0, aae.Pages), new ParallelOptions { MaxDegreeOfParallelism = degree, CancellationToken = token }, async (i, ct) =>
             {
-                await ProcessAnalyzerEx(aae, progress, ct, i);
+                await ProcessAnalyzerExAsync(aae, progress, ct, i);
             });
         }
         else
@@ -120,13 +120,13 @@ public class Bundle : AbstractNotifier
         progress.Report((analyzer, $"finished: {sw.Elapsed.TotalHours:00}:{sw.Elapsed.Minutes:00}:{sw.Elapsed.Seconds:00}"));
     }
 
-    private static async Task ProcessAnalyzer(AbstractAnalyzer analyzer, AnalyzerProjectData projectData, CancellationToken token)
+    private static async Task ProcessAnalyzerAsync(AbstractAnalyzer analyzer, AnalyzerProjectData projectData, CancellationToken token)
     {
         await analyzer.Process(projectData, token);
 
     }
 
-    private static async Task ProcessAnalyzerEx(IAnalyzerEx analyzer, IProgress<(IAnalyzer, string)> progress, CancellationToken token, int i)
+    private static async Task ProcessAnalyzerExAsync(IAnalyzerEx analyzer, IProgress<(IAnalyzer, string)> progress, CancellationToken token, int i)
     {
         await analyzer.Process(i, token);
         progress.Report((analyzer, $"process: {analyzer.Current}/{analyzer.Total}"));

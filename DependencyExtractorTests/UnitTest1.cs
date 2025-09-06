@@ -15,7 +15,7 @@ namespace DependencyExtractorTests
         [Fact]
         public void TestUnusedTypesAndMembers()
         {
-            var projectData = Bundle.AnalyzerWorkspaceDatas.SelectMany(h => h.AnalyzedProjects).SingleOrDefault(p => p.AssemblyName != GetType().Assembly.GetName().Name);
+            var projectData = AnalyzerBundle.AnalyzerWorkspaceDatas.SelectMany(h => h.AnalyzedProjects).SingleOrDefault(p => p.AssemblyName != GetType().Assembly.GetName().Name);
 
             Assert.NotNull(projectData);
 
@@ -23,7 +23,7 @@ namespace DependencyExtractorTests
 
             foreach (var analyzer in unit.Analyzers)
             {
-                Bundle.ProcessAnalyzer(analyzer, Progress, unit.CancelationTokenSource.Token).Wait();
+                AnalyzerBundle.RunAnalyzerAsync(analyzer, Progress, unit.CancelationTokenSource.Token).Wait();
             }
 
             var found = new List<string>();
@@ -32,8 +32,8 @@ namespace DependencyExtractorTests
             var unusedMembers = projectData.AllMembers.Except(projectData.Data.UsedMembers).OrderBy(e => e.ToDisplayString()).ToSymbolHashSet();
 
             {
-                var unusedMembers1 = unusedMembers.Except(GlobalInfo.UsedMembers).ToSymbolHashSet();
-                var unusedTypes1 = unusedTypes.Except(GlobalInfo.UsedTypes).ToSymbolHashSet();
+                var unusedMembers1 = unusedMembers.Except(AnalyzerState.UsedMembers).ToSymbolHashSet();
+                var unusedTypes1 = unusedTypes.Except(AnalyzerState.UsedTypes).ToSymbolHashSet();
 
                 Assert.Equal(unusedMembers1.Count, unusedMembers.Count);
                 Assert.Equal(unusedTypes1.Count, unusedTypes.Count);
@@ -52,10 +52,10 @@ namespace DependencyExtractorTests
             }
 
             var remove = """
-                         SolutionHelper.FakeClass
-                         SolutionHelper.Infrastructure.NamedTypeSymbolDisplayStringComparer.NestedFakeClass
-                         SolutionHelper.FakeStaticClass
-                         SolutionHelper.Infrastructure.NamedTypeSymbolDisplayStringComparer.SymbolStringComparer<T>.InstanceFake
+                         SolutionHelper.DummySampleClass
+                         SolutionHelper.Infrastructure.NamedTypeSymbolDisplayStringComparer.NestedDummySampleClass
+                         SolutionHelper.DummyStaticUtilities
+                         SolutionHelper.Infrastructure.NamedTypeSymbolDisplayStringComparer.SymbolStringComparer<T>.InstanceSample
                          SolutionHelper.Infrastructure.XamlDataContextUsage.BindingInfo.EqualityContract
                          """.Split(Environment.NewLine);
 
@@ -91,15 +91,15 @@ public abstract class AbstractExtractorTest
         }
 
         var workspaceViewModel = new WorkspaceViewModel(null, Workspace, slnFileName, null);
-        workspaceViewModel.Opensolution().Wait();
+        workspaceViewModel.OpenSolutionAsync().Wait();
 
         AnalyzerWorkspaceData = new AnalyzerWorkspaceData(workspaceViewModel);
 
-        Bundle = new Bundle([AnalyzerWorkspaceData]);
-        Bundle.Prepare();
+        AnalyzerBundle = new AnalyzerBundle([AnalyzerWorkspaceData]);
+        AnalyzerBundle.Prepare();
     }
 
-    protected Bundle Bundle { get; }
+    protected AnalyzerBundle AnalyzerBundle { get; }
 
     protected AnalyzerWorkspaceData AnalyzerWorkspaceData { get; }
 

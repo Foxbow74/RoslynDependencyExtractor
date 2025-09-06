@@ -16,13 +16,13 @@ public class NamedTypeSymbolDisplayStringComparer : IEqualityComparer<INamedType
         return obj.ToDisplayString().GetHashCode();
     }
 
-    public class NestedFakeClass
+    public class NestedDummySampleClass
     {
     }
 
     public class SymbolStringComparer<T> : IEqualityComparer<T> where T:ISymbol
     {
-        public static readonly SymbolStringComparer<T> InstanceFake = new();
+        public static readonly SymbolStringComparer<T> InstanceSample = new();
 
         public static readonly SymbolStringComparer<T> Instance = new();
 

@@ -5,9 +5,9 @@ using static SolutionHelper.Infrastructure.NamedTypeSymbolDisplayStringComparer;
 
 namespace SolutionHelper.Analyzers;
 
-public class MemberCollector : AbstractAnalyzer
+public class PublicMemberCollector : AbstractAnalyzer
 {
-    public MemberCollector(bool inOther)
+    public PublicMemberCollector(bool inOther)
     {
         InOther = inOther;
     }
@@ -32,7 +32,7 @@ public class MemberCollector : AbstractAnalyzer
         {
             if (token.IsCancellationRequested) return;
 
-            if (!GlobalInfo.UsedTypes.Contains(type)) continue;
+            if (!AnalyzerState.UsedTypes.Contains(type)) continue;
 
             var baseAndInterfaces = new HashSet<ISymbol>(GetBaseMembers(type).Concat(GetInterfacesMembers(type)), SymbolStringComparer<ISymbol>.Instance);
 

@@ -6,7 +6,7 @@ using System.Windows.Threading;
 
 namespace SolutionHelper.Tabs;
 
-public static class GlobalInfo
+public static class AnalyzerState
 {
     public static DispatcherTimer _timer;
 
@@ -65,7 +65,7 @@ public static class GlobalInfo
         return data;
     }
 
-    static GlobalInfo()
+    static AnalyzerState()
     {
         _timer =  new DispatcherTimer(TimeSpan.FromSeconds(2), DispatcherPriority.ApplicationIdle, TimerTick, Dispatcher.CurrentDispatcher);
         _timer.Start();

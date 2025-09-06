@@ -8,7 +8,7 @@ using SolutionHelper.Tabs;
 
 namespace SolutionHelper.Infrastructure;
 
-public class AnalyzerWorkspaceData : AbstractNotifier
+public class AnalyzerWorkspaceData : NotifierBase
 {
     private bool _isPrepared;
     private bool _selected;
@@ -110,12 +110,12 @@ public class AnalyzerWorkspaceData : AbstractNotifier
         if (symbol is INamedTypeSymbol nt)
         {
             UsedTypes.Add(nt);
-            GlobalInfo.UsedTypes.Add(nt);
+            AnalyzerState.UsedTypes.Add(nt);
         }
         else
         {
             UsedMembers.Add(symbol);
-            GlobalInfo.UsedMembers.Add(symbol);
+            AnalyzerState.UsedMembers.Add(symbol);
         }
 
     }

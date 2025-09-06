@@ -9,7 +9,7 @@ using Document = Microsoft.CodeAnalysis.Document;
 
 namespace SolutionHelper.Tabs;
 
-public class СлепокTabViewModel : AbstractWorkTabViewModel, IHasTick
+public class SnapshotTabViewModel : AbstractWorkTabViewModel, IHasTick
 {
     private List<INamedTypeSymbol> _types = new();
     private string _typeName;
@@ -19,10 +19,10 @@ public class СлепокTabViewModel : AbstractWorkTabViewModel, IHasTick
     private List<string> _methodNames = new();
     private HashSet<Document> _docs;
 
-    public СлепокTabViewModel(WorkspaceViewModel workspaceViewModel) : base(workspaceViewModel)
+    public SnapshotTabViewModel(WorkspaceViewModel workspaceViewModel) : base(workspaceViewModel)
     {
-        SaveAsMdCommand = new RelayCommand(_ => SaveAsMd(), _=> _docs != null);
-        PromptCommand = new RelayCommand(_ => ExecutePromptCommand(new Progress<string>(Report)), _ => _docs != null);
+        SaveAsMdCommand = new DelegateCommand(_ => SaveAsMd(), _=> _docs != null);
+        PromptCommand = new DelegateCommand(_ => ExecutePromptCommand(new Progress<string>(Report)), _ => _docs != null);
 
         Projects = WorkspaceViewModel.Workspace.CurrentSolution.Projects.
             Select(p => p.Name)
@@ -89,7 +89,7 @@ public class СлепокTabViewModel : AbstractWorkTabViewModel, IHasTick
 
     public ICommand SaveAsMdCommand { get; }
     public ICommand PromptCommand { get; }
-    public override string Title => "Слепок";
+    public override string Title => "Snapshot";
 
     private async Task PrepareAsync()
     {
@@ -127,7 +127,7 @@ public class СлепокTabViewModel : AbstractWorkTabViewModel, IHasTick
     private void UpdateReport(string s)
     {
         _last = s;
-        GlobalInfo.EnqueueTick(this);
+        AnalyzerState.EnqueueTick(this);
     }
 
     private void ExecutePromptCommand(IProgress<string> progress)
@@ -206,7 +206,7 @@ public class СлепокTabViewModel : AbstractWorkTabViewModel, IHasTick
 
                     foreach (var method in methods)
                     {
-                        var walker = new DependencyWalker(model, project, visited, _docs, 1, progress, docCache);
+                        var walker = new SymbolDependencyWalker(model, project, visited, _docs, 1, progress, docCache);
                         walker.Visit(method);
                         await walker.WhenCompleted;
                     }
