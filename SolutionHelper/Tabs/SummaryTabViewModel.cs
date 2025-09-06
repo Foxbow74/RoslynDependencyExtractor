@@ -22,11 +22,14 @@ public class SummaryTabViewModel : AbstractTabViewModel, IHasTick
     {
         AnalyzerBundle = new AnalyzerBundle(workspaceViewModels.Select(AnalyzerState.GetData));
         AnalyzerBundle.PropertyChanged += OnBundlePropertyChanged;
-        RunCommand = new DelegateCommand(_ => Run(), _ => _ran==false);
-        
+        RunCommand = new DelegateCommand(_ => Run(), _ => _ran == false);
+        ClearCommand = new DelegateCommand(_ => Clear(), _ => _ran == false);
+
     }
 
     public DelegateCommand RunCommand { get; }
+
+    public DelegateCommand ClearCommand { get; }
 
     private void OnBundlePropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
@@ -34,6 +37,14 @@ public class SummaryTabViewModel : AbstractTabViewModel, IHasTick
     }
 
     public ObservableCollection<HeaderedData> HeaderedDatas { get; } = [];
+
+    private void Clear()
+    {
+        foreach (var projectData in AnalyzerBundle.CurrentData.AnalyzedProjects.OrderBy(e => e.FilePath))
+        {
+            projectData.ClearAnalyzersDone();
+        }
+    }
 
     private void Run()
     {

@@ -1,5 +1,4 @@
 ﻿using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.FindSymbols;
 using SolutionHelper.Infrastructure;
 using System.IO;
 using System.Text.RegularExpressions;
@@ -17,7 +16,7 @@ public class TypeSymbolCollector : AbstractAnalyzerEx<INamedTypeSymbol>
 
     private static readonly HashSet<string> ИсключенияAttributes;
 
-    Regex _tagRegex = new System.Text.RegularExpressions.Regex(@"<\s*(\w+):(\w+)", System.Text.RegularExpressions.RegexOptions.Compiled);
+    private readonly Regex _tagRegex = new(@"<\s*(\w+):(\w+)", RegexOptions.Compiled);
 
     protected override IEnumerable<(AnalyzerProjectData, INamedTypeSymbol[])> SlicePortions(IEnumerable<AnalyzerProjectData> projectDatas)
     {
@@ -38,7 +37,7 @@ public class TypeSymbolCollector : AbstractAnalyzerEx<INamedTypeSymbol>
 
     protected override async Task Process(AnalyzerProjectData projectData, INamedTypeSymbol[] symbols, CancellationToken token)
     {
-        foreach (INamedTypeSymbol type in symbols)
+        foreach (var type in symbols)
         {
             if (token.IsCancellationRequested) return;
 
@@ -61,7 +60,12 @@ public class TypeSymbolCollector : AbstractAnalyzerEx<INamedTypeSymbol>
 
             var location = type.GetLocation(projectData.Projects);
 
-            if (location==null) continue;
+            if (location == null) continue;
+
+            if (!location.SourceTree!.FilePath.StartsWith(projectData.Data.WorkspaceViewModel.Directory))
+            {
+                continue;
+            }
 
             var doc = projectData.Solution.GetDocument(location.SourceTree)!;
             if (doc.FilePath!.EndsWith(".xaml.cs"))

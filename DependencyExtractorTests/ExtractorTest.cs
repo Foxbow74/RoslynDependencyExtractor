@@ -1,11 +1,7 @@
 ﻿using System.Diagnostics;
-using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.MSBuild;
-using SolutionHelper;
 using SolutionHelper.Infrastructure;
 using SolutionHelper.Tabs;
 using SolutionHelper.Units;
-using System.Linq;
 using System.Text;
 
 namespace DependencyExtractorTests
@@ -52,80 +48,52 @@ namespace DependencyExtractorTests
             }
 
             var remove = """
+                         SolutionHelper.UniteAllDummies
                          SolutionHelper.DummySampleClass
                          SolutionHelper.Infrastructure.NamedTypeSymbolDisplayStringComparer.NestedDummySampleClass
                          SolutionHelper.DummyStaticUtilities
                          SolutionHelper.Infrastructure.NamedTypeSymbolDisplayStringComparer.SymbolStringComparer<T>.InstanceSample
                          SolutionHelper.Infrastructure.XamlDataContextUsage.BindingInfo.EqualityContract
-                         SolutionHelper.DummyMemberSampleClass
                          SolutionHelper.DummyMemberSampleClass.UnusedField
                          SolutionHelper.DummyMemberSampleClass.UnusedProperty
                          SolutionHelper.DummyMemberSampleClass.UnusedMethod()
-                         SolutionHelper.DummyMemberSampleStruct
                          SolutionHelper.DummyMemberSampleStruct.UnusedField
                          SolutionHelper.DummyMemberSampleStruct.UnusedProperty
                          SolutionHelper.DummyMemberSampleStruct.UnusedMethod()
-                         SolutionHelper.DummyMemberSampleRecord
                          SolutionHelper.DummyMemberSampleRecord.UnusedField
                          SolutionHelper.DummyMemberSampleRecord.UnusedProperty
                          SolutionHelper.DummyMemberSampleRecord.UnusedMethod()
-                         SolutionHelper.IDummySampleInterface
                          SolutionHelper.IDummySampleInterface.UnusedProperty
                          SolutionHelper.IDummySampleInterface.UnusedMethod()
-                         SolutionHelper.DummySampleEnum
-                         SolutionHelper.DummySampleDelegate
+                         SolutionHelper.DummySampleEnum.One
+                         SolutionHelper.DummyMemberSampleRecord.EqualityContract
                          """.Split(Environment.NewLine);
+
+            var notfound = new List<string>();
 
             foreach (var s in remove)
             {
-                found.Remove(s);
+                if (!found.Remove(s))
+                {
+                    notfound.Add(s);
+                }
             }
 
-            Assert.Empty(found);
-        }
-    }
-}
-
-public abstract class AbstractExtractorTest
-{
-    protected AbstractExtractorTest()
-    {
-        Workspace = MSBuildWorkspace.Create();
-        Progress = new Progress<(IAnalyzer,string)>(UpdateProgress);
-
-        string? slnFileName = null;
-        for (var dir = Environment.CurrentDirectory;dir!=Directory.GetDirectoryRoot(dir); dir = Directory.GetParent(dir)!.FullName)
-        {
-            slnFileName = Directory.EnumerateFiles(dir, "RoslynDependencyExtractor.sln").FirstOrDefault();
-            if (!string.IsNullOrEmpty(slnFileName))
+            var sb = new StringBuilder();
+            foreach (var s in notfound)
             {
-                break;
+                sb.AppendLine($"Not found {s}");
+            }
+
+            foreach (var s in found)
+            {
+                sb.AppendLine($"Found also {s}");
+            }
+
+            if (sb.Length > 0)
+            {
+                Assert.Fail(sb.ToString());
             }
         }
-        if (string.IsNullOrEmpty(slnFileName))
-        {
-            Assert.Fail("Solution file RoslynDependencyExtractor.sln not found");
-        }
-
-        var workspaceViewModel = new WorkspaceViewModel(null, Workspace, slnFileName, null);
-        workspaceViewModel.OpenSolutionAsync().Wait();
-
-        AnalyzerWorkspaceData = new AnalyzerWorkspaceData(workspaceViewModel);
-
-        AnalyzerBundle = new AnalyzerBundle([AnalyzerWorkspaceData]);
-        AnalyzerBundle.Prepare();
     }
-
-    protected AnalyzerBundle AnalyzerBundle { get; }
-
-    protected AnalyzerWorkspaceData AnalyzerWorkspaceData { get; }
-
-    protected virtual void UpdateProgress((IAnalyzer, string) tuple)
-    {
-    }
-
-    public IProgress<(IAnalyzer, string)> Progress { get; }
-
-    public MSBuildWorkspace Workspace { get; }
 }
-

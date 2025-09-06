@@ -1,9 +1,11 @@
-﻿using Microsoft.CodeAnalysis;
+﻿using Microsoft.Build.Evaluation;
+using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.MSBuild;
 using SolutionHelper.Infrastructure;
 using SolutionHelper.Tabs;
 using System.Diagnostics;
 using System.IO;
+using Project = Microsoft.CodeAnalysis.Project;
 
 namespace SolutionHelper;
 
@@ -39,12 +41,23 @@ public class WorkspaceViewModel : NotifierBase
 
         Workspace = workspace;
         FileName = fileName;
+        Directory = Path.GetDirectoryName(fileName)!;
         MainWindow = mainWindow;
     }
 
+    public List<Project> Projects { get; } = [];
+
     public async Task OpenSolutionAsync()
     {
+        if (Projects.Count > 0)
+        {
+            throw new InvalidOperationException("Solution is already opened.");
+        }
+
         await Workspace.OpenSolutionAsync(FileName);
+
+        Projects.AddRange(Workspace.CurrentSolution.Projects);
+        
         await Prepare();
     }
 
@@ -94,6 +107,8 @@ public class WorkspaceViewModel : NotifierBase
     public override string ToString() => Name;
 
     public string FileName { get; }
+    
+    public string Directory { get; }
 
     public string GetRelativePath(string fileName) => Path.GetRelativePath(FileName, fileName);
 
@@ -126,9 +141,7 @@ public class WorkspaceViewModel : NotifierBase
 
     private async Task Prepare()
     {
-        var solution = Workspace.CurrentSolution;
-
-        var projectList = solution.Projects.ToList();
+        var projectList = Projects.ToList();
         var projectTotal = projectList.Count;
         var projectCurrent = 0;
         ProjectPercent = Math.Max(0, ProjectPercent);

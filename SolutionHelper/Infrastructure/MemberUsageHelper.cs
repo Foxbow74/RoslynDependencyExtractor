@@ -1,6 +1,5 @@
 using Microsoft.CodeAnalysis;
 using SolutionHelper.Tabs;
-using System.Linq;
 
 namespace SolutionHelper.Infrastructure;
 

@@ -1,6 +1,4 @@
-﻿using Microsoft.CodeAnalysis;
-using SolutionHelper.Infrastructure;
-using SolutionHelper.Tabs;
+﻿using SolutionHelper.Infrastructure;
 using System.Text.RegularExpressions;
 
 namespace SolutionHelper.Analyzers;

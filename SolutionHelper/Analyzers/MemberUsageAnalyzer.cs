@@ -1,8 +1,6 @@
 ﻿using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using SolutionHelper.Infrastructure;
-using SolutionHelper.Tabs;
-
 
 namespace SolutionHelper.Analyzers;
 
@@ -82,13 +80,7 @@ public class MemberUsageAnalyzer : AbstractAnalyzerEx<Document>
                 }
                 else if(symbol!=null)
                 {
-                    if (symbol.Name == "ChunkSize")
-                    {
-
-                    }
-
                     projectData.AddMember(symbol, allMembers);
-
                 }
             }
         }

@@ -5,9 +5,9 @@ using static SolutionHelper.Infrastructure.NamedTypeSymbolDisplayStringComparer;
 
 namespace SolutionHelper.Analyzers;
 
-public class PublicMemberCollector : AbstractAnalyzer
+public class MembersCollector : AbstractAnalyzer
 {
-    public PublicMemberCollector(bool inOther)
+    public MembersCollector(bool inOther)
     {
         InOther = inOther;
     }
@@ -52,8 +52,7 @@ public class PublicMemberCollector : AbstractAnalyzer
             // публичные и internal методы (кроме .ctor, аксессоров, операторов, деструктора)
             foreach (var methodSymbol in type.GetMembers().OfType<IMethodSymbol>())
             {
-                if (methodSymbol.DeclaredAccessibility != Microsoft.CodeAnalysis.Accessibility.Public
-                    && methodSymbol.DeclaredAccessibility != Microsoft.CodeAnalysis.Accessibility.Internal
+                if (!methodSymbol.IsAccessibilityAllow()
                     || methodSymbol.IsOverride
                     || methodSymbol.MethodKind == MethodKind.Constructor
                     || methodSymbol.MethodKind == MethodKind.Destructor
@@ -80,15 +79,6 @@ public class PublicMemberCollector : AbstractAnalyzer
                 if (исключения.Contains(methodSymbol.Name))
                 {
                     continue;
-                }
-
-                if (methodSymbol.Name == "Виден")
-                {
-                    if (ImplementsInterfaceMethod(methodSymbol))
-                    {
-
-                    }
-
                 }
 
                 add.Add(methodSymbol);
@@ -253,6 +243,9 @@ public class PublicMemberCollector : AbstractAnalyzer
         if (p1 == null || p2 == null)
             return false;
 
+        if (p1.Name.CompareTo(p2.Name) != 0)
+            return false;
+
         if (p1.Equals(p2))
             return false;
 
@@ -281,6 +274,9 @@ public class PublicMemberCollector : AbstractAnalyzer
     bool AreMethodsEquivalent(IMethodSymbol m1, IMethodSymbol m2)
     {
         if (m1 == null || m2 == null)
+            return false;
+
+        if (m1.Name.CompareTo(m2.Name)!=0)
             return false;
 
         if (!m1.ReturnType.EqualsTo(m2.ReturnType))

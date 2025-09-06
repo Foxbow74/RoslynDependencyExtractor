@@ -24,7 +24,7 @@ public class SnapshotTabViewModel : AbstractWorkTabViewModel, IHasTick
         SaveAsMdCommand = new DelegateCommand(_ => SaveAsMd(), _=> _docs != null);
         PromptCommand = new DelegateCommand(_ => ExecutePromptCommand(new Progress<string>(Report)), _ => _docs != null);
 
-        Projects = WorkspaceViewModel.Workspace.CurrentSolution.Projects.
+        Projects = WorkspaceViewModel.Projects.
             Select(p => p.Name)
             .OrderBy(n => n)
             .ToList();
@@ -96,8 +96,7 @@ public class SnapshotTabViewModel : AbstractWorkTabViewModel, IHasTick
         IProgress<string> progress = new Progress<string>(UpdateReport);
         progress.Report("Prepare data");
 
-        var solution = WorkspaceViewModel.Workspace.CurrentSolution;
-        var project = solution.Projects.FirstOrDefault(p => p.Name == ProjectName);
+        var project = WorkspaceViewModel.Projects.FirstOrDefault(p => p.Name == ProjectName);
         if (project == null) return;
 
         progress.Report($"Compile project: {project.Name}");
@@ -166,7 +165,6 @@ public class SnapshotTabViewModel : AbstractWorkTabViewModel, IHasTick
             return;
         }
 
-        var solution = WorkspaceViewModel.Workspace.CurrentSolution;
         var type = _types.FirstOrDefault(r => r.ToDisplayString().EndsWith(_typeName));
         if (type == null)
         {
@@ -174,7 +172,7 @@ public class SnapshotTabViewModel : AbstractWorkTabViewModel, IHasTick
             return;
         }
 
-        foreach (var project in solution.Projects)
+        foreach (var project in WorkspaceViewModel.Projects)
         {
             progress.Report("Анализ " + project.Name);
 

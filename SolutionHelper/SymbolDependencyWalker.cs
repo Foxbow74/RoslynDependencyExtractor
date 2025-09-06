@@ -3,8 +3,6 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using System.Collections.Concurrent;
 using System.Diagnostics;
-using System.Threading.Tasks;
-using SolutionHelper.Infrastructure;
 
 namespace SolutionHelper;
 
@@ -102,14 +100,4 @@ class SymbolDependencyWalker : CSharpSyntaxWalker
             }
         }
     }
-}
-
-public static class DummyStaticUtilities
-{
-    public static bool DummyStaticMethod() => true;
-}
-
-public class DummySampleClass
-{
-    public bool DummySampleMethod() => true;
 }

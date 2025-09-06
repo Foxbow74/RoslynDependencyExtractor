@@ -48,7 +48,9 @@ public static class AnalyzerState
 
     public static IEnumerable<ITypeSymbol> BaseTypes(this ITypeSymbol type)
     {
-        for (var t = type; t != null; t = t.GetBaseType())
+        var t = type.GetBaseType();
+
+        for (; t != null; t = t.GetBaseType())
         {
             yield return t;
         }

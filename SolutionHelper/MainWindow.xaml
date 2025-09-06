@@ -127,6 +127,7 @@
 
                 <ToolBar>
                     <Button Content="Run" Command="{Binding RunCommand}"/>
+                    <Button Content="Clear" Command="{Binding ClearCommand}"/>
                 </ToolBar>
 
                 <ItemsControl Grid.Row="1" ItemsSource="{Binding AnalyzerBundle.AnalyzerWorkspaceDatas}" Margin="2">

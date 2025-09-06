@@ -31,13 +31,18 @@ public class AnalyzerProjectData : NotifierBase
         Data.AddUsed(symbol);
     }
 
-    public bool ApplyAnalyzers(IAnalyzer analyzer)
+    public bool SetAnalyzerDone(IAnalyzer analyzer)
     {
         if (_analyzersDone.Add(analyzer.GetType()))
         {
             return true;
         }
         return false;
+    }
+
+    public void ClearAnalyzersDone()
+    {
+        _analyzersDone.Clear();
     }
 
     public Project[] Projects { get; set; }

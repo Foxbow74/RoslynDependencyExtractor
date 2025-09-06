@@ -29,7 +29,7 @@ internal class StylesTabViewModel : AbstractWorkTabViewModel
         var solution = WorkspaceViewModel.Workspace.CurrentSolution;
         progress.Report("Load solution " + solution.FilePath);
 
-        foreach (var project in solution.Projects)
+        foreach (var project in WorkspaceViewModel.Projects)
         {
             foreach (var (content, fileName) in project.FilePath!.FindAllXamlFiles(project.MetadataReferences, true))
             {
@@ -48,7 +48,7 @@ internal class StylesTabViewModel : AbstractWorkTabViewModel
         }
 
         // Использования в XAML (как и было)
-        foreach (var project in solution.Projects)
+        foreach (var project in WorkspaceViewModel.Projects)
         {
             foreach (var (content, fileName) in project.FilePath!.FindAllXamlFiles(project.MetadataReferences))
             {
@@ -93,7 +93,7 @@ internal class StylesTabViewModel : AbstractWorkTabViewModel
         CheckConsts(_images, "img");
 
         // ▶ ДОБАВЛЕНО: Использования в .cs (основное решение)
-        foreach (var project in solution.Projects)
+        foreach (var project in WorkspaceViewModel.Projects)
         {
             var projDir = Path.GetDirectoryName(project.FilePath);
             foreach (var cs in FindAllCsFiles(projDir))
@@ -116,7 +116,7 @@ internal class StylesTabViewModel : AbstractWorkTabViewModel
             var addSolution = model.Workspace.CurrentSolution;
 
             // XAML
-            foreach (var project in addSolution.Projects)
+            foreach (var project in model.Projects)
             {
                 foreach (var (content, fileName) in project.FilePath!.FindAllXamlFiles(project.MetadataReferences))
                 {
@@ -140,7 +140,7 @@ internal class StylesTabViewModel : AbstractWorkTabViewModel
             }
 
             // ▶ ДОБАВЛЕНО: .cs в дополнительных воркспейсах
-            foreach (var project in addSolution.Projects)
+            foreach (var project in model.Projects)
             {
                 var projDir = Path.GetDirectoryName(project.FilePath);
                 foreach (var cs in FindAllCsFiles(projDir))

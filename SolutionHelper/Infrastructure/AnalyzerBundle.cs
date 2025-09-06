@@ -73,10 +73,10 @@ public class AnalyzerBundle : NotifierBase
 
         var percent = 0;
 
-        var projects = CurrentData.AnalyzedProjects.Where(e=>e.ApplyAnalyzers(analyzer)).ToList();
+        var projects = CurrentData.AnalyzedProjects.Where(e=>e.SetAnalyzerDone(analyzer)).ToList();
         if (analyzer.InOther)
         {
-            projects = OtherAnalyzerWorkspaceDatas.SelectMany(d => d.AnalyzedProjects).Where(e => e.ApplyAnalyzers(analyzer)).ToList();
+            projects = OtherAnalyzerWorkspaceDatas.SelectMany(d => d.AnalyzedProjects).Where(e => e.SetAnalyzerDone(analyzer)).ToList();
         }
         
         if (analyzer is AbstractAnalyzer aa)

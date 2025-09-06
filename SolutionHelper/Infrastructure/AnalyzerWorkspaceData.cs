@@ -86,7 +86,7 @@ public class AnalyzerWorkspaceData : NotifierBase
             .Select(path => Path.GetFullPath(Path.Combine(Path.GetDirectoryName(slnPath)!, path!)))
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        foreach (var group in Solution.Projects.GroupBy(e => Path.GetFileNameWithoutExtension(e.FilePath)))
+        foreach (var group in WorkspaceViewModel.Projects.GroupBy(e => Path.GetFileNameWithoutExtension(e.FilePath)))
         {
             var projects = group.ToList();
             if (!string.IsNullOrEmpty(projects[0].FilePath) &&
