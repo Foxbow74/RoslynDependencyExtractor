@@ -465,7 +465,7 @@ public static class XamlDataContextUsage
         return ienum?.TypeArguments[0];
     }
 
-    record BindingInfo(string Path, bool IsEmpty, bool HasElementName, bool HasRelativeSource);
+    record BindingInfo(string Path, bool HasElementName, bool HasRelativeSource);
 
     static BindingInfo? ParseBinding(string raw)
     {
@@ -474,7 +474,7 @@ public static class XamlDataContextUsage
         if (!s.StartsWith("{Binding", StringComparison.OrdinalIgnoreCase)) return null;
         s = s.Trim('{', '}').Substring("Binding".Length).Trim();
 
-        if (string.IsNullOrWhiteSpace(s)) return new BindingInfo("", IsEmpty: true, false, false);
+        if (string.IsNullOrWhiteSpace(s)) return new BindingInfo("", false, false);
 
         // грубый разбор параметров
         var parts = s.Split(',').Select(p => p.Trim()).ToArray();
@@ -494,7 +494,7 @@ public static class XamlDataContextUsage
                 if (key.Equals("RelativeSource", StringComparison.OrdinalIgnoreCase)) hasRelative = true;
             }
         }
-        return new BindingInfo(path ?? "", false, hasElementName, hasRelative);
+        return new BindingInfo(path ?? "", hasElementName, hasRelative);
     }
 
     public static INamedTypeSymbol? ResolveInitialContext(Compilation compilation, XElement root)

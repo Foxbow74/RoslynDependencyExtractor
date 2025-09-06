@@ -162,19 +162,3 @@ public static class RoslynExtensions
         return null;
     }
 }
-
-public static class EnumerableExtensions
-{
-    public static IEnumerable<T> Paged<T>(this IEnumerable<T> enumerable, int pageSize)
-    {
-        using var enumerator = enumerable.GetEnumerator();
-        while (enumerator.MoveNext())
-        {
-            yield return enumerator.Current;
-            for (var i = 1; i < pageSize && enumerator.MoveNext(); i++)
-            {
-                yield return enumerator.Current;
-            }
-        }
-    }
-}

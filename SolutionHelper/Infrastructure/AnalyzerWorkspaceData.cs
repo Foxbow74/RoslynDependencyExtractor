@@ -1,5 +1,4 @@
 ﻿using Microsoft.CodeAnalysis;
-using Microsoft.VisualBasic.ApplicationServices;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;

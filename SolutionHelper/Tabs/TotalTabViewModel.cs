@@ -1,51 +1,21 @@
 ﻿using Microsoft.CodeAnalysis;
-using SolutionHelper.Analyzers;
 using SolutionHelper.Infrastructure;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Text;
 using Microsoft.Win32;
+using SolutionHelper.Units;
 
 namespace SolutionHelper.Tabs;
 
 public class TotalTabViewModel : AbstractTabViewModel, IHasTick
 {
     readonly Dictionary<IAnalyzer, string> _analyzerStatuses = new();
+    
     private bool _ran;
 
-    private readonly CancellationTokenSource _cancellationTokenSource = new();
-    private static readonly IAnalyzer[] _analyzers;
-
-    static TotalTabViewModel()
-    {
-        _analyzers =
-        [
-            new TypeCollector(false),
-            new TypeCollector(true),
-            new CollectAssignableFrom(false),
-            new CollectAssignableFrom(true),
-            new CheckAssignableFrom(false),
-            new CheckAssignableFrom(true),
-            new CollectTypesUsedInXaml(false),
-            new CollectTypesUsedInXaml(true),
-            new CheckTypeExceptionsUsage(false),
-            new CheckTypeExceptionsUsage(true),
-            new CheckTypeUsage(false),
-            new CheckTypeUsage(true),
-            new MemberCollector(false),
-            new MemberCollector(true),
-            new CheckAttributedMembers(false),
-            new CheckAttributedMembers(true),
-            new CollectMembersUsedInXaml(false),
-            new CollectMembersUsedInXaml(true),
-            new CheckMembersUsage(false),
-            new CheckMembersUsage(true),
-            new FinalReport()
-        ];
-
-
-    }
-
+    private UnusedTypesAndMembers _unit = new();
+    
     public Bundle Bundle { get; }
 
     public TotalTabViewModel(IEnumerable<WorkspaceViewModel> workspaceViewModels)
@@ -251,10 +221,10 @@ public class TotalTabViewModel : AbstractTabViewModel, IHasTick
     {
         var progress = (IProgress<(IAnalyzer, string)>)new Progress<(IAnalyzer, string)>(EnqueueTick);
 
-        foreach (var analyzer in _analyzers)
+        foreach (var analyzer in _unit.Analyzers)
         {
-            if (_cancellationTokenSource.Token.IsCancellationRequested) return;
-            await Bundle.ProcessAnalyzer(analyzer, progress, _cancellationTokenSource.Token);
+            if (_unit.CancelationTokenSource.Token.IsCancellationRequested) return;
+            await Bundle.ProcessAnalyzer(analyzer, progress, _unit.CancelationTokenSource.Token);
         }
     }
 
@@ -267,7 +237,7 @@ public class TotalTabViewModel : AbstractTabViewModel, IHasTick
     public override void OnClose()
     {
         base.OnClose();
-        _cancellationTokenSource.Cancel();
+        _unit.CancelationTokenSource.Cancel();
     }
 
     public void Tick()

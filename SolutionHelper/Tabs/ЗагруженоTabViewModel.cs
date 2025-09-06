@@ -115,6 +115,9 @@ public class ЗагруженоTabViewModel : AbstractTabViewModel
             return;
         }
 
-        Workspaces.Add(new WorkspaceViewModel(this, workspace, fileName, MainWindow));
+        var workspaceViewModel = new WorkspaceViewModel(this, workspace, fileName, MainWindow);
+        Workspaces.Add(workspaceViewModel);
+
+        workspaceViewModel.Opensolution();
     }
 }

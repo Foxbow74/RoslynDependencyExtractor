@@ -4,14 +4,13 @@ using SolutionHelper.Infrastructure;
 using SolutionHelper.Tabs;
 using System.Diagnostics;
 using System.IO;
-using System.Windows.Media;
 
 namespace SolutionHelper;
 
 public class WorkspaceViewModel : AbstractNotifier
 {
     readonly Dictionary<Project, Compilation> _compilations = new();
-    private readonly ЗагруженоTabViewModel _загружено;
+    private readonly ЗагруженоTabViewModel? _загружено;
 
     public int ProjectPercent
     {
@@ -31,29 +30,25 @@ public class WorkspaceViewModel : AbstractNotifier
     private bool _deleted;
     private int _projectPercent = -1;
 
-    public WorkspaceViewModel(ЗагруженоTabViewModel загружено, MSBuildWorkspace workspace, string fileName,
-        MainWindow mainWindow)
+    public WorkspaceViewModel(ЗагруженоTabViewModel? загружено, MSBuildWorkspace workspace, string fileName, MainWindow? mainWindow)
     {
         _загружено = загружено;
 
-        DeleteCommand = new RelayCommand(_ => ExecuteDeleteCommand());
-        СлепокCommand = new RelayCommand(_ => ExecuteСлепокCommand(), _ => Enabled);
+        DeleteCommand = new RelayCommand(_ => ExecuteDeleteCommand(), _ => MainWindow != null && _загружено != null);
+        СлепокCommand = new RelayCommand(_ => ExecuteСлепокCommand(), _ => MainWindow!=null && Enabled);
 
         Workspace = workspace;
         FileName = fileName;
         MainWindow = mainWindow;
-        Workspace.OpenSolutionAsync(fileName).ContinueWith(_ =>
-        {
-            СлепокCommand.RaiseCanExecuteChanged();
-            DeleteCommand.RaiseCanExecuteChanged();
-            Brush = Brushes.Black;
-            Enabled = true;
-            OnPropertyChanged(nameof(Brush));
-        }, TaskScheduler.FromCurrentSynchronizationContext())
-        .ContinueWith(_=> Prepare(new Progress<string>(UpdateProgress)));
     }
 
-    private void UpdateProgress(string s)
+    public async Task Opensolution()
+    {
+        await Workspace.OpenSolutionAsync(FileName);
+        await Prepare();
+    }
+
+    private void UpdateProgress()
     {
         OnPropertyChanged(nameof(Title));
     }
@@ -62,9 +57,7 @@ public class WorkspaceViewModel : AbstractNotifier
 
     public RelayCommand DeleteCommand { get; }
 
-    public Brush Brush { get; set; } = Brushes.DarkGray;
-
-    public MainWindow MainWindow { get; }
+    public MainWindow? MainWindow { get; }
 
     public MSBuildWorkspace Workspace { get; }
 
@@ -98,7 +91,7 @@ public class WorkspaceViewModel : AbstractNotifier
         }
     }
 
-    public override string? ToString() => Name;
+    public override string ToString() => Name;
 
     public string FileName { get; }
 
@@ -112,13 +105,13 @@ public class WorkspaceViewModel : AbstractNotifier
 
     private void ExecuteСлепокCommand()
     {
-        MainWindow.Tabs.Add(new СлепокTabViewModel(this));
+        MainWindow!.Tabs.Add(new СлепокTabViewModel(this));
     }
 
     private void ExecuteDeleteCommand()
     {
         _deleted = true;
-        foreach (var tabViewModel in MainWindow.Tabs.OfType<AbstractWorkTabViewModel>().ToList())
+        foreach (var tabViewModel in MainWindow!.Tabs.OfType<AbstractWorkTabViewModel>().ToList())
         {
             if (tabViewModel.WorkspaceViewModel == this)
             {
@@ -128,10 +121,10 @@ public class WorkspaceViewModel : AbstractNotifier
 
         Workspace.Dispose();
 
-        _загружено.Remove(this);
+        _загружено!.Remove(this);
     }
 
-    public async Task Prepare(IProgress<string>? progress)
+    private async Task Prepare()
     {
         var solution = Workspace.CurrentSolution;
 
@@ -139,7 +132,7 @@ public class WorkspaceViewModel : AbstractNotifier
         var projectCurrent = 0;
         ProjectPercent = Math.Max(0, ProjectPercent);
 
-        progress?.Report(Title);
+        UpdateProgress();
 
         foreach (var project in solution.Projects)
         {
@@ -153,7 +146,7 @@ public class WorkspaceViewModel : AbstractNotifier
             if (projectPercentTemp != ProjectPercent)
             {
                 ProjectPercent = projectPercentTemp;
-                progress?.Report(Title);
+                UpdateProgress();
             }
 
             if (compilation == null) continue;
@@ -161,6 +154,10 @@ public class WorkspaceViewModel : AbstractNotifier
         }
 
         ProjectPercent = 100;
+
+        Enabled = true;
+        СлепокCommand.RaiseCanExecuteChanged();
+        DeleteCommand.RaiseCanExecuteChanged();
     }
 
     public Compilation GetCompilation(Project project)

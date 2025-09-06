@@ -9,6 +9,18 @@
         mc:Ignorable="d" FontSize="14"
         Title="MainWindow" Height="450" Width="800" d:DataContext="{d:DesignInstance sh:MainWindow}">
     <Window.Resources>
+        <Style TargetType="{x:Type TextBlock}" d:DataContext="{d:DesignInstance sh:WorkspaceViewModel}" x:Key="WorkspaceViewModelStyle">
+            <Setter Property="Text" Value="{Binding Title}"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Foreground" Value="Gray"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Enabled}" Value="True">
+                    <DataTrigger.Setters>
+                        <Setter Property="Foreground" Value="Black"/>
+                    </DataTrigger.Setters>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
         <sh:UnusedVMTemplateSelector x:Key="unusedTemplateSelector">
             <sh:UnusedVMTemplateSelector.TypeDataTemplate>
                 <DataTemplate DataType="{x:Type tabs:UnusedVM}">
@@ -51,6 +63,21 @@
             <Setter Property="Height" Value="24"/>
         </Style>
         <Style TargetType="{x:Type TextBlock}"/>
+        <!--<DataTemplate DataType="{x:Type sh:WorkspaceViewModel}">
+            <TextBlock HorizontalAlignment="Left" Text="{Binding Title}" FontWeight="Bold" Foreground="Gray">
+                <TextBlock.Style>
+                    <Style TargetType="{x:Type TextBlock}" d:DataContext="{d:DesignInstance sh:WorkspaceViewModel}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Enabled}" Value="True">
+                                <DataTrigger.Setters>
+                                    <Setter Property="Foreground" Value="Black"/>
+                                </DataTrigger.Setters>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+        </DataTemplate>-->
         <DataTemplate DataType="{x:Type tabs:ЗагруженоTabViewModel}">
             <Grid>
                 <Grid.RowDefinitions>
@@ -72,7 +99,7 @@
                         <DataTemplate>
                             <StackPanel Orientation="Horizontal">
                                 <CheckBox IsChecked="{Binding IsMarked}" VerticalAlignment="Center"/>
-                                <TextBlock Text="{Binding Title}" Margin="10,0" Foreground="{Binding Brush}"  VerticalAlignment="Center"/>
+                                <TextBlock Margin="10,0" Style="{StaticResource WorkspaceViewModelStyle}"/>
                                 <Button Content="🗑" ToolTip="Удалить" Padding="5,0" Command="{Binding DeleteCommand}" Margin="5,0"  VerticalAlignment="Center"/>
                                 <Button Content="👣" ToolTip="Сделать слепок" Padding="5,0" Command="{Binding СлепокCommand}" Margin="5,0"  VerticalAlignment="Center"/>
                             </StackPanel>
@@ -105,11 +132,9 @@
                 <ItemsControl Grid.Row="1" ItemsSource="{Binding Bundle.AnalyzerWorkspaceDatas}" Margin="2">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <RadioButton VerticalAlignment="Center" VerticalContentAlignment="Center"
-                                IsChecked="{Binding Selected}"
-                                Content="{Binding WorkspaceViewModel.Title}"
-                                Foreground="{Binding WorkspaceViewModel.Brush}"
-                                GroupName="A"/>
+                            <RadioButton VerticalAlignment="Center" VerticalContentAlignment="Center" IsChecked="{Binding Selected}" GroupName="A">
+                                <TextBlock DataContext="{Binding WorkspaceViewModel}" Style="{StaticResource WorkspaceViewModelStyle}"/>
+                            </RadioButton>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
@@ -165,7 +190,7 @@
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
 
-                <TextBlock HorizontalAlignment="Left" Text="{Binding WorkspaceViewModel.Title}" FontWeight="Bold" Foreground="{Binding WorkspaceViewModel.Brush}"/>
+                <TextBlock HorizontalAlignment="Left" DataContext="{Binding WorkspaceViewModel}" FontWeight="Bold" Style="{StaticResource WorkspaceViewModelStyle}"/>
 
                 <ComboBox VerticalAlignment="Center" Grid.Row="1" Margin="0,10" HorizontalAlignment="Stretch"
                           IsEditable="True"
@@ -226,12 +251,12 @@
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
 
-                <TextBlock HorizontalAlignment="Left" Text="{Binding WorkspaceViewModel.Title}" FontWeight="Bold" Foreground="{Binding WorkspaceViewModel.Brush}"/>
+                <TextBlock DataContext="{Binding WorkspaceViewModel}" HorizontalAlignment="Left" FontWeight="Bold" Style="{StaticResource WorkspaceViewModelStyle}"/>
 
                 <ItemsControl Grid.Row="1" ItemsSource="{Binding WorkspaceViewModels}" Margin="20,5">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <TextBlock Text="{Binding Title}" FontWeight="Bold" FontStyle="Italic"  Foreground="{Binding Brush}"/>
+                            <TextBlock FontWeight="Bold" FontStyle="Italic" Style="{StaticResource WorkspaceViewModelStyle}"/>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
