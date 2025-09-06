@@ -1,7 +1,9 @@
 ﻿using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Threading.Tasks;
 using SolutionHelper.Infrastructure;
 
 namespace SolutionHelper;
@@ -16,9 +18,13 @@ class DependencyWalker : CSharpSyntaxWalker
     private readonly HashSet<Document> _docs;
     private readonly int _depth;
     private readonly IProgress<string> _progress;
+    private readonly ConcurrentDictionary<DocumentId, (SyntaxNode root, SemanticModel? model)> _docCache;
+    private readonly List<Task> _tasks = new();
+
+    public Task WhenCompleted => Task.WhenAll(_tasks);
 
     public DependencyWalker(SemanticModel model, Project project, HashSet<ISymbol> visited, HashSet<Document> docs,
-        int depth, IProgress<string> progress)
+        int depth, IProgress<string> progress, ConcurrentDictionary<DocumentId, (SyntaxNode root, SemanticModel? model)> docCache)
     {
         _model = model;
         _project = project;
@@ -26,28 +32,27 @@ class DependencyWalker : CSharpSyntaxWalker
         _docs = docs;
         _depth = depth;
         _progress = progress;
+        _docCache = docCache;
     }
 
     public override void VisitInvocationExpression(InvocationExpressionSyntax node)
     {
         var symbol = _model.GetSymbolInfo(node).Symbol;
-        if (symbol == null) return;
-        if (symbol.Kind != SymbolKind.Method && symbol.Kind != SymbolKind.Property && symbol.Kind != SymbolKind.Field)
-            return;
-
-        symbol = symbol.OriginalDefinition;
-
-        if (_visited.Contains(symbol, SymbolEqualityComparer.Default)) return;
-
-        CollectDependenciesAsync(symbol, _depth).GetAwaiter().GetResult();
+        HandleSymbol(symbol);
         base.VisitInvocationExpression(node);
     }
 
     public override void VisitIdentifierName(IdentifierNameSyntax node)
     {
         _progress.Report($"Анализ {node.ToFullString()}");
-        
+
         var symbol = _model.GetSymbolInfo(node).Symbol;
+        HandleSymbol(symbol);
+        base.VisitIdentifierName(node);
+    }
+
+    private void HandleSymbol(ISymbol? symbol)
+    {
         if (symbol == null) return;
         if (symbol.Kind != SymbolKind.Method && symbol.Kind != SymbolKind.Property && symbol.Kind != SymbolKind.Field)
             return;
@@ -56,8 +61,19 @@ class DependencyWalker : CSharpSyntaxWalker
 
         if (_visited.Contains(symbol, SymbolEqualityComparer.Default)) return;
 
-        CollectDependenciesAsync(symbol, _depth).GetAwaiter().GetResult();
-        base.VisitIdentifierName(node);
+        _tasks.Add(CollectDependenciesAsync(symbol, _depth));
+    }
+
+    private async Task<(SyntaxNode root, SemanticModel? model)> GetRootAndModelAsync(Document doc)
+    {
+        if (_docCache.TryGetValue(doc.Id, out var cached))
+            return cached;
+
+        var root = await doc.GetSyntaxRootAsync().ConfigureAwait(false);
+        var model = await doc.GetSemanticModelAsync().ConfigureAwait(false);
+        var value = (root!, model);
+        _docCache[doc.Id] = value;
+        return value;
     }
 
     public async Task CollectDependenciesAsync(ISymbol symbol, int depth)
@@ -76,12 +92,12 @@ class DependencyWalker : CSharpSyntaxWalker
 
                     Debug.WriteLine(symbol + " => " + doc.Name);
 
-                    var root = await loc.SourceTree.GetRootAsync().ConfigureAwait(false);
-                    var model = await doc.GetSemanticModelAsync().ConfigureAwait(false);
+                    var (root, model) = await GetRootAndModelAsync(doc).ConfigureAwait(false);
                     if (model == null) continue;
 
-                    var walker = new DependencyWalker(model, _project, _visited, _docs, depth + 1, _progress);
+                    var walker = new DependencyWalker(model, _project, _visited, _docs, depth + 1, _progress, _docCache);
                     walker.Visit(root);
+                    await walker.WhenCompleted.ConfigureAwait(false);
                 }
             }
         }

@@ -1,6 +1,7 @@
 ﻿using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using SolutionHelper.Infrastructure;
+using System.Collections.Concurrent;
 using System.IO;
 using System.Text;
 using System.Windows.Input;
@@ -186,6 +187,7 @@ public class СлепокTabViewModel : AbstractWorkTabViewModel, IHasTick
             progress.Report($"Found type: {typeSymbol}");
             var visited = new HashSet<ISymbol>(SymbolEqualityComparer.Default);
             _docs = new HashSet<Document>();
+            var docCache = new ConcurrentDictionary<DocumentId, (SyntaxNode root, SemanticModel? model)>();
 
             var loc = typeSymbol.GetLocation(project);
 
@@ -204,8 +206,9 @@ public class СлепокTabViewModel : AbstractWorkTabViewModel, IHasTick
 
                     foreach (var method in methods)
                     {
-                        var walker = new DependencyWalker(model, project, visited, _docs, 1, progress);
+                        var walker = new DependencyWalker(model, project, visited, _docs, 1, progress, docCache);
                         walker.Visit(method);
+                        await walker.WhenCompleted;
                     }
 
                     _docs.Add(doc);
