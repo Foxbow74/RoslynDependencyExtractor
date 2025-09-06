@@ -128,18 +128,21 @@ public class WorkspaceViewModel : AbstractNotifier
     {
         var solution = Workspace.CurrentSolution;
 
-        var projectTotal = solution.Projects.Count();
+        var projectList = solution.Projects.ToList();
+        var projectTotal = projectList.Count;
         var projectCurrent = 0;
         ProjectPercent = Math.Max(0, ProjectPercent);
 
         UpdateProgress();
 
-        foreach (var project in solution.Projects)
+        var projectsToCompile = projectList.Where(p => !_compilations.ContainsKey(p)).ToList();
+        var tasks = projectsToCompile.Select(p => p.GetCompilationAsync()).ToList();
+
+        for (var i = 0; i < projectsToCompile.Count; i++)
         {
             if (_deleted) return;
-            if (_compilations.ContainsKey(project)) continue;
 
-            var compilation = await project.GetCompilationAsync();
+            var compilation = await tasks[i];
 
             projectCurrent++;
             var projectPercentTemp = (int)((projectCurrent / (double)projectTotal) * 100);
@@ -150,7 +153,7 @@ public class WorkspaceViewModel : AbstractNotifier
             }
 
             if (compilation == null) continue;
-            _compilations[project] = compilation;
+            _compilations[projectsToCompile[i]] = compilation;
         }
 
         ProjectPercent = 100;
