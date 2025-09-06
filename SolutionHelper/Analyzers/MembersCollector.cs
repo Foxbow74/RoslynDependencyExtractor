@@ -55,6 +55,7 @@ public class MembersCollector : AbstractAnalyzer
                 if (!methodSymbol.IsAccessibilityAllow()
                     || methodSymbol.IsOverride
                     || methodSymbol.MethodKind == MethodKind.Constructor
+                    || methodSymbol.MethodKind == MethodKind.SharedConstructor
                     || methodSymbol.MethodKind == MethodKind.Destructor
                     || methodSymbol.MethodKind == MethodKind.PropertyGet
                     || methodSymbol.MethodKind == MethodKind.PropertySet
@@ -164,24 +165,6 @@ public class MembersCollector : AbstractAnalyzer
             projectData.AllMembers.Add(symbol);
             projectData.Data.AllMembers.Add(symbol);
         }
-    }
-
-    bool ImplementsInterfaceMethod(IMethodSymbol method)
-    {
-        if (method.ExplicitInterfaceImplementations.Length > 0)
-            return true;
-
-        var type = method.ContainingType;
-        foreach (var iface in type.AllInterfaces)
-        {
-            foreach (var member in iface.GetMembers().OfType<IMethodSymbol>())
-            {
-                var impl = type.FindImplementationForInterfaceMember(member) as IMethodSymbol;
-                if (impl != null && SymbolEqualityComparer.Default.Equals(impl, method))
-                    return true;
-            }
-        }
-        return false;
     }
 
     private static IEnumerable<IPropertySymbol> GetImplementedInterfaceProperties(IPropertySymbol prop)

@@ -33,7 +33,6 @@ public class TypeExceptionUsageAnalyzer : AbstractAnalyzerEx<INamedTypeSymbol>
                            FactAttribute
                            IRemoteService
                            """.Split([',', ' ', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries).ToHashSet();
-
     }
 
 

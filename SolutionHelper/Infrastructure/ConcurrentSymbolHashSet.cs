@@ -30,11 +30,7 @@ public class ConcurrentSymbolHashSet<T> : IEnumerable<T> where T:ISymbol
 
     public bool Add(T item) => _dict.TryAdd(item, 0);
 
-    public bool Remove(T item) => _dict.TryRemove(item, out _);
-
     public bool Contains(T item) => _dict.ContainsKey(item);
-
-    public void Clear() => _dict.Clear();
 
     public int Count => _dict.Count;
 

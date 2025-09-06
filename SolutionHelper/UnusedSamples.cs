@@ -29,17 +29,17 @@ public interface IDummySampleInterface
 
 public enum DummySampleEnum
 {
-    One
+    UnusedOne
 }
 
 public delegate void DummySampleDelegate();
 
-public static class DummyStaticUtilities
+public static class UnusedStaticClass
 {
-    public static bool DummyStaticMethod() => true;
+    public static bool UnusedStaticMethod() => true;
 }
 
-public class DummySampleClass
+public class UnuusedClass
 {
     public bool DummySampleMethod() => true;
 }

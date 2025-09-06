@@ -1,5 +1,4 @@
 ﻿using System.ComponentModel;
-using System.Reflection;
 using System.Runtime.CompilerServices;
 
 namespace SolutionHelper.Infrastructure;
@@ -34,28 +33,10 @@ public abstract class NotifierBase :
         OnPropertyChanged(propertyName);
     }
 
-    public void RaisePropertyChanged(string propertyName)
-    {
-        OnPropertyChanged(propertyName);
-    }
-
-    public void RaiseAllPropertiesChanged()
-    {
-        OnPropertyChangedAll();
-    }
-
     protected virtual void OnPropertyChanged(PropertyChangedEventArgs e)
     {
         var handler = PropertyChanged;
         handler?.Invoke(this, e);
-    }
-
-    protected virtual void OnPropertyChangedAll()
-    {
-        foreach (var propertyInfo in GetType().GetProperties(BindingFlags.Instance | BindingFlags.Public))
-        {
-            OnPropertyChanged(new PropertyChangedEventArgs(propertyInfo.Name));
-        }
     }
 
     /// <summary>
@@ -72,12 +53,6 @@ public abstract class NotifierBase :
     /// </summary>
     [NotifyPropertyChangedInvocator]
     protected bool SetValue<T>(ref T field, T value, [CallerMemberName] string propertyName = null) => SetValue(ref field, value, false, propertyName);
-
-    /// <summary>
-    /// Устанавливает новое значение свойства, если оно отличается от текущего.
-    /// Затем вызывает методы <see cref="OnPropertyChanged(string, object, object)"/> и <see cref="RaisePropertyChanged"/>
-    /// </summary>
-    protected bool SetValue<T>(ref T field, T value, string propertyName, bool anywayRaisePropertyChanged) => SetValue(ref field, value, anywayRaisePropertyChanged, propertyName);
 
     /// <summary>
     /// Устанавливает новое значение свойства, если оно отличается от текущего.

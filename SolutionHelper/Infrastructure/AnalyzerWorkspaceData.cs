@@ -111,6 +111,14 @@ public class AnalyzerWorkspaceData : NotifierBase
         {
             UsedTypes.Add(nt);
             AnalyzerState.UsedTypes.Add(nt);
+
+            if (nt.IsRecord)
+            {
+                foreach (var member in nt.GetMembers().OfType<IMethodSymbol>())
+                {
+                    AddUsed(member);
+                }
+            }
         }
         else
         {

@@ -1,5 +1,6 @@
 ﻿using Microsoft.CodeAnalysis;
 using SolutionHelper.Tabs;
+using System.IO;
 
 namespace SolutionHelper.Infrastructure;
 
@@ -21,12 +22,21 @@ public static class RoslynExtensions
     public static Location? GetLocation(this ISymbol symbol, params Project[] projects)
     {
         var location = symbol.Locations.FirstOrDefault(l => l is { IsInSource: true, SourceTree: not null });
-        if (location is null) return null;
+        if (location != null)
+        {
+            var doc = projects[0].Solution.GetDocument(location.SourceTree);
+            if (doc != null && projects.Contains(doc.Project))
+            {
+                if (projects.Any(p => location.SourceTree.FilePath.StartsWith(Path.GetDirectoryName(p.FilePath)!)))
+                {
+                    if (doc is { FilePath: not null } && doc.FilePath.EndsWith(".g.cs")) return null;
 
-        var doc = projects[0].Solution.GetDocument(location.SourceTree);
-        if (doc == null) return null;
-        if (doc is { FilePath: not null } && doc.FilePath.EndsWith(".g.cs")) return null;
-        return projects.Contains(doc.Project) ? location : null;
+                    return location;
+                }
+            }
+        }
+
+        return null;
     }
 
     public static IEnumerable<INamedTypeSymbol> GetNamespaceTypesRecursive(this INamespaceSymbol namespaceSymbol)
@@ -74,29 +84,5 @@ public static class RoslynExtensions
                 return true;
         }
         return false;
-    }
-
-    static INamedTypeSymbol? ResolveTypeByMetadataName(Compilation c, string metadataName)
-        => c.GetTypeByMetadataName(metadataName);
-
-    static INamedTypeSymbol? GetElementType(ITypeSymbol type, Compilation c)
-    {
-        // Массивы
-        if (type is IArrayTypeSymbol arr) return arr.ElementType as INamedTypeSymbol;
-
-        // IEnumerable<T> (через все интерфейсы и базовые)
-        foreach (var t in type.AllInterfaces.Prepend(type))
-        {
-            if (t is INamedTypeSymbol nt && nt.IsGenericType)
-            {
-                if (nt.OriginalDefinition.SpecialType == SpecialType.System_Collections_Generic_IEnumerable_T)
-                    return nt.TypeArguments[0] as INamedTypeSymbol;
-            }
-        }
-        // Попытка по общим коллекциям: IList<T>, ICollection<T>
-        var ienum = c.GetTypeByMetadataName("System.Collections.IEnumerable");
-        if (ienum != null && type.AllInterfaces.Contains(ienum))
-            return null; // негeneric — тип не вывести без x:DataType
-        return null;
     }
 }

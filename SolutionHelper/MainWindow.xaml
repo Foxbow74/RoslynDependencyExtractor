@@ -63,21 +63,6 @@
             <Setter Property="Height" Value="24"/>
         </Style>
         <Style TargetType="{x:Type TextBlock}"/>
-        <!--<DataTemplate DataType="{x:Type sh:WorkspaceViewModel}">
-            <TextBlock HorizontalAlignment="Left" Text="{Binding Title}" FontWeight="Bold" Foreground="Gray">
-                <TextBlock.Style>
-                    <Style TargetType="{x:Type TextBlock}" d:DataContext="{d:DesignInstance sh:WorkspaceViewModel}">
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding Enabled}" Value="True">
-                                <DataTrigger.Setters>
-                                    <Setter Property="Foreground" Value="Black"/>
-                                </DataTrigger.Setters>
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </TextBlock.Style>
-            </TextBlock>
-        </DataTemplate>-->
         <DataTemplate DataType="{x:Type tabs:LoadedTabViewModel}">
             <Grid>
                 <Grid.RowDefinitions>

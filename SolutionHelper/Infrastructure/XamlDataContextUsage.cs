@@ -73,26 +73,62 @@ public static class XamlDataContextUsage
                 if (bind is { HasElementName: false, HasRelativeSource: false })
                 {
                     var sourcePropType = ResolvePropertyType(compilation, localCtx, bind.Path);
-                    var elemType = sourcePropType != null ? XamlCollectionHelpers.GetElementType(sourcePropType, compilation) : null;
+                    var elemDataContext = sourcePropType != null ? XamlCollectionHelpers.GetElementType(sourcePropType, compilation) : null;
                     // Пример: НастройкиУведомленийПоРешениям : List<НастройкаУведомленийПоРешениямVM> → elemType = НастройкаУведомленийПоРешениямVM
-                    if (elemType != null)
+                    if (elemDataContext != null)
                     {
                         // 3) если есть DataTemplate под этим контролом — заходя в него, подменяем контекст
                         foreach (var dt in el.Descendants().Where(IsDataTemplateLike))
                         {
-                            types.Add(elemType);
-                            ctxStack.Push(elemType);
-                            foreach (var child in dt.Elements()) Walk(child, elemType);
+                            types.Add(elemDataContext);
+                            ctxStack.Push(elemDataContext);
+                            foreach (var child in dt.Elements()) Walk(child, elemDataContext);
                             ctxStack.Pop();
                         }
                     }
                 }
             }
 
+            var dataTypeAttribute = el.Attribute("DataType");
+            if (dataTypeAttribute != null)
+            {
+                var val = dataTypeAttribute.Value;
+
+                var m = RxXType.Match(val);
+                if (m.Success)
+                {
+                    var qname = m.Groups[1].Value; // prefix:TypeName
+                    var parts = qname.Split(':');
+                    if (parts.Length == 2)
+                    {
+                        var prefix = parts[0];
+                        var typeName = parts[1];
+                        if (xmlnsMap.TryGetValue(prefix, out var map))
+                        {
+                            var metadata = $"{map.clrNs}.{typeName}";
+                            var dataContext = compilation.GetTypeByMetadataName(metadata);
+                            if (dataContext != null)
+                            {
+                                types.Add(dataContext);
+                                ctxStack.Push(dataContext);
+
+                                foreach (var child in el.Descendants())
+                                {
+                                    Walk(child, dataContext);
+                                }
+
+                                ctxStack.Pop();
+                            }
+                        }
+                    }
+                }
+            }
+            
             var dDataContextAttr = el.Attribute(dNs + "DataContext");
             if (dDataContextAttr != null)
             {
                 var val = dDataContextAttr.Value;
+                
                 var m = RxDesignInstance.Match(val);
                 if (m.Success)
                 {
@@ -105,10 +141,18 @@ public static class XamlDataContextUsage
                         if (xmlnsMap.TryGetValue(prefix, out var map))
                         {
                             var metadata = $"{map.clrNs}.{typeName}";
-                            var dc = compilation.GetTypeByMetadataName(metadata);
-                            if (dc != null)
+                            var dataContext = compilation.GetTypeByMetadataName(metadata);
+                            if (dataContext != null)
                             {
-                                types.Add(dc);
+                                types.Add(dataContext);
+                                ctxStack.Push(dataContext);
+
+                                foreach (var child in el.Descendants())
+                                {
+                                    Walk(child, dataContext);
+                                }
+                                
+                                ctxStack.Pop();
                             }
                         }
                     }
@@ -140,7 +184,10 @@ public static class XamlDataContextUsage
             // 5) Спуск к детям (обычные элементы, кроме DataTemplate, который уже обработан)
             foreach (var child in el.Elements())
             {
-                if (IsDataTemplateLike(child)) continue;
+                if (IsDataTemplateLike(child))
+                {
+                    //continue;
+                }
                 Walk(child, localCtx);
             }
         }
@@ -179,7 +226,7 @@ public static class XamlDataContextUsage
                     }
             }
         }
-
+        
         // 9) Статические члены через {x:Static prefix:Type.Member}
         foreach (var (prefix, typeName, member) in ExtractXStaticMembers(uncommented))
         {
@@ -295,63 +342,6 @@ public static class XamlDataContextUsage
         return map;
     }
 
-    private static (ITypeSymbol? viewRootType, ITypeSymbol? dataContextType)
-        ResolveRootTypes(Compilation compilation, XElement root, Dictionary<string, (string clrNs, string? asm)> xmlnsMap)
-    {
-        // x:Class
-        XNamespace xNs = "http://schemas.microsoft.com/winfx/2006/xaml";
-        ITypeSymbol? viewRoot = null;
-        var xClass = (string?)root.Attribute(xNs + "Class");
-        if (!string.IsNullOrWhiteSpace(xClass))
-            viewRoot = compilation.GetTypeByMetadataName(xClass!);
-
-        // <Root.DataContext> <prefix:Type/> </Root.DataContext>
-        ITypeSymbol? dc = null;
-        var dcNode = root.Elements().FirstOrDefault(e => e.Name.LocalName.EndsWith(".DataContext", StringComparison.Ordinal));
-        if (dcNode != null)
-        {
-            var vmEl = dcNode.Elements().FirstOrDefault();
-            if (vmEl != null)
-            {
-                var prefix = root.GetPrefixOfNamespace(vmEl.Name.Namespace) ?? "";
-                if (xmlnsMap.TryGetValue(prefix, out var map))
-                {
-                    var metadata = $"{map.clrNs}.{vmEl.Name.LocalName}";
-                    dc = compilation.GetTypeByMetadataName(metadata);
-                }
-            }
-        }
-
-        // d:DataContext="{d:DesignInstance Type={x:Type vm:SomeViewModel}}"
-        if (dc == null)
-        {
-            XNamespace dNs = "http://schemas.microsoft.com/expression/blend/2008";
-            var dDataContextAttr = root.Attribute(dNs + "DataContext");
-            if (dDataContextAttr != null)
-            {
-                var val = dDataContextAttr.Value;
-                var m = RxDesignInstance.Match(val);
-                if (m.Success)
-                {
-                    var qname = m.Groups["qname"].Value; // prefix:TypeName
-                    var parts = qname.Split(':');
-                    if (parts.Length == 2)
-                    {
-                        var prefix = parts[0];
-                        var typeName = parts[1];
-                        if (xmlnsMap.TryGetValue(prefix, out var map))
-                        {
-                            var metadata = $"{map.clrNs}.{typeName}";
-                            dc = compilation.GetTypeByMetadataName(metadata);
-                        }
-                    }
-                }
-            }
-        }
-
-        return (viewRoot, dc);
-    }
-
     private static IEnumerable<(ITypeSymbol templateType, XElement subtree)>
         EnumerateDataTemplateScopes(Compilation compilation, Dictionary<string, (string clrNs, string? asm)> xmlnsMap, XDocument doc)
     {
@@ -376,39 +366,6 @@ public static class XamlDataContextUsage
             var t = compilation.GetTypeByMetadataName(metadata);
             if (t is ITypeSymbol ts)
                 yield return (ts, dt);
-        }
-    }
-
-    private static IEnumerable<(ITypeSymbol designType, XElement subtree)>
-        EnumerateDesignInstanceScopes(Compilation compilation, Dictionary<string, (string clrNs, string? asm)> xmlnsMap, XDocument doc)
-    {
-        // d: http://schemas.microsoft.com/expression/blend/2008
-        var dNs = (XNamespace)"http://schemas.microsoft.com/expression/blend/2008";
-
-        foreach (var el in doc.Descendants())
-        {
-            // d:DataContext на элементе
-            var attr = el.Attribute(dNs + "DataContext");
-            if (attr == null) continue;
-
-            var val = attr.Value;
-            if (string.IsNullOrWhiteSpace(val)) continue;
-
-            var m = RxDesignInstance.Match(val);
-            if (!m.Success) continue;
-
-            var qname = m.Groups["qname"].Value; // prefix:TypeName
-            var parts = qname.Split(':');
-            if (parts.Length != 2) continue;
-
-            var prefix = parts[0];
-            var typeName = parts[1];
-
-            if (!xmlnsMap.TryGetValue(prefix, out var map)) continue;
-
-            var metadata = $"{map.clrNs}.{typeName}";
-            if (compilation.GetTypeByMetadataName(metadata) is ITypeSymbol t)
-                yield return (t, el);
         }
     }
 

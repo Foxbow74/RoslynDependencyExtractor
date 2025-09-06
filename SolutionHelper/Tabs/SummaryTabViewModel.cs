@@ -1,4 +1,5 @@
-﻿using Microsoft.CodeAnalysis;
+﻿using System.Collections.Concurrent;
+using Microsoft.CodeAnalysis;
 using SolutionHelper.Infrastructure;
 using System.Collections.ObjectModel;
 using System.IO;
@@ -10,7 +11,7 @@ namespace SolutionHelper.Tabs;
 
 public class SummaryTabViewModel : AbstractTabViewModel, IHasTick
 {
-    readonly Dictionary<IAnalyzer, string> _analyzerStatuses = new();
+    readonly ConcurrentDictionary<IAnalyzer, string> _analyzerStatuses = new();
     
     private bool _ran;
 

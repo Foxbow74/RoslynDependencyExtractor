@@ -30,16 +30,6 @@ public abstract class AbstractTabViewModel : NotifierBase
         }
     }
 
-
-    protected void UpdateProgress(string message)
-    {
-        if (_logStopwatch.Elapsed.Milliseconds > 100)
-        {
-            _logStopwatch.Restart();
-            Report(message);
-        }
-    }
-
     protected void Report(string message)
     {
         _last = message;
