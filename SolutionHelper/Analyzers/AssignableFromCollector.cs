@@ -5,9 +5,9 @@ using SolutionHelper.Tabs;
 
 namespace SolutionHelper.Analyzers;
 
-public class CollectAssignableFrom : AbstractAnalyzer
+public class AssignableFromCollector : AbstractAnalyzer
 {
-    public CollectAssignableFrom(bool inOther)
+    public AssignableFromCollector(bool inOther)
     {
         InOther = inOther;
     }
@@ -16,7 +16,7 @@ public class CollectAssignableFrom : AbstractAnalyzer
     {
         foreach (var baseSymbol in await FindTypesUsedInIsAssignableFrom(projectData))
         {
-            GlobalInfo.UsedAsAssignableFrom.Add(baseSymbol);
+            AnalyzerState.UsedAsAssignableFrom.Add(baseSymbol);
         }
     }
 

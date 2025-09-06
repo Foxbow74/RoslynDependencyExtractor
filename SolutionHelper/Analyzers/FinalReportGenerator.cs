@@ -2,7 +2,7 @@
 
 namespace SolutionHelper.Analyzers;
 
-public class FinalReport : AbstractAnalyzer
+public class FinalReportGenerator : AbstractAnalyzer
 {
     public override async Task Process(AnalyzerProjectData projectData, CancellationToken token)
     {

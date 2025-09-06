@@ -21,44 +21,44 @@
                 </DataTrigger>
             </Style.Triggers>
         </Style>
-        <sh:UnusedVMTemplateSelector x:Key="unusedTemplateSelector">
-            <sh:UnusedVMTemplateSelector.TypeDataTemplate>
-                <DataTemplate DataType="{x:Type tabs:UnusedVM}">
+        <sh:UnusedSymbolTemplateSelector x:Key="unusedTemplateSelector">
+            <sh:UnusedSymbolTemplateSelector.TypeDataTemplate>
+                <DataTemplate DataType="{x:Type tabs:UnusedSymbolViewModel}">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="Type" FontWeight="Bold" Foreground="DarkRed" Margin="0,0,4,0" FontSize="11" VerticalAlignment="Center"/>
                         <TextBlock Text="{Binding Add, Mode=OneTime}" />
                         <TextBox Text="{Binding Symbol, Mode=OneTime}" IsReadOnly="True" BorderThickness="0" MouseDoubleClick="UIElement_OnMouseUp"/>
                     </StackPanel>
                 </DataTemplate>
-            </sh:UnusedVMTemplateSelector.TypeDataTemplate>
-            <sh:UnusedVMTemplateSelector.FieldDataTemplate>
-                <DataTemplate DataType="{x:Type tabs:UnusedVM}">
+            </sh:UnusedSymbolTemplateSelector.TypeDataTemplate>
+            <sh:UnusedSymbolTemplateSelector.FieldDataTemplate>
+                <DataTemplate DataType="{x:Type tabs:UnusedSymbolViewModel}">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="field" FontWeight="Bold" Foreground="DarkOrange" Margin="0,0,4,0" FontSize="11" VerticalAlignment="Center"/>
                         <TextBlock Text="{Binding Add, Mode=OneTime}"/>
                         <TextBox Text="{Binding Symbol, Mode=OneTime}" IsReadOnly="True" BorderThickness="0" MouseDoubleClick="UIElement_OnMouseUp"/>
                     </StackPanel>
                 </DataTemplate>
-            </sh:UnusedVMTemplateSelector.FieldDataTemplate>
-            <sh:UnusedVMTemplateSelector.MethodDataTemplate>
-                <DataTemplate DataType="{x:Type tabs:UnusedVM}">
+            </sh:UnusedSymbolTemplateSelector.FieldDataTemplate>
+            <sh:UnusedSymbolTemplateSelector.MethodDataTemplate>
+                <DataTemplate DataType="{x:Type tabs:UnusedSymbolViewModel}">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="method" FontWeight="Bold" Foreground="DarkGreen" Margin="0,0,4,0" FontSize="11" VerticalAlignment="Center"/>
                         <TextBlock Text="{Binding Add, Mode=OneTime}"/>
                         <TextBox Text="{Binding Symbol, Mode=OneTime}" IsReadOnly="True" BorderThickness="0" MouseDoubleClick="UIElement_OnMouseUp"/>
                     </StackPanel>
                 </DataTemplate>
-            </sh:UnusedVMTemplateSelector.MethodDataTemplate>
-            <sh:UnusedVMTemplateSelector.PropertyDataTemplate>
-                <DataTemplate DataType="{x:Type tabs:UnusedVM}">
+            </sh:UnusedSymbolTemplateSelector.MethodDataTemplate>
+            <sh:UnusedSymbolTemplateSelector.PropertyDataTemplate>
+                <DataTemplate DataType="{x:Type tabs:UnusedSymbolViewModel}">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="prop" FontWeight="Bold" Foreground="DarkBlue" Margin="0,0,4,0" FontSize="11" VerticalAlignment="Center"/>
                         <TextBlock Text="{Binding Add, Mode=OneTime}"/>
                         <TextBox Text="{Binding Symbol, Mode=OneTime}" IsReadOnly="True" BorderThickness="0" MouseDoubleClick="UIElement_OnMouseUp"/>
                     </StackPanel>
                 </DataTemplate>
-            </sh:UnusedVMTemplateSelector.PropertyDataTemplate>
-        </sh:UnusedVMTemplateSelector>
+            </sh:UnusedSymbolTemplateSelector.PropertyDataTemplate>
+        </sh:UnusedSymbolTemplateSelector>
         <Style TargetType="{x:Type Button}">
             <Setter Property="Height" Value="24"/>
         </Style>
@@ -78,7 +78,7 @@
                 </TextBlock.Style>
             </TextBlock>
         </DataTemplate>-->
-        <DataTemplate DataType="{x:Type tabs:ЗагруженоTabViewModel}">
+        <DataTemplate DataType="{x:Type tabs:LoadedTabViewModel}">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
@@ -87,12 +87,12 @@
                 </Grid.RowDefinitions>
                 <StackPanel Orientation="Horizontal" Margin="10">
                     <ComboBox Width="400" IsEditable="True" VerticalAlignment="Center" ItemsSource="{Binding SlnPaths}" SelectedValue="{Binding SlnPath}"/>
-                    <Button Content="…" Command="{Binding ВыбратьCommand }" Margin="10,0" Padding="5,0"/>
-                    <Button Content="Загрузить" Command="{Binding ЗагрузитьCommand}" Padding="5,0"/>
+                    <Button Content="…" Command="{Binding SelectSolutionCommand }" Margin="10,0" Padding="5,0"/>
+                    <Button Content="Load" Command="{Binding LoadSolutionCommand}" Padding="5,0"/>
                 </StackPanel>
                 <ToolBar Grid.Row="1">
-                    <Button Content="Стили" Command="{Binding СтилиCommand}"/>
-                    <Button Content="Total" Padding="5,0" Command="{Binding TotalCommand}" Margin="5,0"/>
+                    <Button Content="Styles" Command="{Binding StylesCommand}"/>
+                    <Button Content="Summary" Padding="5,0" Command="{Binding SummaryCommand}" Margin="5,0"/>
                 </ToolBar>
                 <ListBox  Margin="0,10,0,0" ItemsSource="{Binding Workspaces}" SelectedItem="{Binding SelectedWorkspace}" Grid.Row="2">
                     <ListBox.ItemTemplate>
@@ -109,7 +109,7 @@
             </Grid>
         </DataTemplate>
 
-        <DataTemplate DataType="{x:Type tabs:TotalTabViewModel}">
+        <DataTemplate DataType="{x:Type tabs:SummaryTabViewModel}">
 
             <Grid Margin="10">
                 <Grid.RowDefinitions>
@@ -129,7 +129,7 @@
                     <Button Content="Run" Command="{Binding RunCommand}"/>
                 </ToolBar>
 
-                <ItemsControl Grid.Row="1" ItemsSource="{Binding Bundle.AnalyzerWorkspaceDatas}" Margin="2">
+                <ItemsControl Grid.Row="1" ItemsSource="{Binding AnalyzerBundle.AnalyzerWorkspaceDatas}" Margin="2">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
                             <RadioButton VerticalAlignment="Center" VerticalContentAlignment="Center" IsChecked="{Binding Selected}" GroupName="A">
@@ -175,7 +175,7 @@
 
         </DataTemplate>
 
-        <DataTemplate DataType="{x:Type tabs:СлепокTabViewModel}">
+        <DataTemplate DataType="{x:Type tabs:SnapshotTabViewModel}">
             <Grid Margin="10">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
@@ -236,7 +236,7 @@
             </Grid>
         </DataTemplate>
 
-        <DataTemplate DataType="{x:Type tabs:СтилиTabViewModel}">
+        <DataTemplate DataType="{x:Type tabs:StylesTabViewModel}">
             <Grid Margin="10">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>

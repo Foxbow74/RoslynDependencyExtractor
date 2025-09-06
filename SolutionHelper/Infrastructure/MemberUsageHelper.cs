@@ -20,7 +20,7 @@ public static class MemberUsageHelper
 
     public static bool AddField(this AnalyzerProjectData projectData, IFieldSymbol symbol, ConcurrentSymbolHashSet<ISymbol> allMembers)
     {
-        if (GlobalInfo.UsedMembers.Contains(symbol))
+        if (AnalyzerState.UsedMembers.Contains(symbol))
             return true;
 
         if (allMembers.Contains(symbol))
@@ -43,7 +43,7 @@ public static class MemberUsageHelper
 
     public static bool AddMethod(this AnalyzerProjectData projectData, IMethodSymbol symbol, ConcurrentSymbolHashSet<ISymbol> allMembers)
     {
-        if (GlobalInfo.UsedMembers.Contains(symbol))
+        if (AnalyzerState.UsedMembers.Contains(symbol))
             return true;
 
         if (symbol.ExplicitInterfaceImplementations.Any())
@@ -84,7 +84,7 @@ public static class MemberUsageHelper
 
     public static bool AddProperty(this AnalyzerProjectData projectData, IPropertySymbol symbol, ConcurrentSymbolHashSet<ISymbol> allMembers)
     {
-        if (GlobalInfo.UsedMembers.Contains(symbol))
+        if (AnalyzerState.UsedMembers.Contains(symbol))
             return true;
 
         if (symbol.OverriddenProperty is { } op && projectData.AddProperty(op, allMembers))

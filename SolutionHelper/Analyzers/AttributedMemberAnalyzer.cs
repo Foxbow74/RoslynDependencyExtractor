@@ -3,9 +3,9 @@ using SolutionHelper.Tabs;
 
 namespace SolutionHelper.Analyzers;
 
-public class CheckAttributedMembers : AbstractAnalyzer
+public class AttributedMemberAnalyzer : AbstractAnalyzer
 {
-    public CheckAttributedMembers(bool inOther)
+    public AttributedMemberAnalyzer(bool inOther)
     {
         InOther = inOther;
     }
@@ -30,7 +30,7 @@ public class CheckAttributedMembers : AbstractAnalyzer
             var attrs = symbol.GetAttributes().Select(e => e.AttributeClass!).ToSymbolHashSet();
             if (attrs.Count == 0) continue;
 
-            if(attrs.Any(GlobalInfo.UsedTypes.Contains))
+            if(attrs.Any(AnalyzerState.UsedTypes.Contains))
             {
                 projectData.AddUsed(symbol);
                 continue;

@@ -4,14 +4,14 @@ using System.Windows.Threading;
 namespace SolutionHelper.Infrastructure
 {
 
-    public class AsyncRelayCommand : ICommand
+    public class AsyncCommand : ICommand
     {
         private readonly Func<object?, Task> _executeAsync;
         private readonly Func<object?, bool>? _canExecute;
         private bool _isExecuting;
         private readonly Dispatcher _dispatcher;
 
-        public AsyncRelayCommand(Func<object?, Task> executeAsync, Func<object?, bool>? canExecute = null)
+        public AsyncCommand(Func<object?, Task> executeAsync, Func<object?, bool>? canExecute = null)
         {
             _executeAsync = executeAsync ?? throw new ArgumentNullException(nameof(executeAsync));
             _canExecute = canExecute;

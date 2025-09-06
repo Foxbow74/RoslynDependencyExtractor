@@ -9,7 +9,7 @@ public abstract class AbstractWorkTabViewModel : AbstractTabViewModel
 
     public List<WorkspaceViewModel> WorkspaceViewModels { get; set; }
 
-    public AsyncRelayCommand Command { get; }
+    public AsyncCommand Command { get; }
 
     protected abstract Task ExecuteAsync(IProgress<string> progress);
 
@@ -27,7 +27,7 @@ public abstract class AbstractWorkTabViewModel : AbstractTabViewModel
     {
         WorkspaceViewModel = workspaceViewModel;
         WorkspaceViewModels = workspaceViewModels.Where(e => e != WorkspaceViewModel).ToList();
-        Command = new AsyncRelayCommand(_ => ExecuteAsync(new Progress<string>(Report)), _ => CanExecuteCommand());
+        Command = new AsyncCommand(_ => ExecuteAsync(new Progress<string>(Report)), _ => CanExecuteCommand());
 
         WorkspaceViewModel.PropertyChanged += OnWorkspaceViewModelOnPropertyChanged;
         foreach (var wvm in WorkspaceViewModels)

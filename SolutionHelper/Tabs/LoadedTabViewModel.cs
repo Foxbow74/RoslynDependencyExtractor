@@ -7,38 +7,38 @@ using SolutionHelper.Infrastructure;
 
 namespace SolutionHelper.Tabs;
 
-public class ЗагруженоTabViewModel : AbstractTabViewModel
+public class LoadedTabViewModel : AbstractTabViewModel
 {
     private const string SlnHistoryFile = "sln_history.txt";
 
-    public ЗагруженоTabViewModel(MainWindow mainWindow)
+    public LoadedTabViewModel(MainWindow mainWindow)
     {
         MainWindow = mainWindow;
 
-        СтилиCommand = new RelayCommand(_ => ExecuteСтилиCommand(), _ => SelectedWorkspace!=null);
-        TotalCommand = new RelayCommand(_ => ExecuteTotalCommand(), _ => Workspaces.Any(e => e.IsMarked));
+        StylesCommand = new DelegateCommand(_ => OpenStylesTab(), _ => SelectedWorkspace!=null);
+        SummaryCommand = new DelegateCommand(_ => OpenSummaryTab(), _ => Workspaces.Any(e => e.IsMarked));
 
         LoadSlnHistory();
     }
 
-    public override string Title => "Загружено";
+    public override string Title => "Loaded";
 
     public MainWindow MainWindow { get; }
 
     public ObservableCollection<WorkspaceViewModel> Workspaces { get; } = [];
 
-    private void ExecuteTotalCommand()
+    private void OpenSummaryTab()
     {
-        MainWindow.Tabs.Add(new TotalTabViewModel(Workspaces.Where(e => e.IsMarked)));
+        MainWindow.Tabs.Add(new SummaryTabViewModel(Workspaces.Where(e => e.IsMarked)));
     }
 
-    public RelayCommand СтилиCommand { get; }
+    public DelegateCommand StylesCommand { get; }
 
-    public RelayCommand TotalCommand { get; }
+    public DelegateCommand SummaryCommand { get; }
 
-    public RelayCommand ВыбратьCommand => new(_ => Выбрать(), _ => true);
+    public DelegateCommand SelectSolutionCommand => new(_ => SelectSolution(), _ => true);
 
-    public RelayCommand ЗагрузитьCommand => new(_ => Загрузить(), _ => !string.IsNullOrEmpty(SlnPath));
+    public DelegateCommand LoadSolutionCommand => new(_ => LoadSolution(), _ => !string.IsNullOrEmpty(SlnPath));
 
     public string SlnPath { get; set; }
 
@@ -47,10 +47,10 @@ public class ЗагруженоTabViewModel : AbstractTabViewModel
         Workspaces.Remove(workspaceViewModel);
     }
 
-    private void ExecuteСтилиCommand()
+    private void OpenStylesTab()
     {
         var lst = Workspaces.Where(e => e.IsMarked).ToList();
-        MainWindow.Tabs.Add(new СтилиTabViewModel(SelectedWorkspace, lst));
+        MainWindow.Tabs.Add(new StylesTabViewModel(SelectedWorkspace, lst));
     }
 
     private void LoadSlnHistory()
@@ -78,7 +78,7 @@ public class ЗагруженоTabViewModel : AbstractTabViewModel
         File.WriteAllLines(SlnHistoryFile, SlnPaths);
     }
 
-    private void Выбрать()
+    private void SelectSolution()
     {
         var dialog = new OpenFileDialog
         {
@@ -102,7 +102,7 @@ public class ЗагруженоTabViewModel : AbstractTabViewModel
         }
     }
 
-    private void Загрузить()
+    private async void LoadSolution()
     {
         var fileName = SlnPath;
         if (Workspaces.Any(w => w.FileName == fileName)) return;
@@ -118,6 +118,6 @@ public class ЗагруженоTabViewModel : AbstractTabViewModel
         var workspaceViewModel = new WorkspaceViewModel(this, workspace, fileName, MainWindow);
         Workspaces.Add(workspaceViewModel);
 
-        workspaceViewModel.Opensolution();
+        await workspaceViewModel.OpenSolutionAsync();
     }
 }

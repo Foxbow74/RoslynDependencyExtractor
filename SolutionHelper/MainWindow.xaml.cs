@@ -17,7 +17,7 @@ public partial class MainWindow : Window
 {
     public ICommand CloseTabCommand { get; }
 
-    public ObservableCollection<AbstractNotifier> Tabs { get; } = [];
+    public ObservableCollection<NotifierBase> Tabs { get; } = [];
 
     public MainWindow()
     {
@@ -28,15 +28,15 @@ public partial class MainWindow : Window
 
         DataContext = this;
 
-        Tabs.Add(new ЗагруженоTabViewModel(this));
+        Tabs.Add(new LoadedTabViewModel(this));
 
         InitializeComponent();
-        CloseTabCommand = new RelayCommand(ExecuteCloseTabCommand, CanExecuteCloseTab);
+        CloseTabCommand = new DelegateCommand(ExecuteCloseTabCommand, CanExecuteCloseTab);
     }
 
     private bool CanExecuteCloseTab(object? p)
     {
-        return p is AbstractWorkTabViewModel || p is TotalTabViewModel;
+        return p is AbstractWorkTabViewModel || p is SummaryTabViewModel;
     }
 
     private void ExecuteCloseTabCommand(object param)
@@ -55,7 +55,7 @@ public partial class MainWindow : Window
         {
             vm.TextEditor = editor;
         }
-        else if (sender is TextEditor { DataContext: TotalTabViewModel total } teditor)
+        else if (sender is TextEditor { DataContext: SummaryTabViewModel total } teditor)
         {
             total.TextEditor = teditor;
         }
@@ -72,7 +72,7 @@ public partial class MainWindow : Window
     }
 }
 
-public class UnusedVMTemplateSelector : DataTemplateSelector
+public class UnusedSymbolTemplateSelector : DataTemplateSelector
 {
     public DataTemplate MethodDataTemplate { get; set; }
 
@@ -84,7 +84,7 @@ public class UnusedVMTemplateSelector : DataTemplateSelector
 
     public override DataTemplate SelectTemplate(object item, DependencyObject container)
     {
-        if (item is UnusedVM vm)
+        if (item is UnusedSymbolViewModel vm)
         {
             return vm.Kind switch
             {

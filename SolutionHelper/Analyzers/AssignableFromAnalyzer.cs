@@ -4,9 +4,9 @@ using SolutionHelper.Tabs;
 
 namespace SolutionHelper.Analyzers;
 
-public class CheckAssignableFrom : AbstractAnalyzerEx<INamedTypeSymbol>
+public class AssignableFromAnalyzer : AbstractAnalyzerEx<INamedTypeSymbol>
 {
-    public CheckAssignableFrom(bool inOther)
+    public AssignableFromAnalyzer(bool inOther)
     {
         InOther = inOther;
     }
@@ -16,7 +16,7 @@ public class CheckAssignableFrom : AbstractAnalyzerEx<INamedTypeSymbol>
 
     protected override Task Process(AnalyzerProjectData projectData, INamedTypeSymbol[] chunk, CancellationToken token)
     {
-        foreach (var baseSymbol in GlobalInfo.UsedAsAssignableFrom)
+        foreach (var baseSymbol in AnalyzerState.UsedAsAssignableFrom)
         {
             foreach (var type in chunk)
             {

@@ -5,15 +5,15 @@ using SolutionHelper.Tabs;
 
 namespace SolutionHelper.Analyzers;
 
-public class CheckTypeUsage : AbstractAnalyzerEx<INamedTypeSymbol>
+public class TypeUsageAnalyzer : AbstractAnalyzerEx<INamedTypeSymbol>
 {
-    public CheckTypeUsage(bool inOther)
+    public TypeUsageAnalyzer(bool inOther)
     {
         InOther = inOther;
     }
 
     protected override IEnumerable<(AnalyzerProjectData, INamedTypeSymbol[])> SlicePortions(IEnumerable<AnalyzerProjectData> projectDatas) =>
-        SliceBy(projectDatas, d => d.AllTypes.Except(GlobalInfo.UsedTypes));
+        SliceBy(projectDatas, d => d.AllTypes.Except(AnalyzerState.UsedTypes));
     
     protected override async Task Process(AnalyzerProjectData projectData, INamedTypeSymbol[] symbols, CancellationToken token)
     {
@@ -26,7 +26,7 @@ public class CheckTypeUsage : AbstractAnalyzerEx<INamedTypeSymbol>
 
             }
 
-            if (!GlobalInfo.UsedTypes.Contains(type))
+            if (!AnalyzerState.UsedTypes.Contains(type))
             {
                 // Пропускаем типы, которые предположительно используются в XAML или по исключениям
                 var used = false;

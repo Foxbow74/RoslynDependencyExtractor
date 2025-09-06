@@ -13,27 +13,27 @@ namespace SolutionHelper.Units
         {
             Analyzers =
             [
-                new TypeCollector(false),
-                new TypeCollector(true),
-                new CollectAssignableFrom(false),
-                new CollectAssignableFrom(true),
-                new CheckAssignableFrom(false),
-                new CheckAssignableFrom(true),
-                new CollectTypesUsedInXaml(false),
-                new CollectTypesUsedInXaml(true),
-                new CheckTypeExceptionsUsage(false),
-                new CheckTypeExceptionsUsage(true),
-                new CheckTypeUsage(false),
-                new CheckTypeUsage(true),
-                new MemberCollector(false),
-                new MemberCollector(true),
-                new CheckAttributedMembers(false),
-                new CheckAttributedMembers(true),
-                new CollectMembersUsedInXaml(false),
-                new CollectMembersUsedInXaml(true),
-                new CheckMembersUsage(false),
-                new CheckMembersUsage(true),
-                new FinalReport()
+                new TypeSymbolCollector(false),
+                new TypeSymbolCollector(true),
+                new AssignableFromCollector(false),
+                new AssignableFromCollector(true),
+                new AssignableFromAnalyzer(false),
+                new AssignableFromAnalyzer(true),
+                new XamlTypeUsageCollector(false),
+                new XamlTypeUsageCollector(true),
+                new TypeExceptionUsageAnalyzer(false),
+                new TypeExceptionUsageAnalyzer(true),
+                new TypeUsageAnalyzer(false),
+                new TypeUsageAnalyzer(true),
+                new PublicMemberCollector(false),
+                new PublicMemberCollector(true),
+                new AttributedMemberAnalyzer(false),
+                new AttributedMemberAnalyzer(true),
+                new XamlMemberUsageCollector(false),
+                new XamlMemberUsageCollector(true),
+                new MemberUsageAnalyzer(false),
+                new MemberUsageAnalyzer(true),
+                new FinalReportGenerator()
             ];
 
 

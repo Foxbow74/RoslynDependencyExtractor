@@ -8,7 +8,7 @@ using SolutionHelper.Units;
 
 namespace SolutionHelper.Tabs;
 
-public class TotalTabViewModel : AbstractTabViewModel, IHasTick
+public class SummaryTabViewModel : AbstractTabViewModel, IHasTick
 {
     readonly Dictionary<IAnalyzer, string> _analyzerStatuses = new();
     
@@ -16,17 +16,17 @@ public class TotalTabViewModel : AbstractTabViewModel, IHasTick
 
     private UnusedTypesAndMembers _unit = new();
     
-    public Bundle Bundle { get; }
+    public AnalyzerBundle AnalyzerBundle { get; }
 
-    public TotalTabViewModel(IEnumerable<WorkspaceViewModel> workspaceViewModels)
+    public SummaryTabViewModel(IEnumerable<WorkspaceViewModel> workspaceViewModels)
     {
-        Bundle = new Bundle(workspaceViewModels.Select(GlobalInfo.GetData));
-        Bundle.PropertyChanged += OnBundlePropertyChanged;
-        RunCommand = new RelayCommand(_ => Run(), _ => _ran==false);
+        AnalyzerBundle = new AnalyzerBundle(workspaceViewModels.Select(AnalyzerState.GetData));
+        AnalyzerBundle.PropertyChanged += OnBundlePropertyChanged;
+        RunCommand = new DelegateCommand(_ => Run(), _ => _ran==false);
         
     }
 
-    public RelayCommand RunCommand { get; }
+    public DelegateCommand RunCommand { get; }
 
     private void OnBundlePropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
@@ -37,15 +37,15 @@ public class TotalTabViewModel : AbstractTabViewModel, IHasTick
 
     private void Run()
     {
-        if (Bundle.IsReady && !_ran)
+        if (AnalyzerBundle.IsReady && !_ran)
         {
             _ran = true;
 
-            Bundle.Prepare();
+            AnalyzerBundle.Prepare();
 
             HeaderedDatas.Clear();
 
-            foreach (var projectData in Bundle.CurentData.AnalyzedProjects.OrderBy(e=>e.FilePath))
+            foreach (var projectData in AnalyzerBundle.CurrentData.AnalyzedProjects.OrderBy(e=>e.FilePath))
             {
                 var hd = new HeaderedData(projectData);
                 HeaderedDatas.Add(hd);
@@ -113,9 +113,9 @@ public class TotalTabViewModel : AbstractTabViewModel, IHasTick
             var unusedTypes = projectData.AllTypes.Except(projectData.Data.UsedTypes).OrderBy(e => e.ToDisplayString()).ToSymbolHashSet();
             var unusedMembers = projectData.AllMembers.Except(projectData.Data.UsedMembers).OrderBy(e => e.ToDisplayString()).ToSymbolHashSet();
 
-            foreach (var unusedType in unusedTypes.Intersect(GlobalInfo.UsedTypes))
+            foreach (var unusedType in unusedTypes.Intersect(AnalyzerState.UsedTypes))
             {
-                foreach (var data in Bundle.OtherAnalyzerWorkspaceDatas)
+                foreach (var data in AnalyzerBundle.OtherAnalyzerWorkspaceDatas)
                 {
                     if (data.UsedTypes.Contains(unusedType))
                     {
@@ -131,9 +131,9 @@ public class TotalTabViewModel : AbstractTabViewModel, IHasTick
                 }
             }
 
-            foreach (var symbol in unusedMembers.Intersect(GlobalInfo.UsedMembers))
+            foreach (var symbol in unusedMembers.Intersect(AnalyzerState.UsedMembers))
             {
-                foreach (var data in Bundle.OtherAnalyzerWorkspaceDatas)
+                foreach (var data in AnalyzerBundle.OtherAnalyzerWorkspaceDatas)
                 {
                     if (data.UsedMembers.Contains(symbol))
                     {
@@ -149,8 +149,8 @@ public class TotalTabViewModel : AbstractTabViewModel, IHasTick
                 }
             }
 
-            unusedMembers = unusedMembers.Except(GlobalInfo.UsedMembers).ToSymbolHashSet();
-            unusedTypes = unusedTypes.Except(GlobalInfo.UsedTypes).ToSymbolHashSet();
+            unusedMembers = unusedMembers.Except(AnalyzerState.UsedMembers).ToSymbolHashSet();
+            unusedTypes = unusedTypes.Except(AnalyzerState.UsedTypes).ToSymbolHashSet();
             
             Print(unusedTypes, "Types");
             Print(unusedMembers.Where(e => e.Kind == SymbolKind.Field), "Fields");
@@ -181,7 +181,7 @@ public class TotalTabViewModel : AbstractTabViewModel, IHasTick
         {
             Title = "Save Wiki Text",
             Filter = "Text Files (*.txt)|*.txt|All Files (*.*)|*.*",
-            FileName = Path.GetFileNameWithoutExtension(Bundle.CurentData.Solution.FilePath) + ".txt",
+            FileName = Path.GetFileNameWithoutExtension(AnalyzerBundle.CurrentData.Solution.FilePath) + ".txt",
             DefaultExt = ".txt"
         };
 
@@ -209,12 +209,12 @@ public class TotalTabViewModel : AbstractTabViewModel, IHasTick
         }
     }
 
-    public override string Title => "Total";
+    public override string Title => "Summary";
 
     protected override void Dispose(bool disposing)
     {
         base.Dispose(disposing);
-        Bundle.Dispose();
+        AnalyzerBundle.Dispose();
     }
 
     private async Task ExecuteAsync()
@@ -224,14 +224,14 @@ public class TotalTabViewModel : AbstractTabViewModel, IHasTick
         foreach (var analyzer in _unit.Analyzers)
         {
             if (_unit.CancelationTokenSource.Token.IsCancellationRequested) return;
-            await Bundle.ProcessAnalyzer(analyzer, progress, _unit.CancelationTokenSource.Token);
+            await AnalyzerBundle.RunAnalyzerAsync(analyzer, progress, _unit.CancelationTokenSource.Token);
         }
     }
 
     private void EnqueueTick((IAnalyzer, string) pair)
     {
         _analyzerStatuses[pair.Item1] = pair.Item2;
-        GlobalInfo.EnqueueTick(this);
+        AnalyzerState.EnqueueTick(this);
     }
 
     public override void OnClose()
