@@ -38,13 +38,8 @@ public class CheckTypeExceptionsUsage : AbstractAnalyzerEx<INamedTypeSymbol>
 
 
     protected override IEnumerable<(AnalyzerProjectData, INamedTypeSymbol[])> SlicePortions(
-        IEnumerable<AnalyzerProjectData> projectDatas)
-    {
-        foreach (var tuple in projectDatas.SelectMany(data => data.AllTypes.Chunk(ChunkSize).Select(c => (data, c))))
-        {
-            yield return tuple;
-        }
-    }
+        IEnumerable<AnalyzerProjectData> projectDatas) =>
+        SliceBy(projectDatas, d => d.AllTypes);
 
     protected override async Task Process(AnalyzerProjectData projectData, INamedTypeSymbol[] symbols,
         CancellationToken token)

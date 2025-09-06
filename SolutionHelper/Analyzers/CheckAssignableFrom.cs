@@ -11,13 +11,8 @@ public class CheckAssignableFrom : AbstractAnalyzerEx<INamedTypeSymbol>
         InOther = inOther;
     }
 
-    protected override IEnumerable<(AnalyzerProjectData, INamedTypeSymbol[])> SlicePortions(IEnumerable<AnalyzerProjectData> projectDatas)
-    {
-        foreach (var tuple in projectDatas.SelectMany(data => data.AllTypes.Chunk(ChunkSize).Select(c => (data, c))))
-        {
-            yield return tuple;
-        }
-    }
+    protected override IEnumerable<(AnalyzerProjectData, INamedTypeSymbol[])> SlicePortions(IEnumerable<AnalyzerProjectData> projectDatas) =>
+        SliceBy(projectDatas, d => d.AllTypes);
 
     protected override Task Process(AnalyzerProjectData projectData, INamedTypeSymbol[] chunk, CancellationToken token)
     {

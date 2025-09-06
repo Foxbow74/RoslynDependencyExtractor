@@ -1,0 +1,113 @@
+using Microsoft.CodeAnalysis;
+using SolutionHelper.Tabs;
+using System.Linq;
+
+namespace SolutionHelper.Infrastructure;
+
+public static class MemberUsageHelper
+{
+    public static bool AddMember(this AnalyzerProjectData projectData, ISymbol? symbol, ConcurrentSymbolHashSet<ISymbol> allMembers)
+    {
+        return symbol switch
+        {
+            null => false,
+            IMethodSymbol method => projectData.AddMethod(method, allMembers),
+            IPropertySymbol property => projectData.AddProperty(property, allMembers),
+            IFieldSymbol field => projectData.AddField(field, allMembers),
+            _ => false
+        };
+    }
+
+    public static bool AddField(this AnalyzerProjectData projectData, IFieldSymbol symbol, ConcurrentSymbolHashSet<ISymbol> allMembers)
+    {
+        if (GlobalInfo.UsedMembers.Contains(symbol))
+            return true;
+
+        if (allMembers.Contains(symbol))
+        {
+            projectData.AddUsed(symbol);
+            return true;
+        }
+
+        if (symbol.OriginalDefinition is { } od && od != symbol)
+        {
+            if (projectData.AddField(od, allMembers))
+            {
+                projectData.AddUsed(symbol);
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public static bool AddMethod(this AnalyzerProjectData projectData, IMethodSymbol symbol, ConcurrentSymbolHashSet<ISymbol> allMembers)
+    {
+        if (GlobalInfo.UsedMembers.Contains(symbol))
+            return true;
+
+        if (symbol.ExplicitInterfaceImplementations.Any())
+            return false;
+
+        if (allMembers.Contains(symbol))
+        {
+            projectData.AddUsed(symbol);
+            return true;
+        }
+
+        if (symbol.OverriddenMethod is { } om && projectData.AddMethod(om, allMembers))
+        {
+            projectData.AddUsed(symbol);
+            return true;
+        }
+
+        if (symbol.OriginalDefinition is { } od && od != symbol && projectData.AddMethod(od, allMembers))
+        {
+            projectData.AddUsed(symbol);
+            return true;
+        }
+
+        if (symbol.ReducedFrom is { } red && projectData.AddMethod(red, allMembers))
+        {
+            projectData.AddUsed(symbol);
+            return true;
+        }
+
+        if (symbol.ConstructedFrom is { } cf && cf != symbol && projectData.AddMethod(cf, allMembers))
+        {
+            projectData.AddUsed(symbol);
+            return true;
+        }
+
+        return false;
+    }
+
+    public static bool AddProperty(this AnalyzerProjectData projectData, IPropertySymbol symbol, ConcurrentSymbolHashSet<ISymbol> allMembers)
+    {
+        if (GlobalInfo.UsedMembers.Contains(symbol))
+            return true;
+
+        if (symbol.OverriddenProperty is { } op && projectData.AddProperty(op, allMembers))
+        {
+            projectData.AddUsed(symbol);
+            return true;
+        }
+
+        if (symbol.ExplicitInterfaceImplementations.Any())
+            return false;
+
+        if (allMembers.Contains(symbol))
+        {
+            projectData.AddUsed(symbol);
+            return true;
+        }
+
+        if (symbol.OriginalDefinition is { } od && od != symbol && projectData.AddProperty(od, allMembers))
+        {
+            projectData.AddUsed(symbol);
+            return true;
+        }
+
+        return false;
+    }
+}

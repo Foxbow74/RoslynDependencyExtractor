@@ -29,6 +29,17 @@ public abstract class AbstractAnalyzerEx<T>: IAnalyzerEx
 
     protected abstract IEnumerable<(AnalyzerProjectData, T[])> SlicePortions(IEnumerable<AnalyzerProjectData> projectDatas);
 
+    protected IEnumerable<(AnalyzerProjectData, T[])> SliceBy(IEnumerable<AnalyzerProjectData> projectDatas, Func<AnalyzerProjectData, IEnumerable<T>> selector)
+    {
+        foreach (var data in projectDatas)
+        {
+            foreach (var chunk in selector(data).Chunk(ChunkSize))
+            {
+                yield return (data, chunk);
+            }
+        }
+    }
+
     public Task Process(int page, CancellationToken token)
     {
         var tuple = Portions[page];

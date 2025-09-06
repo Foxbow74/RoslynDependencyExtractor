@@ -1,6 +1,4 @@
 ﻿using Microsoft.CodeAnalysis;
-using System.IO;
-using System.Text.RegularExpressions;
 using SolutionHelper.Tabs;
 
 namespace SolutionHelper.Infrastructure;
@@ -64,68 +62,8 @@ public static class RoslynExtensions
         return x.ToDisplayString() == y.ToDisplayString();
     }
     
-    public static IEnumerable<(string content, string fileName)> FindAllXamlFiles(this string projectFilePath, IEnumerable<MetadataReference> metadataReference, bool includeReferences = false)
-    {
-        var directory = Path.GetDirectoryName(projectFilePath);
-
-        foreach (var path in Directory
-                     .EnumerateFiles(directory, "*.xaml", SearchOption.AllDirectories)
-                     .Where(path => !path.EndsWith(".g.xaml", StringComparison.OrdinalIgnoreCase) &&
-                                    !path.EndsWith(".g.i.xaml", StringComparison.OrdinalIgnoreCase) &&
-                                    !path.Contains(@"\obj\") &&
-                                    !path.Contains(@"\bin\") &&
-                                    !IsFullyCommentedFile(path)))
-        {
-            var content = File.ReadAllText(path);
-            yield return (content, path);
-        }
-
-        if (includeReferences)
-        {
-            // Resources from referenced assemblies
-            foreach (var peRef in metadataReference.OfType<PortableExecutableReference>())
-            {
-                var assemblyPath = peRef.FilePath;
-                if (!string.IsNullOrEmpty(assemblyPath) && File.Exists(assemblyPath))
-                {
-                    List<(string content, string fileName)> contents = [];
-                    try
-                    {
-                        var assembly = System.Reflection.Assembly.LoadFrom(assemblyPath);
-                        foreach (var resourceName in assembly.GetManifestResourceNames())
-                        {
-                            if (resourceName.EndsWith(".xaml", StringComparison.OrdinalIgnoreCase))
-                            {
-                                // Extract the resource to a temp file
-                                using var stream = assembly.GetManifestResourceStream(resourceName);
-                                if (stream != null)
-                                {
-                                    contents.Add((new StreamReader(stream).ReadToEnd(), resourceName));
-                                }
-                            }
-                        }
-                    }
-                    catch
-                    {
-                    }
-
-                    foreach (var tuple in contents)
-                    {
-                        yield return tuple;
-                    }
-                }
-            }
-        }
-    }
-
-    private static bool IsFullyCommentedFile(string path)
-    {
-        var content = File.ReadAllText(path);
-        var noWhitespace = Regex.Replace(content, @"\s+", "");
-
-        // Если весь файл — комментарий или пустой
-        return noWhitespace.StartsWith("<!--") && noWhitespace.EndsWith("-->");
-    }
+    public static IEnumerable<(string content, string fileName)> FindAllXamlFiles(this string projectFilePath, IEnumerable<MetadataReference> metadataReference, bool includeReferences = false) =>
+        XamlFileHelper.FindAllXamlFiles(projectFilePath, metadataReference, includeReferences);
 
 
     public static bool InheritsFromOrEquals(this INamedTypeSymbol type, INamedTypeSymbol baseType)
