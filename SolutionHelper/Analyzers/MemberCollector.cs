@@ -49,10 +49,11 @@ public class MemberCollector : AbstractAnalyzer
                 bt = bt.BaseType;
             }
 
-            // публичные методы (кроме .ctor, аксессоров, операторов, деструктора)
+            // публичные и internal методы (кроме .ctor, аксессоров, операторов, деструктора)
             foreach (var methodSymbol in type.GetMembers().OfType<IMethodSymbol>())
             {
                 if (methodSymbol.DeclaredAccessibility != Microsoft.CodeAnalysis.Accessibility.Public
+                    && methodSymbol.DeclaredAccessibility != Microsoft.CodeAnalysis.Accessibility.Internal
                     || methodSymbol.IsOverride
                     || methodSymbol.MethodKind == MethodKind.Constructor
                     || methodSymbol.MethodKind == MethodKind.Destructor
@@ -95,7 +96,8 @@ public class MemberCollector : AbstractAnalyzer
 
             foreach (var fs in type.GetMembers().OfType<IFieldSymbol>())
             {
-                if (fs.DeclaredAccessibility != Microsoft.CodeAnalysis.Accessibility.Public) continue;
+                if (fs.DeclaredAccessibility != Microsoft.CodeAnalysis.Accessibility.Public
+                    && fs.DeclaredAccessibility != Microsoft.CodeAnalysis.Accessibility.Internal) continue;
 
                 add.Add(fs);
             }
