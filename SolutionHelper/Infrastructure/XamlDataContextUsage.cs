@@ -332,7 +332,7 @@ public static class XamlDataContextUsage
         {
             var prefix = a.Name.LocalName == "xmlns" ? "" : a.Name.LocalName;
             var val = a.Value;
-            if (!val.StartsWith("clr-namespace:", StringComparison.Ordinal)) continue;
+            //if (!val.StartsWith("clr-namespace:", StringComparison.Ordinal)) continue;
 
             var parts = val.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries);
             var clrNs = parts[0].Substring("clr-namespace:".Length);

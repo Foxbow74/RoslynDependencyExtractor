@@ -1,13 +1,15 @@
 using Microsoft.CodeAnalysis;
 using System.Xml.Linq;
+using SolutionHelper.Tabs;
 
 namespace SolutionHelper.Infrastructure;
 
 public static class XamlEventUsage
 {
-    public static IEnumerable<(string className,string handler)> GetUsedEventHandlers(Compilation c, string xaml)
+    public static IEnumerable<(string className, string handler)> GetUsedEventHandlers(Compilation compilation,
+        string xaml, AnalyzerProjectData projectData)
     {
-        if (c == null) throw new ArgumentNullException(nameof(c));
+        if (compilation == null) throw new ArgumentNullException(nameof(compilation));
         if (xaml == null) throw new ArgumentNullException(nameof(xaml));
 
         var doc = XDocument.Parse(xaml, LoadOptions.PreserveWhitespace);
@@ -19,15 +21,15 @@ public static class XamlEventUsage
 
         var xmlnsMap = XamlDataContextUsage.BuildClrNamespaceMap(root);
 
-        foreach (var el in doc.DescendantsAndSelf())
+        foreach (var el in doc.Descendants())
         {
             var local = el.Name.LocalName;
             INamedTypeSymbol? type = null;
-
+            
             if (el.Name.NamespaceName == "http://schemas.microsoft.com/winfx/2006/xaml/presentation")
             {
-                type = c.GetTypeByMetadataName($"System.Windows.Controls.{local}")
-                       ?? c.GetTypeByMetadataName($"System.Windows.{local}");
+                type = compilation.GetTypeByMetadataName($"System.Windows.Controls.{local}")
+                       ?? compilation.GetTypeByMetadataName($"System.Windows.{local}");
             }
             else
             {
@@ -35,12 +37,32 @@ public static class XamlEventUsage
                 if (xmlnsMap.TryGetValue(prefix, out var map))
                 {
                     var metadata = $"{map.clrNs}.{local}";
-                    type = c.GetTypeByMetadataName(metadata);
+                    type = compilation.GetTypeByMetadataName(metadata);
+                    
+                    if (type == null)
+                    {
+                        var types = compilation.GlobalNamespace.GetNamespaceTypesRecursive().Where(e => e.Name == local).ToList();
+                        if (types.Count == 1)
+                        {
+                            type = types[0];
+                        }
+                        else if (types.Count > 1)
+                        {
+                            throw new NotImplementedException();
+                        }
+                    }
                 }
             }
 
             if (type == null) continue;
             var eventNames = type.GetMembers().OfType<IEventSymbol>().Select(e => e.Name).ToHashSet(StringComparer.Ordinal);
+            foreach (var baseType in type.BaseTypes())
+            {
+                foreach (var eventSymbol in baseType.GetMembers().OfType<IEventSymbol>().Select(e => e.Name).ToHashSet(StringComparer.Ordinal))
+                {
+                    eventNames.Add(eventSymbol);
+                }
+            }
 
             foreach (var attr in el.Attributes())
             {

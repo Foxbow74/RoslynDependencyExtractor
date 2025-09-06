@@ -51,24 +51,25 @@ namespace DependencyExtractorTests
 
             var remove = """
                          SolutionHelper.UniteAllDummies
-                         SolutionHelper.DummySampleClass
-                         SolutionHelper.Infrastructure.NamedTypeSymbolDisplayStringComparer.NestedDummySampleClass
-                         SolutionHelper.DummyStaticUtilities
-                         SolutionHelper.Infrastructure.NamedTypeSymbolDisplayStringComparer.SymbolStringComparer<T>.InstanceSample
+                         SolutionHelper.UnuusedClass
+                         SolutionHelper.Infrastructure.NamedTypeSymbolDisplayStringComparer.UnusedNestedClass
+                         SolutionHelper.UnusedStaticClass
+                         SolutionHelper.DummyMemberSampleStruct.UnusedProperty
+                         SolutionHelper.IDummySampleInterface.UnusedProperty
+                         SolutionHelper.DummyMemberSampleStruct.UnusedMethod()
+                         SolutionHelper.DummyMemberSampleRecord.EqualityContract
+                         SolutionHelper.DummyMemberSampleClass.UnusedProperty
+                         SolutionHelper.Infrastructure.NamedTypeSymbolDisplayStringComparer.SymbolStringComparer<T>.UnusedNested()
+                         SolutionHelper.DummyMemberSampleStruct.UnusedField
+                         SolutionHelper.DummyMemberSampleRecord.UnusedField
+                         SolutionHelper.IDummySampleInterface.UnusedMethod()
+                         SolutionHelper.Infrastructure.ConcurrentSymbolHashSet<T>.System.Collections.IEnumerable.GetEnumerator()
+                         SolutionHelper.DummySampleEnum.UnusedOne
+                         SolutionHelper.DummyMemberSampleRecord.UnusedProperty
+                         SolutionHelper.DummyMemberSampleClass.UnusedMethod()
                          SolutionHelper.Infrastructure.XamlDataContextUsage.BindingInfo.EqualityContract
                          SolutionHelper.DummyMemberSampleClass.UnusedField
-                         SolutionHelper.DummyMemberSampleClass.UnusedProperty
-                         SolutionHelper.DummyMemberSampleClass.UnusedMethod()
-                         SolutionHelper.DummyMemberSampleStruct.UnusedField
-                         SolutionHelper.DummyMemberSampleStruct.UnusedProperty
-                         SolutionHelper.DummyMemberSampleStruct.UnusedMethod()
-                         SolutionHelper.DummyMemberSampleRecord.UnusedField
-                         SolutionHelper.DummyMemberSampleRecord.UnusedProperty
-                         SolutionHelper.DummyMemberSampleRecord.UnusedMethod()
-                         SolutionHelper.IDummySampleInterface.UnusedProperty
-                         SolutionHelper.IDummySampleInterface.UnusedMethod()
-                         SolutionHelper.DummySampleEnum.One
-                         SolutionHelper.DummyMemberSampleRecord.EqualityContract
+                         SolutionHelper.Infrastructure.NamedTypeSymbolDisplayStringComparer.SymbolStringComparer<T>.UnusedInstance
                          """.Split(Environment.NewLine);
 
             var notfound = new List<string>();

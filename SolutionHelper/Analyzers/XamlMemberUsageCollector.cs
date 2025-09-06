@@ -20,7 +20,7 @@ public class XamlMemberUsageCollector : AbstractAnalyzer
             if (token.IsCancellationRequested) return;
 
             var result = projectData.Compilations.SelectMany(c => XamlDataContextUsage.GetUsedDataContextProperties(c, xaml)).ToHashSet();
-            var handlers = projectData.Compilations.SelectMany(c => XamlEventUsage.GetUsedEventHandlers(c, xaml));
+            var handlers = projectData.Compilations.SelectMany(c => XamlEventUsage.GetUsedEventHandlers(c, xaml, projectData));
 
             foreach (var member in result)
             {
