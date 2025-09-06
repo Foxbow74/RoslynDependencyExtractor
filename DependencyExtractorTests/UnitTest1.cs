@@ -57,6 +57,23 @@ namespace DependencyExtractorTests
                          SolutionHelper.DummyStaticUtilities
                          SolutionHelper.Infrastructure.NamedTypeSymbolDisplayStringComparer.SymbolStringComparer<T>.InstanceSample
                          SolutionHelper.Infrastructure.XamlDataContextUsage.BindingInfo.EqualityContract
+                         SolutionHelper.DummyMemberSampleClass
+                         SolutionHelper.DummyMemberSampleClass.UnusedField
+                         SolutionHelper.DummyMemberSampleClass.UnusedProperty
+                         SolutionHelper.DummyMemberSampleClass.UnusedMethod()
+                         SolutionHelper.DummyMemberSampleStruct
+                         SolutionHelper.DummyMemberSampleStruct.UnusedField
+                         SolutionHelper.DummyMemberSampleStruct.UnusedProperty
+                         SolutionHelper.DummyMemberSampleStruct.UnusedMethod()
+                         SolutionHelper.DummyMemberSampleRecord
+                         SolutionHelper.DummyMemberSampleRecord.UnusedField
+                         SolutionHelper.DummyMemberSampleRecord.UnusedProperty
+                         SolutionHelper.DummyMemberSampleRecord.UnusedMethod()
+                         SolutionHelper.IDummySampleInterface
+                         SolutionHelper.IDummySampleInterface.UnusedProperty
+                         SolutionHelper.IDummySampleInterface.UnusedMethod()
+                         SolutionHelper.DummySampleEnum
+                         SolutionHelper.DummySampleDelegate
                          """.Split(Environment.NewLine);
 
             foreach (var s in remove)
