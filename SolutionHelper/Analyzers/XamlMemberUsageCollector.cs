@@ -2,6 +2,7 @@
 using SolutionHelper.Infrastructure;
 using SolutionHelper.Tabs;
 using System.Diagnostics;
+using System.Linq;
 
 namespace SolutionHelper.Analyzers;
 
@@ -18,7 +19,8 @@ public class XamlMemberUsageCollector : AbstractAnalyzer
         {
             if (token.IsCancellationRequested) return;
 
-            var result = projectData.Compilations.SelectMany(c=>XamlDataContextUsage.GetUsedDataContextProperties(c, xaml)).ToHashSet();
+            var result = projectData.Compilations.SelectMany(c => XamlDataContextUsage.GetUsedDataContextProperties(c, xaml)).ToHashSet();
+            var handlers = projectData.Compilations.SelectMany(c => XamlEventUsage.GetUsedEventHandlers(c, xaml));
 
             foreach (var member in result)
             {
@@ -36,12 +38,28 @@ public class XamlMemberUsageCollector : AbstractAnalyzer
 
                 if (propertySymbol == null || !projectData.AllMembers.Contains(propertySymbol)) continue;
 
-                if (propertySymbol.OriginalDefinition!=propertySymbol)
+                if (propertySymbol.OriginalDefinition != propertySymbol)
                 {
                     Debugger.Break();
                 }
 
                 projectData.AddUsed(propertySymbol);
+            }
+
+            foreach (var (className, handler) in handlers)
+            {
+                if (token.IsCancellationRequested) return;
+
+                var methodSymbol = projectData.AllMembers
+                    .OfType<IMethodSymbol>()
+                    .FirstOrDefault(m => m.Name == handler &&
+                                         m.ContainingType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)
+                                         .Replace("global::", "") == className);
+
+                if (methodSymbol != null)
+                {
+                    projectData.AddUsed(methodSymbol);
+                }
             }
         }
     }
