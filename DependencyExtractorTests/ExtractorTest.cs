@@ -3,6 +3,8 @@ using SolutionHelper.Infrastructure;
 using SolutionHelper.Tabs;
 using SolutionHelper.Units;
 using System.Text;
+using Microsoft.CodeAnalysis;
+using System.Linq;
 
 namespace DependencyExtractorTests
 {
@@ -94,6 +96,26 @@ namespace DependencyExtractorTests
             {
                 Assert.Fail(sb.ToString());
             }
+        }
+
+        [Fact]
+        public void TestXamlEventHandlerIsUsed()
+        {
+            var projectData = AnalyzerBundle.AnalyzerWorkspaceDatas
+                .SelectMany(h => h.AnalyzedProjects)
+                .Single(p => p.AssemblyName != GetType().Assembly.GetName().Name);
+
+            var unit = new UnusedTypesAndMembers();
+            foreach (var analyzer in unit.Analyzers)
+            {
+                AnalyzerBundle.RunAnalyzerAsync(analyzer, Progress, unit.CancelationTokenSource.Token).Wait();
+            }
+
+            var methodUsed = projectData.Data.UsedMembers
+                .OfType<IMethodSymbol>()
+                .Any(m => m.Name == "UIElement_OnMouseUp" && m.ContainingType.Name == "MainWindow");
+
+            Assert.True(methodUsed, "UIElement_OnMouseUp should be detected as used");
         }
     }
 }
