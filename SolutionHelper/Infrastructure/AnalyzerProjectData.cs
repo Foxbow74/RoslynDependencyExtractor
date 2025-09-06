@@ -2,8 +2,6 @@
 using SolutionHelper.Tabs;
 using System.Collections.Immutable;
 using System.Diagnostics;
-using System.IO;
-using System.Text.RegularExpressions;
 
 namespace SolutionHelper.Infrastructure;
 
@@ -94,69 +92,7 @@ public class AnalyzerProjectData : AbstractNotifier
         return "PD " + Name;
     }
 
-    public IEnumerable<(string content, string fileName)> FindAllXamlFiles(bool includeReferences = false)
-    {
-        var directory = Path.GetDirectoryName(FilePath);
-
-        foreach (var path in Directory
-                     .EnumerateFiles(directory, "*.xaml", SearchOption.AllDirectories)
-                     .Where(path => !path.EndsWith(".g.xaml", StringComparison.OrdinalIgnoreCase) &&
-                                    !path.EndsWith(".g.i.xaml", StringComparison.OrdinalIgnoreCase) &&
-                                    !path.Contains(@"\obj\") &&
-                                    !path.Contains(@"\bin\") &&
-                                    !IsFullyCommentedFile(path)))
-        {
-            var content = File.ReadAllText(path);
-            yield return (content, path);
-        }
-
-        if (includeReferences)
-        {
-            // Resources from referenced assemblies
-            foreach (var peRef in PortableExecutableReferences)
-            {
-                var assemblyPath = peRef.FilePath;
-                if (!string.IsNullOrEmpty(assemblyPath) && File.Exists(assemblyPath))
-                {
-                    List<(string content, string fileName)> contents = [];
-                    try
-                    {
-                        var assembly = System.Reflection.Assembly.LoadFrom(assemblyPath);
-                        foreach (var resourceName in assembly.GetManifestResourceNames())
-                        {
-                            if (resourceName.EndsWith(".xaml", StringComparison.OrdinalIgnoreCase))
-                            {
-                                // Extract the resource to a temp file
-                                using var stream = assembly.GetManifestResourceStream(resourceName);
-                                if (stream != null)
-                                {
-                                    contents.Add((new StreamReader(stream).ReadToEnd(), resourceName));
-                                }
-                            }
-                        }
-                    }
-                    catch
-                    {
-                    }
-
-                    foreach (var tuple in contents)
-                    {
-                        yield return tuple;
-                    }
-                }
-            }
-        }
-
-
-    }
-
-    private static bool IsFullyCommentedFile(string path)
-    {
-        var content = File.ReadAllText(path);
-        var noWhitespace = Regex.Replace(content, @"\s+", "");
-
-        // Если весь файл — комментарий или пустой
-        return noWhitespace.StartsWith("<!--") && noWhitespace.EndsWith("-->");
-    }
+    public IEnumerable<(string content, string fileName)> FindAllXamlFiles(bool includeReferences = false) =>
+        XamlFileHelper.FindAllXamlFiles(FilePath, PortableExecutableReferences, includeReferences);
 
 }

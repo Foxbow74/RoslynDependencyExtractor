@@ -14,11 +14,11 @@ public class CollectMembersUsedInXaml : AbstractAnalyzer
 
     public override async Task Process(AnalyzerProjectData projectData, CancellationToken token)
     {
-        foreach (var (content, _) in projectData.FindAllXamlFiles())
+        foreach (var (xaml, _, _) in XamlAnalyzerHelper.EnumerateXamlDocuments(projectData))
         {
             if (token.IsCancellationRequested) return;
 
-            var result = projectData.Compilations.SelectMany(c=>XamlDataContextUsage.GetUsedDataContextProperties(c, content)).ToHashSet();
+            var result = projectData.Compilations.SelectMany(c=>XamlDataContextUsage.GetUsedDataContextProperties(c, xaml)).ToHashSet();
 
             foreach (var member in result)
             {

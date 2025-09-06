@@ -2,7 +2,6 @@
 using SolutionHelper.Infrastructure;
 using SolutionHelper.Tabs;
 using System.Text.RegularExpressions;
-using System.Xml.Linq;
 
 namespace SolutionHelper.Analyzers;
 
@@ -24,25 +23,13 @@ public class CollectTypesUsedInXaml : AbstractAnalyzer
         var xTypeRegex = new Regex(@"\{x:Type\s+(\w+):(\w+)\}", RegexOptions.Compiled);
 
 
-        var lst = projectData.FindAllXamlFiles()
-            .ToList();
+        var docs = XamlAnalyzerHelper.EnumerateXamlDocuments(projectData).ToList();
 
-        if(lst.Count==0) return;
+        if(docs.Count==0) return;
 
-        XNamespace dNs = "http://schemas.microsoft.com/expression/blend/2008";
-
-        foreach (var (xaml, _) in lst)
+        foreach (var (xaml, _, xmlnsMap) in docs)
         {
             if (token.IsCancellationRequested) return;
-
-
-            var uncommented = Regex.Replace(xaml, @"<!--.*?-->", "", RegexOptions.Singleline);
-
-            // 1) XDocument
-            var doc = XDocument.Parse(uncommented, LoadOptions.PreserveWhitespace);
-
-            var root = doc.Root ?? throw new InvalidOperationException("XAML root not found");
-            var xmlnsMap = XamlDataContextUsage.BuildClrNamespaceMap(root);
 
             foreach (Match match in tagRegex.Matches(xaml))
             {
