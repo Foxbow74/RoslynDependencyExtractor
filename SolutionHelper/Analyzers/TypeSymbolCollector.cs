@@ -64,7 +64,7 @@ public class TypeSymbolCollector : AbstractAnalyzerEx<INamedTypeSymbol>
 
             if (!location.SourceTree!.FilePath.StartsWith(projectData.Data.WorkspaceViewModel.Directory))
             {
-                continue;
+                //continue;
             }
 
             var doc = projectData.Solution.GetDocument(location.SourceTree)!;

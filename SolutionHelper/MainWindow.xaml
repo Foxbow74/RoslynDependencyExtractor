@@ -9,6 +9,13 @@
         mc:Ignorable="d" FontSize="14"
         Title="MainWindow" Height="450" Width="800" d:DataContext="{d:DesignInstance sh:MainWindow}">
     <Window.Resources>
+        <Style TargetType="{x:Type sh:ГрафикПосещенияHeaderDayControl}">
+            <Setter Property="ToolTip">
+                <Setter.Value>
+                    <MultiBinding Converter="{x:Static sh:ГрафикПосещенияHeaderDayControl.TooltipConverter}"/>
+                </Setter.Value>
+            </Setter>
+        </Style>
         <Style TargetType="{x:Type TextBlock}" d:DataContext="{d:DesignInstance sh:WorkspaceViewModel}" x:Key="WorkspaceViewModelStyle">
             <Setter Property="Text" Value="{Binding Title}"/>
             <Setter Property="VerticalAlignment" Value="Center"/>

@@ -36,6 +36,19 @@ public class XamlMemberUsageCollector : AbstractAnalyzer
                     }
                 }
 
+                if (propertySymbol == null)
+                {
+                    var symbol = projectData.AllMembers.FirstOrDefault(e => e.ToDisplayString().Contains(member));
+                    if (symbol is IFieldSymbol)
+                    {
+                        projectData.AddUsed(symbol);
+                    }
+                    else
+                    {
+                        propertySymbol = symbol as IPropertySymbol;
+                    }
+                }
+
                 if (propertySymbol == null || !projectData.AllMembers.Contains(propertySymbol)) continue;
 
                 if (propertySymbol.OriginalDefinition != propertySymbol)
@@ -45,6 +58,7 @@ public class XamlMemberUsageCollector : AbstractAnalyzer
 
                 projectData.AddUsed(propertySymbol);
             }
+
 
             foreach (var (className, handler) in handlers)
             {

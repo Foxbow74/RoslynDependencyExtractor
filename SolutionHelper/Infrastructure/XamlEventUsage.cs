@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Microsoft.CodeAnalysis;
 using System.Xml.Linq;
 using SolutionHelper.Tabs;
@@ -38,17 +39,28 @@ public static class XamlEventUsage
                 {
                     var metadata = $"{map.clrNs}.{local}";
                     type = compilation.GetTypeByMetadataName(metadata);
-                    
+
                     if (type == null)
                     {
                         var types = compilation.GlobalNamespace.GetNamespaceTypesRecursive().Where(e => e.Name == local).ToList();
-                        if (types.Count == 1)
+                        foreach (var symbol in types)
                         {
-                            type = types[0];
+                            if (symbol.ContainingAssembly.GetAttributes()
+                                .Where(a => a.AttributeClass?.Name == "XmlnsDefinitionAttribute")
+                                .Any(a => a.ConstructorArguments.Any(v => v.Value is string s && s == el.Name.NamespaceName)))
+                            {
+                                type = symbol;
+                                break;
+                            }
                         }
-                        else if (types.Count > 1)
+
+                        if (type == null)
                         {
+                            continue;
+                            types = projectData.AllTypes.Where(s => s.ToDisplayString().Contains(metadata)).ToList();
+                            Debug.WriteLine(metadata);
                             throw new NotImplementedException();
+
                         }
                     }
                 }

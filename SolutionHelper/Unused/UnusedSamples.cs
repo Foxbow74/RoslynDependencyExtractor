@@ -1,3 +1,9 @@
+using System.Globalization;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Data;
+using System.Windows.Input;
+
 namespace SolutionHelper;
 
 public class DummyMemberSampleClass
@@ -52,4 +58,39 @@ public class UniteAllDummies
     public IDummySampleInterface? IDummySampleInterface { get; set; }
     public DummySampleEnum DummySampleEnum { get; set; }
     public DummySampleDelegate? DummySampleDelegate { get; set; }
+}
+
+
+public class ÃðàôèêÏîñåùåíèÿHeaderDayControl : Control
+{
+    public static readonly IMultiValueConverter TooltipConverter = new DelegateMultiConverter<string>(ConvertTooltip);
+
+    private static string ConvertTooltip(object[] arg)
+    {
+        throw new NotImplementedException();
+    }
+}
+
+public class DelegateMultiConverter<T> : IMultiValueConverter
+{
+    private readonly Func<object[], T> _converterFunc;
+
+    public DelegateMultiConverter(Func<object[], T> converterFunc)
+    {
+        _converterFunc = converterFunc;
+    }
+
+    #region Implementation of IMultiValueConverter
+
+    public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
+    {
+        return _converterFunc(values);
+    }
+
+    public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture)
+    {
+        throw new NotImplementedException();
+    }
+
+    #endregion
 }

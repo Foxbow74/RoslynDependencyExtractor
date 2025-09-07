@@ -163,21 +163,71 @@ public static class XamlDataContextUsage
             foreach (var a in el.Attributes())
             {
                 var b = ParseBinding(a.Value);
-                if (b == null || b.HasElementName || b.HasRelativeSource) continue;
-
-                var path = b.Path;
-                // {Binding} → подразумевается весь объект контекста — игнорируем
-                if (string.IsNullOrWhiteSpace(path)) continue;
-
-                // Первый сегмент — ИмяСвойства верхушки контекста (поддержите составные пути: A.B.C → только A регистрировать?)
-                var firstSegment = path.Split('.')[0];
-                var metaName = localCtx?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)
-                                       .TrimStart(new[] { 'g', 'l', 'o', 'b', 'a', 'l', ':', ' ' })
-                                       .Replace("global::", "");
-
-                if (!string.IsNullOrEmpty(metaName) && !string.IsNullOrEmpty(firstSegment))
+                if (b is { HasElementName: false, HasRelativeSource: false })
                 {
-                    result.Add($"{metaName}.{firstSegment}");
+                    var path = b.Path;
+                    // {Binding} → подразумевается весь объект контекста — игнорируем
+                    if (string.IsNullOrWhiteSpace(path)) continue;
+
+                    // Первый сегмент — ИмяСвойства верхушки контекста (поддержите составные пути: A.B.C → только A регистрировать?)
+                    var firstSegment = path.Split('.')[0];
+                    var metaName = localCtx?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)
+                        .TrimStart(new[] { 'g', 'l', 'o', 'b', 'a', 'l', ':', ' ' })
+                        .Replace("global::", "");
+
+                    if (!string.IsNullOrEmpty(metaName) && !string.IsNullOrEmpty(firstSegment))
+                    {
+                        result.Add($"{metaName}.{firstSegment}");
+                    }
+                }
+                else
+                {
+                    foreach (Match m in RxXStatic.Matches(a.Value))
+                    {
+                        var qname = m.Groups[1].Value; // prefix:TypeName
+                        var parts = qname.Split(':');
+                        if (parts.Length == 2)
+                        {
+                            var prefix = parts[0];
+                            var typeName = parts[1];
+                            if (xmlnsMap.TryGetValue(prefix, out var map))
+                            {
+                                var metadata = $"{map.clrNs}.{typeName}";
+                                var dataContext = compilation.GetTypeByMetadataName(metadata);
+                                if (dataContext != null)
+                                {
+                                    types.Add(dataContext);
+                                    ctxStack.Push(dataContext);
+
+                                    foreach (var child in el.Descendants())
+                                    {
+                                        Walk(child, dataContext);
+                                    }
+
+                                    ctxStack.Pop();
+                                }
+                                else
+                                {
+                                    result.Add(metadata);
+                                }
+                            }
+                        }
+                        /*
+
+                        var qn = m.Groups["qname"].Value; // prefix:Type.Member
+                        var parts = qn.Split(':');
+                        if (parts.Length != 2) continue;
+
+                        var prefix = parts[0];
+                        var typeMember = parts[1];
+                        var dot = typeMember.LastIndexOf('.');
+                        if (dot <= 0 || dot >= typeMember.Length - 1) continue;
+
+                        var typeName = typeMember[..dot];
+                        var member = typeMember[(dot + 1)..];
+                        result.Add($"{typeName}.{member}"); 
+                        */
+                    }
                 }
             }
 
