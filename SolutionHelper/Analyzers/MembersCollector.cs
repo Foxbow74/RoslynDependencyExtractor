@@ -38,19 +38,6 @@ public class MembersCollector : AbstractAnalyzerEx<INamedTypeSymbol>
 
             var baseAndInterfaces = new HashSet<ISymbol>(RoslynExtensions.GetBaseMembers(type).Concat(RoslynExtensions.GetInterfacesMembers(type)), SymbolStringComparer<ISymbol>.Instance);
 
-            var isDependencyObject = false;
-            var bt = type.GetBaseType();
-            while (bt != null)
-            {
-                if (bt.ToDisplayString() == "System.Windows.DependencyObject")
-                {
-                    isDependencyObject = true;
-                    break;
-                }
-
-                bt = bt.BaseType;
-            }
-
             // публичные и internal методы (кроме .ctor, аксессоров, операторов, деструктора)
             foreach (var methodSymbol in type.GetMembers().OfType<IMethodSymbol>())
             {
@@ -119,18 +106,7 @@ public class MembersCollector : AbstractAnalyzerEx<INamedTypeSymbol>
 
                 }
 
-                if (isDependencyObject)
-                {
-                    var toDel = add.Where(e =>
-                            e.Name == "Get" + prop.Name || e.Name == "Set" + prop.Name ||
-                            e.Name == prop.Name + "Property")
-                        .ToList();
-                    foreach (var symbol in toDel)
-                    {
-                        add.Remove(symbol);
-                    }
-                }
-                
+               
                 var ifaceMethods = GetImplementedInterfaceProperties(prop).ToArray();
                 if (ifaceMethods.Length > 0)
                 {

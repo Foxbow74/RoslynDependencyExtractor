@@ -50,10 +50,7 @@ public static class XamlDataContextUsage
         var xmlnsMap = BuildClrNamespaceMap(root);
 
         // 1) начальный контекст (по x:DataType / d:DataContext / DataContext у корня, если удастся вывести)
-        var ctxStack = new Stack<INamedTypeSymbol?>();
         var initialContext = ResolveInitialContext(compilation, doc.Root);
-        ctxStack.Push(initialContext);
-
         var types = new ConcurrentSymbolHashSet<INamedTypeSymbol>();
         if (initialContext != null)
         {
@@ -78,13 +75,9 @@ public static class XamlDataContextUsage
                     // Пример: НастройкиУведомленийПоРешениям : List<НастройкаУведомленийПоРешениямVM> → elemType = НастройкаУведомленийПоРешениямVM
                     if (elemDataContext != null)
                     {
-                        // 3) если есть DataTemplate под этим контролом — заходя в него, подменяем контекст
-                        foreach (var dt in el.Descendants().Where(IsDataTemplateLike))
+                        foreach (var child in el.Elements())
                         {
-                            types.Add(elemDataContext);
-                            ctxStack.Push(elemDataContext);
-                            foreach (var child in dt.Elements()) Walk(child, elemDataContext);
-                            ctxStack.Pop();
+                            Walk(child, elemDataContext);
                         }
                     }
                 }
@@ -111,14 +104,11 @@ public static class XamlDataContextUsage
                             if (dataContext != null)
                             {
                                 types.Add(dataContext);
-                                ctxStack.Push(dataContext);
-
+                                
                                 foreach (var child in el.Descendants())
                                 {
                                     Walk(child, dataContext);
                                 }
-
-                                ctxStack.Pop();
                             }
                         }
                     }
@@ -146,14 +136,11 @@ public static class XamlDataContextUsage
                             if (dataContext != null)
                             {
                                 types.Add(dataContext);
-                                ctxStack.Push(dataContext);
 
                                 foreach (var child in el.Descendants())
                                 {
                                     Walk(child, dataContext);
                                 }
-                                
-                                ctxStack.Pop();
                             }
                         }
                     }
@@ -203,14 +190,10 @@ public static class XamlDataContextUsage
                                 if (dataContext != null)
                                 {
                                     types.Add(dataContext);
-                                    ctxStack.Push(dataContext);
-
                                     foreach (var child in el.Descendants())
                                     {
                                         Walk(child, dataContext);
                                     }
-
-                                    ctxStack.Pop();
                                 }
                                 else
                                 {
@@ -240,15 +223,11 @@ public static class XamlDataContextUsage
             // 5) Спуск к детям (обычные элементы, кроме DataTemplate, который уже обработан)
             foreach (var child in el.Elements())
             {
-                if (IsDataTemplateLike(child))
-                {
-                    //continue;
-                }
                 Walk(child, localCtx);
             }
         }
 
-        Walk(doc.Root!, ctxStack.Peek());
+        Walk(doc.Root!, initialContext);
 
         var allBindingPaths = ExtractBindingPaths(uncommented, doc);
 
@@ -588,13 +567,6 @@ public static class XamlDataContextUsage
         }
 
         return currentType;
-    }
-
-    public static bool IsDataTemplateLike(XElement el)
-    {
-        if (el == null) return false;
-        var ln = el.Name.LocalName;
-        return ln is "DataTemplate" or "HierarchicalDataTemplate";
     }
 
     // -------------------------

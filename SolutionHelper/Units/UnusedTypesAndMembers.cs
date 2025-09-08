@@ -33,6 +33,8 @@ namespace SolutionHelper.Units
                 new XamlMemberUsageCollector(true),
                 new MemberUsageAnalyzer(false),
                 new MemberUsageAnalyzer(true),
+                new DependencyPropertyAnalyzer(false),
+                new DependencyPropertyAnalyzer(true),
                 new FinalReportGenerator()
             ];
 

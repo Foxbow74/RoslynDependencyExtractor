@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 
@@ -43,7 +44,7 @@ public static class UnusedStaticClass
     public static bool UnusedStaticMethod() => true;
 }
 
-public class UnuusedClass
+public class UnusedClass
 {
     public bool DummySampleMethod() => true;
 }
@@ -56,6 +57,11 @@ public class UniteAllDummies
     public IDummySampleInterface? IDummySampleInterface { get; set; }
     public DummySampleEnum DummySampleEnum { get; set; }
     public DummySampleDelegate? DummySampleDelegate { get; set; }
+
+    public UniteAllDummies()
+    {
+        var t = nameof(DependencyObj.Dep);
+    }
 }
 
 
@@ -109,4 +115,52 @@ public class DelegateMultiConverter<T> : IMultiValueConverter
     }
 
     #endregion
+}
+
+public static class DependencyExtension
+{
+    public static readonly DependencyProperty StringValProperty =
+        DependencyProperty.RegisterAttached(
+            "StringVal",
+            typeof(string),
+            typeof(DependencyExtension),
+            new PropertyMetadata(default(string)));
+
+    public static void SetStringVal(UIElement element, string value)
+    {
+        element.SetValue(StringValProperty, value);
+    }
+
+    public static string GetStringVal(UIElement element)
+    {
+        return (string)element.GetValue(StringValProperty);
+    }
+
+    public static string UnusedGetStringVal(UIElement element)
+    {
+        return (string)element.GetValue(StringValProperty);
+    }
+}
+
+public class DependencyObj : DependencyObject
+{
+    public static readonly DependencyProperty DepProperty = DependencyProperty.Register("Dep",
+        typeof(string), typeof(DependencyObj),
+        new PropertyMetadata("", PropertyChangeCallback, CoerceValue));
+
+    private static void PropertyChangeCallback(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        throw new NotImplementedException();
+    }
+
+    private static object CoerceValue(DependencyObject d, object basevalue)
+    {
+        throw new NotImplementedException();
+    }
+
+    public string Dep
+    {
+        get => (string)GetValue(DepProperty);
+        set => SetValue(DepProperty, value);
+    }
 }

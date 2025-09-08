@@ -110,14 +110,13 @@ public class XamlMemberUsageCollector : AbstractAnalyzerEx<string>
                        .FirstOrDefault(p => p.Name == propName)
                    ?? GetPropertyFromBase(typeSymbol, propName);
 
-        return prop;
+        return prop?.OriginalDefinition;
     }
 
     private static IPropertySymbol? GetPropertyFromBase(INamedTypeSymbol? type, string propName)
     {
         if (type != null)
         {
-
             for (var t = type.GetBaseType(); t != null; t = t.GetBaseType())
             {
                 var p = t.GetMembers()

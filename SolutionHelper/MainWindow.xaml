@@ -270,7 +270,7 @@
             </Grid>
         </DataTemplate>
     </Window.Resources>
-    <Grid Margin="5">
+    <Grid Margin="5" sh:DependencyExtension.StringVal="Вот">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>

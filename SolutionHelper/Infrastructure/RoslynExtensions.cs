@@ -101,14 +101,14 @@ public static class RoslynExtensions
             {
                 if (AreMethodsEquivalent(mi, mi1))
                 {
-                    lst.Add(mi1.OriginalDefinition);
+                    lst.Add(mi1);
                 }
             }
             else if (symbol is IPropertySymbol pi && member is IPropertySymbol pi1)
             {
                 if (ArePropertiesEquivalent(pi, pi1))
                 {
-                    lst.Add(pi1.OriginalDefinition);
+                    lst.Add(pi1);
                 }
             }
         }
@@ -121,14 +121,14 @@ public static class RoslynExtensions
             {
                 if (AreMethodsEquivalent(mi, mi1))
                 {
-                    lst.Add(mi1.OriginalDefinition);
+                    lst.Add(mi1);
                 }
             }
             else if (symbol is IPropertySymbol pi && member is IPropertySymbol pi1)
             {
                 if (ArePropertiesEquivalent(pi, pi1))
                 {
-                    lst.Add(pi1.OriginalDefinition);
+                    lst.Add(pi1);
                 }
             }
         }

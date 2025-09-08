@@ -50,7 +50,7 @@ namespace DependencyExtractorTests
 
             var remove = """
                          SolutionHelper.UniteAllDummies
-                         SolutionHelper.UnuusedClass
+                         SolutionHelper.UnusedClass
                          SolutionHelper.Infrastructure.NamedTypeSymbolDisplayStringComparer.UnusedNestedClass
                          SolutionHelper.UnusedStaticClass
                          SolutionHelper.DummyMemberSampleStruct.UnusedProperty
@@ -68,6 +68,7 @@ namespace DependencyExtractorTests
                          SolutionHelper.DummyMemberSampleClass.UnusedMethod()
                          SolutionHelper.Infrastructure.XamlDataContextUsage.BindingInfo.EqualityContract
                          SolutionHelper.DummyMemberSampleClass.UnusedField
+                         SolutionHelper.DependencyExtension.UnusedGetStringVal(System.Windows.UIElement)
                          SolutionHelper.Infrastructure.NamedTypeSymbolDisplayStringComparer.SymbolStringComparer<T>.UnusedInstance
                          """.Split(Environment.NewLine);
 
