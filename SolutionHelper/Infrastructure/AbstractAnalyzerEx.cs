@@ -1,19 +1,14 @@
-﻿namespace SolutionHelper.Infrastructure;
+﻿using System.Collections.Concurrent;
 
-public abstract class AbstractAnalyzer: IAnalyzer
-{
-    public bool InOther { get; protected set; }
-    
-    public abstract Task Process(AnalyzerProjectData projectData, CancellationToken token);
-}
+namespace SolutionHelper.Infrastructure;
 
 public abstract class AbstractAnalyzerEx<T>: IAnalyzerEx
 {
     public const int ChunkSize = 50;
 
-    public float Total { get; protected set; }
+    private readonly ConcurrentDictionary<AnalyzerProjectData, float> _total = [];
 
-    public int Current { get; protected set; }
+    private readonly ConcurrentDictionary<AnalyzerProjectData, int> _current = [];
 
     public int Pages { get; protected set; }
     
@@ -21,19 +16,27 @@ public abstract class AbstractAnalyzerEx<T>: IAnalyzerEx
 
     public void Init(IEnumerable<AnalyzerProjectData> projectDatas, CancellationToken token)
     {
-        Portions = SlicePortions(projectDatas).ToList();
+        var lst = projectDatas.ToList();
+        foreach (var data in lst)
+        {
+            _current[data] = 0;
+        }
+
+        Portions = SlicePortions(lst).ToList();
         Pages = Portions.Count;
-        Total = Portions.Sum(e=>e.Item2.Length);
-        Current = 0;
+        foreach (var data in lst)
+        {
+            _total[data] = Portions.Where(e=>e.Item1==data).Sum(e => e.Item2.Length);
+        }
     }
 
     protected abstract IEnumerable<(AnalyzerProjectData, T[])> SlicePortions(IEnumerable<AnalyzerProjectData> projectDatas);
 
-    protected IEnumerable<(AnalyzerProjectData, T[])> SliceBy(IEnumerable<AnalyzerProjectData> projectDatas, Func<AnalyzerProjectData, IEnumerable<T>> selector)
+    protected IEnumerable<(AnalyzerProjectData, T[])> SliceBy(IEnumerable<AnalyzerProjectData> projectDatas, Func<AnalyzerProjectData, IEnumerable<T>> selector, int size = ChunkSize)
     {
         foreach (var data in projectDatas)
         {
-            foreach (var chunk in selector(data).Chunk(ChunkSize))
+            foreach (var chunk in selector(data).Chunk(size))
             {
                 yield return (data, chunk);
             }
@@ -52,10 +55,11 @@ public abstract class AbstractAnalyzerEx<T>: IAnalyzerEx
 
     public bool AddProgress(int add, AnalyzerProjectData projectData)
     {
-        Current += add;
-        if (Current < Total)
+        _current[projectData] += add;
+        
+        if (_current[projectData] < _total[projectData])
         {
-            projectData.HeaderedData?.Progress.Report($"({Current / Total:P1})");
+            projectData.HeaderedData?.Progress.Report($"({_current[projectData] / _total[projectData]:P1})");
             return false;
         }
         else
@@ -66,16 +70,10 @@ public abstract class AbstractAnalyzerEx<T>: IAnalyzerEx
     }
 }
 
-public interface IAnalyzer
+public interface IAnalyzerEx
 {
     bool InOther { get; }
-}
-
-public interface IAnalyzerEx : IAnalyzer
-{
     void Init(IEnumerable<AnalyzerProjectData> projectDatas, CancellationToken token);
     Task Process(int page, CancellationToken token);
-    float Total { get; }
-    int Current { get; }
     int Pages { get; }
 }

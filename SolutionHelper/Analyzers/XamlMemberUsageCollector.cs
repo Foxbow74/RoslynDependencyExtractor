@@ -2,20 +2,24 @@
 using SolutionHelper.Infrastructure;
 using SolutionHelper.Tabs;
 using System.Diagnostics;
-using System.Linq;
 
 namespace SolutionHelper.Analyzers;
 
-public class XamlMemberUsageCollector : AbstractAnalyzer
+public class XamlMemberUsageCollector : AbstractAnalyzerEx<string>
 {
     public XamlMemberUsageCollector(bool inOther)
     {
         InOther = inOther;
     }
 
-    public override async Task Process(AnalyzerProjectData projectData, CancellationToken token)
+    protected override IEnumerable<(AnalyzerProjectData, string[])> SlicePortions(IEnumerable<AnalyzerProjectData> projectDatas)
     {
-        foreach (var (xaml, _, _) in XamlAnalyzerHelper.EnumerateXamlDocuments(projectData))
+        return SliceBy(projectDatas, d => XamlAnalyzerHelper.EnumerateXamlDocuments(d));
+    }
+
+    protected override async Task Process(AnalyzerProjectData projectData, string[] xamls, CancellationToken token)
+    {
+        foreach (var xaml in xamls)
         {
             if (token.IsCancellationRequested) return;
 
@@ -26,13 +30,21 @@ public class XamlMemberUsageCollector : AbstractAnalyzer
             {
                 if (token.IsCancellationRequested) return;
 
-                var propertySymbol = await FindPropertyTypeAsync(projectData.Compilations[0], member);
-                foreach (var compilation in projectData.Compilations.Skip(1))
+                if (member == "Katharsis.Client.Dashboards.Parameters.Providers.CommonParametersProvider.ClearПодразделенияCommand")
                 {
-                    propertySymbol = await FindPropertyTypeAsync(compilation, member);
-                    if (propertySymbol != null)
+
+                }
+
+                var propertySymbol = await FindPropertyTypeAsync(projectData.Compilations[0], member);
+                if (propertySymbol == null)
+                {
+                    foreach (var compilation in projectData.Compilations.Skip(1))
                     {
-                        Debugger.Break();
+                        propertySymbol = await FindPropertyTypeAsync(compilation, member);
+                        if (propertySymbol != null)
+                        {
+                            Debugger.Break();
+                        }
                     }
                 }
 
@@ -49,14 +61,12 @@ public class XamlMemberUsageCollector : AbstractAnalyzer
                     }
                 }
 
-                if (propertySymbol == null || !projectData.AllMembers.Contains(propertySymbol)) continue;
+                if(propertySymbol==null) continue;
 
-                if (propertySymbol.OriginalDefinition != propertySymbol)
+                foreach (var symbol in RoslynExtensions.GetOriginalSymbols(propertySymbol, projectData.Data))
                 {
-                    Debugger.Break();
+                    projectData.AddUsed(symbol);
                 }
-
-                projectData.AddUsed(propertySymbol);
             }
 
 

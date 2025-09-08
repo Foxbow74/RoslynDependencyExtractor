@@ -5,27 +5,32 @@ using SolutionHelper.Tabs;
 
 namespace SolutionHelper.Analyzers;
 
-public class AssignableFromCollector : AbstractAnalyzer
+public class AssignableFromCollector : AbstractAnalyzerEx<Document>
 {
     public AssignableFromCollector(bool inOther)
     {
         InOther = inOther;
     }
-    
-    public override async Task Process(AnalyzerProjectData projectData, CancellationToken token)
+
+    protected override IEnumerable<(AnalyzerProjectData, Document[])> SlicePortions(IEnumerable<AnalyzerProjectData> projectDatas)
     {
-        foreach (var baseSymbol in await FindTypesUsedInIsAssignableFrom(projectData))
+        return SliceBy(projectDatas, d => d.SourceDocuments);
+    }
+
+    protected override async Task Process(AnalyzerProjectData projectData, Document[] documents, CancellationToken token)
+    {
+        foreach (var baseSymbol in await FindTypesUsedInIsAssignableFrom(documents))
         {
             AnalyzerState.UsedAsAssignableFrom.Add(baseSymbol);
         }
     }
-
+    
     // Вход: объект Project (Microsoft.CodeAnalysis.Project)
-    public async Task<HashSet<INamedTypeSymbol>> FindTypesUsedInIsAssignableFrom(AnalyzerProjectData projectData)
+    public async Task<HashSet<INamedTypeSymbol>> FindTypesUsedInIsAssignableFrom(Document[] documents)
     {
         var result = new HashSet<INamedTypeSymbol>(SymbolEqualityComparer.Default);
 
-        foreach (var document in projectData.SourceDocuments)
+        foreach (var document in documents)
         {
             var syntaxRoot = await document.GetSyntaxRootAsync();
             if (syntaxRoot == null)
@@ -69,5 +74,4 @@ public class AssignableFromCollector : AbstractAnalyzer
 
         return result;
     }
-
 }

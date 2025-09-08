@@ -4,7 +4,6 @@ using SolutionHelper.Tabs;
 using SolutionHelper.Units;
 using System.Text;
 using Microsoft.CodeAnalysis;
-using System.Linq;
 
 namespace DependencyExtractorTests
 {

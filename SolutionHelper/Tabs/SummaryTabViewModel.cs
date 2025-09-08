@@ -11,16 +11,18 @@ namespace SolutionHelper.Tabs;
 
 public class SummaryTabViewModel : AbstractTabViewModel, IHasTick
 {
-    readonly ConcurrentDictionary<IAnalyzer, string> _analyzerStatuses = new();
+    readonly ConcurrentDictionary<IAnalyzerEx, string> _analyzerStatuses = new();
     
     private bool _ran;
 
-    private UnusedTypesAndMembers _unit = new();
-    
+    private readonly UnusedTypesAndMembers _unit = new();
+    private readonly Dictionary<IAnalyzerEx, int> _order;
+
     public AnalyzerBundle AnalyzerBundle { get; }
 
     public SummaryTabViewModel(IEnumerable<WorkspaceViewModel> workspaceViewModels)
     {
+        _order = _unit.Analyzers.Select((ex, i) => (ex, i)).ToDictionary(p => p.ex, p => p.i);
         AnalyzerBundle = new AnalyzerBundle(workspaceViewModels.Select(AnalyzerState.GetData));
         AnalyzerBundle.PropertyChanged += OnBundlePropertyChanged;
         RunCommand = new DelegateCommand(_ => Run(), _ => _ran == false);
@@ -231,7 +233,7 @@ public class SummaryTabViewModel : AbstractTabViewModel, IHasTick
 
     private async Task ExecuteAsync()
     {
-        var progress = (IProgress<(IAnalyzer, string)>)new Progress<(IAnalyzer, string)>(EnqueueTick);
+        var progress = (IProgress<(IAnalyzerEx, string)>)new Progress<(IAnalyzerEx, string)>(EnqueueTick);
 
         foreach (var analyzer in _unit.Analyzers)
         {
@@ -240,7 +242,7 @@ public class SummaryTabViewModel : AbstractTabViewModel, IHasTick
         }
     }
 
-    private void EnqueueTick((IAnalyzer, string) pair)
+    private void EnqueueTick((IAnalyzerEx, string) pair)
     {
         _analyzerStatuses[pair.Item1] = pair.Item2;
         AnalyzerState.EnqueueTick(this);
@@ -254,7 +256,7 @@ public class SummaryTabViewModel : AbstractTabViewModel, IHasTick
 
     public void Tick()
     {
-        var lst = _analyzerStatuses.Select(p => p.Key.GetType().Name + ": " + p.Value).ToList();
+        var lst = _analyzerStatuses.OrderByDescending(a=> _order[a.Key]).Select(p => p.Key.GetType().Name + ": " + p.Value).ToList();
         Report(string.Join(Environment.NewLine, lst));
     }
 }

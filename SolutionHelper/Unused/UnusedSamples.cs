@@ -1,8 +1,6 @@
 using System.Globalization;
-using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
-using System.Windows.Input;
 
 namespace SolutionHelper;
 
@@ -61,14 +59,27 @@ public class UniteAllDummies
 }
 
 
-public class ÃðàôèêÏîñåùåíèÿHeaderDayControl : Control
+public class AnyControl : Control, IUsedInterface
 {
-    public static readonly IMultiValueConverter TooltipConverter = new DelegateMultiConverter<string>(ConvertTooltip);
+    public static readonly IMultiValueConverter AnyConverter = new DelegateMultiConverter<string>(Convert);
 
-    private static string ConvertTooltip(object[] arg)
+    private static string Convert(object[] arg)
     {
         throw new NotImplementedException();
     }
+
+    public bool UsedValue { get; } = true;
+
+    public bool UsedMethod()
+    {
+        throw new NotImplementedException();
+    }
+}
+
+public interface IUsedInterface
+{
+    bool UsedValue { get; }
+    bool UsedMethod();
 }
 
 public class DelegateMultiConverter<T> : IMultiValueConverter
@@ -78,6 +89,11 @@ public class DelegateMultiConverter<T> : IMultiValueConverter
     public DelegateMultiConverter(Func<object[], T> converterFunc)
     {
         _converterFunc = converterFunc;
+
+        AnyControl ac = new();
+        var v = ac.UsedValue;
+
+        ac.UsedMethod();
     }
 
     #region Implementation of IMultiValueConverter

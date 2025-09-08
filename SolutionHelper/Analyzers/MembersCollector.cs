@@ -5,14 +5,19 @@ using static SolutionHelper.Infrastructure.NamedTypeSymbolDisplayStringComparer;
 
 namespace SolutionHelper.Analyzers;
 
-public class MembersCollector : AbstractAnalyzer
+public class MembersCollector : AbstractAnalyzerEx<INamedTypeSymbol>
 {
     public MembersCollector(bool inOther)
     {
         InOther = inOther;
     }
-    
-    public override async Task Process(AnalyzerProjectData projectData, CancellationToken token)
+
+    protected override IEnumerable<(AnalyzerProjectData, INamedTypeSymbol[])> SlicePortions(IEnumerable<AnalyzerProjectData> projectDatas)
+    {
+        return SliceBy(projectDatas, d => d.AllTypes);
+    }
+
+    protected override async Task Process(AnalyzerProjectData projectData, INamedTypeSymbol[] items, CancellationToken token)
     {
         var исключения = """
                          GetGeneratedKnownTypes
@@ -25,16 +30,13 @@ public class MembersCollector : AbstractAnalyzer
 
         var add = new HashSet<ISymbol>(SymbolStringComparer<ISymbol>.Instance);
 
-        var total = (float)projectData.AllTypes.Count;
-        var current = 0;
-
-        foreach (var type in projectData.AllTypes)
+        foreach (var type in items)
         {
             if (token.IsCancellationRequested) return;
 
             if (!AnalyzerState.UsedTypes.Contains(type)) continue;
 
-            var baseAndInterfaces = new HashSet<ISymbol>(GetBaseMembers(type).Concat(GetInterfacesMembers(type)), SymbolStringComparer<ISymbol>.Instance);
+            var baseAndInterfaces = new HashSet<ISymbol>(RoslynExtensions.GetBaseMembers(type).Concat(RoslynExtensions.GetInterfacesMembers(type)), SymbolStringComparer<ISymbol>.Instance);
 
             var isDependencyObject = false;
             var bt = type.GetBaseType();
@@ -72,7 +74,7 @@ public class MembersCollector : AbstractAnalyzer
                     continue;
                 }
 
-                if (baseAndInterfaces.OfType<IMethodSymbol>().Any(m => AreMethodsEquivalent(m, methodSymbol)))
+                if (baseAndInterfaces.OfType<IMethodSymbol>().Any(m => RoslynExtensions.AreMethodsEquivalent(m, methodSymbol)))
                 {
                     continue;
                 }
@@ -106,7 +108,7 @@ public class MembersCollector : AbstractAnalyzer
 
                 var prop = propertyTemp;
 
-                if (baseAndInterfaces.OfType<IPropertySymbol>().Any(p => ArePropertiesEquivalent(p, prop)))
+                if (baseAndInterfaces.OfType<IPropertySymbol>().Any(p => RoslynExtensions.ArePropertiesEquivalent(p, prop)))
                 {
                     continue;
                 }
@@ -154,10 +156,6 @@ public class MembersCollector : AbstractAnalyzer
                     }
                 }
             }
-
-            current++;
-            
-            projectData.HeaderedData?.Progress.Report($"({current / total:P1})");
         }
 
         foreach (var symbol in candidates)
@@ -193,102 +191,5 @@ public class MembersCollector : AbstractAnalyzer
             }
         }
     }
-
-    private static IEnumerable<ISymbol> GetBaseMembers(INamedTypeSymbol type)
-    {
-        foreach (var baseType in type.BaseTypes())
-        {
-            foreach (var member in baseType.GetMembers())
-            {
-                yield return member;
-            }
-        }
-    }
-
-    private static IEnumerable<ISymbol> GetInterfacesMembers(INamedTypeSymbol type)
-    {
-        foreach (var typeInterface in type.Interfaces)
-        {
-            foreach (var member in typeInterface.GetMembers())
-            {
-                yield return member;
-            }
-
-            foreach (var member in GetInterfacesMembers(typeInterface))
-            {
-                yield return member;
-            }
-        }
-    }
-
-    bool ArePropertiesEquivalent(IPropertySymbol p1, IPropertySymbol p2)
-    {
-        if (p1 == null || p2 == null)
-            return false;
-
-        if (p1.Name.CompareTo(p2.Name) != 0)
-            return false;
-
-        if (p1.Equals(p2))
-            return false;
-
-        if (p1.Parameters.Length != p2.Parameters.Length)
-            return false;
-
-        for (int i = 0; i < p1.Parameters.Length; i++)
-        {
-            var param1 = p1.Parameters[i];
-            var param2 = p2.Parameters[i];
-            if (!param1.Type.EqualsTo(param2.Type) || param1.RefKind != param2.RefKind)
-                return false;
-        }
-
-        if (p1.IsStatic != p2.IsStatic)
-            return false;
-
-        if (p1.DeclaredAccessibility != p2.DeclaredAccessibility)
-            return false;
-
-        // Можно добавить сравнение ContainingType, IsIndexer, ExplicitInterfaceImplementations и т.д.
-
-        return true;
-    }
-
-    bool AreMethodsEquivalent(IMethodSymbol m1, IMethodSymbol m2)
-    {
-        if (m1 == null || m2 == null)
-            return false;
-
-        if (m1.Name.CompareTo(m2.Name)!=0)
-            return false;
-
-        if (!m1.ReturnType.EqualsTo(m2.ReturnType))
-            return false;
-
-        if (m1.Parameters.Length != m2.Parameters.Length)
-            return false;
-
-        for (int i = 0; i < m1.Parameters.Length; i++)
-        {
-            var p1 = m1.Parameters[i];
-            var p2 = m2.Parameters[i];
-            if (!p1.Type.EqualsTo(p2.Type))
-                return false;
-            if (p1.RefKind != p2.RefKind)
-                return false;
-        }
-
-        if (m1.IsGenericMethod != m2.IsGenericMethod)
-            return false;
-
-        if (m1.IsGenericMethod)
-        {
-            if (m1.TypeParameters.Length != m2.TypeParameters.Length)
-                return false;
-        }
-
-        // Можно добавить сравнение статичности, accessibility и т.д. по необходимости
-
-        return true;
-    }
+    
 }

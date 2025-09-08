@@ -7,12 +7,12 @@
         xmlns:sh="clr-namespace:SolutionHelper"
         xmlns:tabs="clr-namespace:SolutionHelper.Tabs"
         mc:Ignorable="d" FontSize="14"
-        Title="MainWindow" Height="450" Width="800" d:DataContext="{d:DesignInstance sh:MainWindow}">
+        Title="{Binding TitleText}" Height="450" Width="800" d:DataContext="{d:DesignInstance sh:MainWindow}">
     <Window.Resources>
-        <Style TargetType="{x:Type sh:ГрафикПосещенияHeaderDayControl}">
+        <Style TargetType="{x:Type sh:AnyControl}">
             <Setter Property="ToolTip">
                 <Setter.Value>
-                    <MultiBinding Converter="{x:Static sh:ГрафикПосещенияHeaderDayControl.TooltipConverter}"/>
+                    <MultiBinding Converter="{x:Static sh:AnyControl.AnyConverter}"/>
                 </Setter.Value>
             </Setter>
         </Style>

@@ -20,19 +20,7 @@ public class TypeSymbolCollector : AbstractAnalyzerEx<INamedTypeSymbol>
 
     protected override IEnumerable<(AnalyzerProjectData, INamedTypeSymbol[])> SlicePortions(IEnumerable<AnalyzerProjectData> projectDatas)
     {
-        foreach (var projectData in projectDatas)
-        {
-            var compilation = projectData.Compilations[0];
-
-            var all = compilation.GlobalNamespace.GetNamespaceTypesRecursive().ToList();
-            Total += all.Count;
-            Current = 0;
-
-            foreach (var symbols in all.Chunk(ChunkSize))
-            {
-                yield return (projectData, symbols);
-            }
-        }
+        return SliceBy(projectDatas, d => d.Compilations[0].GlobalNamespace.GetNamespaceTypesRecursive());
     }
 
     protected override async Task Process(AnalyzerProjectData projectData, INamedTypeSymbol[] symbols, CancellationToken token)

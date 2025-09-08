@@ -13,16 +13,11 @@ public class MemberUsageAnalyzer : AbstractAnalyzerEx<Document>
     
     protected override IEnumerable<(AnalyzerProjectData, Document[])> SlicePortions(IEnumerable<AnalyzerProjectData> projectDatas)
     {
-        foreach (var tuple in projectDatas.SelectMany(data => data.SourceDocuments.Chunk(5).Select(c=>(data,c))))
-        {
-            yield return tuple;
-        }
+        return SliceBy(projectDatas, d => d.SourceDocuments, 5);
     }
 
     protected override async Task Process(AnalyzerProjectData projectData, Document[] documents, CancellationToken token)
     {
-        var allMembers = projectData.Data.AllMembers;
-
         foreach (var document in documents)
         {
             if (token.IsCancellationRequested) return;
@@ -32,7 +27,7 @@ public class MemberUsageAnalyzer : AbstractAnalyzerEx<Document>
 
             var semanticModel = await document.GetSemanticModelAsync(token).ConfigureAwait(false);
             if (semanticModel == null) return;
-            
+
             var invocations = root.DescendantNodes()
                 .OfType<InvocationExpressionSyntax>()
                 .Select(inv => semanticModel.GetSymbolInfo(inv, token).Symbol)
@@ -40,7 +35,7 @@ public class MemberUsageAnalyzer : AbstractAnalyzerEx<Document>
 
             foreach (var symbol in invocations)
             {
-                projectData.AddMethod(symbol, allMembers);
+                projectData.AddMethod(symbol, projectData.Data.AllMembers);
             }
 
             var members = root.DescendantNodes()
@@ -49,38 +44,38 @@ public class MemberUsageAnalyzer : AbstractAnalyzerEx<Document>
 
             foreach (var symbol in members)
             {
-                projectData.AddMember(symbol, allMembers);
+                projectData.AddMember(symbol, projectData.Data.AllMembers);
             }
 
             var idents = root.DescendantNodes()
                 .OfType<IdentifierNameSyntax>()
                 .Select(inv => semanticModel.GetSymbolInfo(inv, token))
-                .GroupBy(e=>e.Symbol)
-                .Select(e=>e.First())
+                .GroupBy(e => e.Symbol)
+                .Select(e => e.First())
                 .ToList();
 
             foreach (var symbolInfo in idents)
             {
                 var symbol = symbolInfo.Symbol;
-
+                
                 // 2. Если это candidate symbols (method group)
                 if (symbol == null && symbolInfo.CandidateSymbols.Length > 0)
                 {
                     foreach (var candidate in symbolInfo.CandidateSymbols)
                     {
-                    if (candidate is IMethodSymbol candidateMethod)
-                    {
-                        projectData.AddMethod(candidateMethod, allMembers);
-                    }
+                        if (candidate is IMethodSymbol candidateMethod)
+                        {
+                            projectData.AddMethod(candidateMethod, projectData.Data.AllMembers);
+                        }
                     }
                 }
                 else if (symbol is IMethodSymbol methodSymbol)
                 {
-                    projectData.AddMethod(methodSymbol, allMembers);
+                    projectData.AddMethod(methodSymbol, projectData.Data.AllMembers);
                 }
-                else if(symbol!=null)
+                else if (symbol != null)
                 {
-                    projectData.AddMember(symbol, allMembers);
+                    projectData.AddMember(symbol, projectData.Data.AllMembers);
                 }
             }
         }

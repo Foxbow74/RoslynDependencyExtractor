@@ -40,71 +40,77 @@ public static class MemberUsageHelper
         return false;
     }
 
-    public static bool AddMethod(this AnalyzerProjectData projectData, IMethodSymbol symbol, ConcurrentSymbolHashSet<ISymbol> allMembers)
+    public static bool AddMethod(this AnalyzerProjectData projectData, IMethodSymbol item, ConcurrentSymbolHashSet<ISymbol> allMembers)
     {
-        if (AnalyzerState.UsedMembers.Contains(symbol))
-            return true;
-
-        if (symbol.ExplicitInterfaceImplementations.Any())
-            return false;
-
-        if (allMembers.Contains(symbol))
+        foreach (IMethodSymbol symbol in RoslynExtensions.GetOriginalSymbols(item, projectData.Data))
         {
-            projectData.AddUsed(symbol);
-            return true;
-        }
+            if (AnalyzerState.UsedMembers.Contains(symbol))
+                return true;
 
-        if (symbol.OverriddenMethod is { } om && projectData.AddMethod(om, allMembers))
-        {
-            projectData.AddUsed(symbol);
-            return true;
-        }
+            if (symbol.ExplicitInterfaceImplementations.Any())
+                return false;
 
-        if (symbol.OriginalDefinition is { } od && od != symbol && projectData.AddMethod(od, allMembers))
-        {
-            projectData.AddUsed(symbol);
-            return true;
-        }
+            if (allMembers.Contains(symbol))
+            {
+                projectData.AddUsed(symbol);
+                return true;
+            }
 
-        if (symbol.ReducedFrom is { } red && projectData.AddMethod(red, allMembers))
-        {
-            projectData.AddUsed(symbol);
-            return true;
-        }
+            if (symbol.OverriddenMethod is { } om && projectData.AddMethod(om, allMembers))
+            {
+                projectData.AddUsed(symbol);
+                return true;
+            }
 
-        if (symbol.ConstructedFrom is { } cf && cf != symbol && projectData.AddMethod(cf, allMembers))
-        {
-            projectData.AddUsed(symbol);
-            return true;
+            if (symbol.OriginalDefinition is { } od && od != symbol && projectData.AddMethod(od, allMembers))
+            {
+                projectData.AddUsed(symbol);
+                return true;
+            }
+
+            if (symbol.ReducedFrom is { } red && projectData.AddMethod(red, allMembers))
+            {
+                projectData.AddUsed(symbol);
+                return true;
+            }
+
+            if (symbol.ConstructedFrom is { } cf && cf != symbol && projectData.AddMethod(cf, allMembers))
+            {
+                projectData.AddUsed(symbol);
+                return true;
+            }
         }
 
         return false;
     }
 
-    public static bool AddProperty(this AnalyzerProjectData projectData, IPropertySymbol symbol, ConcurrentSymbolHashSet<ISymbol> allMembers)
+    public static bool AddProperty(this AnalyzerProjectData projectData, IPropertySymbol item, ConcurrentSymbolHashSet<ISymbol> allMembers)
     {
-        if (AnalyzerState.UsedMembers.Contains(symbol))
-            return true;
-
-        if (symbol.OverriddenProperty is { } op && projectData.AddProperty(op, allMembers))
+        foreach (IPropertySymbol symbol in RoslynExtensions.GetOriginalSymbols(item, projectData.Data))
         {
-            projectData.AddUsed(symbol);
-            return true;
-        }
+            if (AnalyzerState.UsedMembers.Contains(symbol))
+                return true;
 
-        if (symbol.ExplicitInterfaceImplementations.Any())
-            return false;
+            if (symbol.OverriddenProperty is { } op && projectData.AddProperty(op, allMembers))
+            {
+                projectData.AddUsed(symbol);
+                return true;
+            }
 
-        if (allMembers.Contains(symbol))
-        {
-            projectData.AddUsed(symbol);
-            return true;
-        }
+            if (symbol.ExplicitInterfaceImplementations.Any())
+                return false;
 
-        if (symbol.OriginalDefinition is { } od && od != symbol && projectData.AddProperty(od, allMembers))
-        {
-            projectData.AddUsed(symbol);
-            return true;
+            if (allMembers.Contains(symbol))
+            {
+                projectData.AddUsed(symbol);
+                return true;
+            }
+
+            if (symbol.OriginalDefinition is { } od && od != symbol && projectData.AddProperty(od, allMembers))
+            {
+                projectData.AddUsed(symbol);
+                return true;
+            }
         }
 
         return false;

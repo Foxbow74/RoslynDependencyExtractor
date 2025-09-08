@@ -42,14 +42,7 @@ public class HeaderedData : NotifierBase, IHasTick
 
     public void UpdateState()
     {
-        var unusedMembersCount = 0;
-        foreach (var member in ProjectData.AllMembers)
-        {
-            if (!AnalyzerState.UsedMembers.Contains(member))
-            {
-                unusedMembersCount++;
-            }
-        }
+        var unusedMembersCount = ProjectData.AllMembers.Except(AnalyzerState.UsedMembers).Count();
 
         var unusedMembersCount1 = ProjectData.AllMembers.Except(AnalyzerState.UsedMembers).Count();
 

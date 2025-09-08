@@ -1,16 +1,23 @@
 ﻿using SolutionHelper.Infrastructure;
 using System.Text.RegularExpressions;
+using System.Xml.Linq;
 
 namespace SolutionHelper.Analyzers;
 
-public class XamlTypeUsageCollector : AbstractAnalyzer
+public class XamlTypeUsageCollector : AbstractAnalyzerEx<string>
 {
     public XamlTypeUsageCollector(bool inOther)
     {
         InOther = inOther;
     }
 
-    public override async Task Process(AnalyzerProjectData projectData, CancellationToken token)
+
+    protected override IEnumerable<(AnalyzerProjectData, string[])> SlicePortions(IEnumerable<AnalyzerProjectData> projectDatas)
+    {
+        return SliceBy(projectDatas, d => XamlAnalyzerHelper.EnumerateXamlDocuments(d));
+    }
+
+    protected override Task Process(AnalyzerProjectData projectData, string[] xamls, CancellationToken token)
     {
         HashSet<string> usedInXaml = [];
         
@@ -20,14 +27,14 @@ public class XamlTypeUsageCollector : AbstractAnalyzer
         // Regex for {x:Type prefix:TypeName}
         var xTypeRegex = new Regex(@"\{x:Type\s+(\w+):(\w+)\}", RegexOptions.Compiled);
 
-
-        var docs = XamlAnalyzerHelper.EnumerateXamlDocuments(projectData).ToList();
-
-        if(docs.Count==0) return;
-
-        foreach (var (xaml, _, xmlnsMap) in docs)
+        foreach (var xaml in xamls)
         {
-            if (token.IsCancellationRequested) return;
+            if (token.IsCancellationRequested) return Task.CompletedTask;
+
+            var doc = XDocument.Parse(xaml, LoadOptions.PreserveWhitespace);
+            var root = doc.Root ?? throw new InvalidOperationException("XAML root not found");
+
+            var xmlnsMap = XamlDataContextUsage.BuildClrNamespaceMap(root);
 
             foreach (Match match in tagRegex.Matches(xaml))
             {
@@ -76,12 +83,7 @@ public class XamlTypeUsageCollector : AbstractAnalyzer
 
         foreach (var typeName in usedInXaml)
         {
-            if (token.IsCancellationRequested) return;
-
-            if (typeName.Contains("ЖилищныеУсловияControl"))
-            {
-
-            }
+            if (token.IsCancellationRequested) return Task.CompletedTask;
 
             foreach (var analyzedProject in projectData.Data.AnalyzedProjects)
             {
@@ -92,5 +94,8 @@ public class XamlTypeUsageCollector : AbstractAnalyzer
                 }
             }
         }
+
+        return Task.CompletedTask;
     }
+
 }

@@ -7,7 +7,7 @@ namespace SolutionHelper.Units
     {
         public CancellationTokenSource CancelationTokenSource { get; } = new();
 
-        public IAnalyzer[] Analyzers { get; }
+        public IAnalyzerEx[] Analyzers { get; }
 
         public UnusedTypesAndMembers()
         {

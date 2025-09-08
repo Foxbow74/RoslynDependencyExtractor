@@ -1,16 +1,22 @@
-﻿using SolutionHelper.Infrastructure;
+﻿using Microsoft.CodeAnalysis;
+using SolutionHelper.Infrastructure;
 using SolutionHelper.Tabs;
 
 namespace SolutionHelper.Analyzers;
 
-public class AttributedMemberAnalyzer : AbstractAnalyzer
+public class AttributedMemberAnalyzer : AbstractAnalyzerEx<ISymbol>
 {
     public AttributedMemberAnalyzer(bool inOther)
     {
         InOther = inOther;
     }
 
-    public override Task Process(AnalyzerProjectData projectData, CancellationToken token)
+    protected override IEnumerable<(AnalyzerProjectData, ISymbol[])> SlicePortions(IEnumerable<AnalyzerProjectData> projectDatas)
+    {
+        return SliceBy(projectDatas, d => d.AllMembers);
+    }
+
+    protected override Task Process(AnalyzerProjectData projectData, ISymbol[] symbols, CancellationToken token)
     {
         var исключения = """
                          FactAttribute,
@@ -20,10 +26,7 @@ public class AttributedMemberAnalyzer : AbstractAnalyzer
                          InsertAttribute,
                          """.Split([',', ' ', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries).ToHashSet();
 
-        var total = (float)projectData.AllMembers.Count;
-        var current = 0;
-
-        foreach (var symbol in projectData.AllMembers)
+        foreach (var symbol in symbols)
         {
             if (token.IsCancellationRequested) break;
 
@@ -33,17 +36,11 @@ public class AttributedMemberAnalyzer : AbstractAnalyzer
             if(attrs.Any(AnalyzerState.UsedTypes.Contains))
             {
                 projectData.AddUsed(symbol);
-                continue;
             }
-
-            if (attrs.Any(a=> исключения.Contains(a.Name)))
+            else if (attrs.Any(a => исключения.Contains(a.Name)))
             {
                 projectData.AddUsed(symbol);
-                continue;
             }
-
-            current++;
-            projectData.HeaderedData?.Progress.Report($"({current / total:P1})");
         }
 
         return Task.CompletedTask;

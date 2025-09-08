@@ -21,11 +21,6 @@ public class TypeUsageAnalyzer : AbstractAnalyzerEx<INamedTypeSymbol>
         {
             if (token.IsCancellationRequested) return;
 
-            if (type.Name == "PeriodRule")
-            {
-
-            }
-
             if (!AnalyzerState.UsedTypes.Contains(type))
             {
                 // Пропускаем типы, которые предположительно используются в XAML или по исключениям

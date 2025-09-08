@@ -1,7 +1,8 @@
 ﻿using Microsoft.CodeAnalysis;
+using SolutionHelper.Tabs;
+using System.Security.AccessControl;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
-using SolutionHelper.Tabs;
 
 namespace SolutionHelper.Infrastructure;
 
@@ -66,10 +67,10 @@ public static class XamlDataContextUsage
             var localCtx = currentCtx;
 
             // 2) ItemsSource → вычислить элементный тип
-            if (IsItemsControlLike(el))
+            if (GetAttr(el, "ItemsSource") is XAttribute itemsSourceAttr)
             {
-                var itemsSourceAttr = GetAttr(el, "ItemsSource");
-                var bind = itemsSourceAttr != null ? ParseBinding(itemsSourceAttr.Value) : null;
+                //XAttribute? itemsSourceAttr = GetAttr(el, "ItemsSource");
+                var bind = ParseBinding(itemsSourceAttr.Value);
                 if (bind is { HasElementName: false, HasRelativeSource: false })
                 {
                     var sourcePropType = ResolvePropertyType(compilation, localCtx, bind.Path);
@@ -162,6 +163,11 @@ public static class XamlDataContextUsage
             // 4) собрать все биндинги атрибутов текущего элемента и записать "<MetaName>.<Property>"
             foreach (var a in el.Attributes())
             {
+                if (a.Value == "{Binding EntityTypeDisplayName}")
+                {
+
+                }
+
                 var b = ParseBinding(a.Value);
                 if (b is { HasElementName: false, HasRelativeSource: false })
                 {
@@ -544,15 +550,15 @@ public static class XamlDataContextUsage
         return null;
     }
 
-    public static bool IsItemsControlLike(XElement el)
-    {
-        if (el == null) return false;
-        // Простая эвристика по наиболее частым наследникам ItemsControl
-        var ln = el.Name.LocalName;
-        return ln is "ItemsControl" or "ListBox" or "ListView" or "DataGrid" or "TreeView" or "ComboBox" or "TabControl" or "Menu"
-               // Пользовательские: если имя заканчивается на знакомые суффиксы — тоже считаем
-               || ln.EndsWith("ItemsControl", StringComparison.Ordinal);
-    }
+    //public static bool IsItemsControlLike(XElement el)
+    //{
+    //    if (el == null) return false;
+    //    // Простая эвристика по наиболее частым наследникам ItemsControl
+    //    var ln = el.Name.LocalName;
+    //    return ln is "ItemsControl" or "ListBox" or "ListView" or "DataGrid" or "TreeView" or "ComboBox" or "TabControl" or "Menu"
+    //           // Пользовательские: если имя заканчивается на знакомые суффиксы — тоже считаем
+    //           || ln.EndsWith("ItemsControl", StringComparison.Ordinal);
+    //}
 
     public static XAttribute? GetAttr(XElement el, string localName)
         => el?.Attributes().FirstOrDefault(a => string.Equals(a.Name.LocalName, localName, StringComparison.Ordinal));
@@ -702,17 +708,20 @@ public static class XamlDataContextUsage
 
     private static IPropertySymbol? FindPropertyDeep(ITypeSymbol type, string name)
     {
+        var p = type.GetMembers(name).OfType<IPropertySymbol>().FirstOrDefault();
+        if (p != null) return p;
+
         // Ищем по иерархии классов
         foreach (var baseType in type.BaseTypes())
         {
-            var p = baseType.GetMembers(name).OfType<IPropertySymbol>().FirstOrDefault();
+            p = baseType.GetMembers(name).OfType<IPropertySymbol>().FirstOrDefault();
             if (p != null) return p;
         }
 
         // Ищем в интерфейсах
         foreach (var itf in type.AllInterfaces)
         {
-            var p = itf.GetMembers(name).OfType<IPropertySymbol>().FirstOrDefault();
+            p = itf.GetMembers(name).OfType<IPropertySymbol>().FirstOrDefault();
             if (p != null) return p;
         }
 

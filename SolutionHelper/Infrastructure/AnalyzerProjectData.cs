@@ -31,7 +31,7 @@ public class AnalyzerProjectData : NotifierBase
         Data.AddUsed(symbol);
     }
 
-    public bool SetAnalyzerDone(IAnalyzer analyzer)
+    public bool SetAnalyzerDone(IAnalyzerEx analyzer)
     {
         if (_analyzersDone.Add(analyzer.GetType()))
         {

@@ -18,6 +18,8 @@ public partial class MainWindow : Window
     public ICommand CloseTabCommand { get; }
 
     public ObservableCollection<NotifierBase> Tabs { get; } = [];
+    
+    public string TitleText => "Static code analyzer";
 
     public MainWindow()
     {
