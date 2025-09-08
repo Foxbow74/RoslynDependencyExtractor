@@ -30,40 +30,35 @@ public class XamlMemberUsageCollector : AbstractAnalyzerEx<string>
             {
                 if (token.IsCancellationRequested) return;
 
-                if (member == "Katharsis.Administration.Client.Аттестация.PresentationModels.СотрудникТестРезультатВопросWrapper.ВремяОтвета")
-                {
-
-                }
-
-                var propertySymbol = await FindPropertyTypeAsync(projectData.Compilations[0], member);
-                if (propertySymbol == null)
+                var symbols = FindPropertyTypeAsync(projectData.Compilations[0], member).ToList();
+                if (symbols.Count == 0)
                 {
                     foreach (var compilation in projectData.Compilations.Skip(1))
                     {
-                        propertySymbol = await FindPropertyTypeAsync(compilation, member);
-                        if (propertySymbol != null)
-                        {
-                            Debugger.Break();
-                        }
+                        symbols.AddRange(FindPropertyTypeAsync(compilation, member));
                     }
+
+                    if (symbols.Count != 0)
+                    {
+                        Debugger.Break();
+                    }
+
                 }
 
-                if (propertySymbol == null)
+                if (symbols.Count == 0)
                 {
                     var symbol = projectData.AllMembers.FirstOrDefault(e => e.ToDisplayString().Contains(member));
                     if (symbol is IFieldSymbol)
                     {
                         projectData.AddUsed(symbol);
                     }
-                    else
+                    else if(symbol is IPropertySymbol ps)
                     {
-                        propertySymbol = symbol as IPropertySymbol;
+                        symbols.Add(ps);
                     }
                 }
 
-                if(propertySymbol==null) continue;
-
-                foreach (var symbol in RoslynExtensions.GetOriginalSymbols(propertySymbol, projectData.Data))
+                foreach (var symbol in symbols.SelectMany(p=>RoslynExtensions.GetOriginalSymbols(p, projectData.Data)))
                 {
                     projectData.AddUsed(symbol);
                 }
@@ -88,29 +83,68 @@ public class XamlMemberUsageCollector : AbstractAnalyzerEx<string>
         }
     }
     
-    public static async Task<IPropertySymbol?> FindPropertyTypeAsync(Compilation compilation, string fullPath)
+    public static IEnumerable<ISymbol> FindPropertyTypeAsync(Compilation compilation, string fullPath)
     {
         if (compilation == null) throw new ArgumentNullException(nameof(compilation));
-        if (string.IsNullOrWhiteSpace(fullPath)) return null;
+        if (string.IsNullOrWhiteSpace(fullPath)) yield break;
 
         // Разделяем на тип и имя свойства
         var lastDot = fullPath.LastIndexOf('.');
-        if (lastDot < 0) return null;
+        if (lastDot < 0) yield break;
 
         var typeName = fullPath.Substring(0, lastDot);   // "SolutionHelper.MainWindow"
         var propName = fullPath.Substring(lastDot + 1); // "Tabs"
 
         // ищем сам тип
         var typeSymbol = compilation.GetTypeByMetadataName(typeName);
-        if (typeSymbol == null) return null;
-
+        
         // ищем свойство (с учётом базовых классов)
-        var prop = typeSymbol.GetMembers()
-                       .OfType<IPropertySymbol>()
-                       .FirstOrDefault(p => p.Name == propName)
-                   ?? GetPropertyFromBase(typeSymbol, propName);
+        ISymbol? symbol = null;
 
-        return prop?.OriginalDefinition;
+        if (typeSymbol != null)
+        {
+            symbol = typeSymbol.GetMembers()
+                         .FirstOrDefault(p => p.Name == propName)
+                     ?? GetPropertyFromBase(typeSymbol, propName); 
+        }
+
+        if (symbol == null)
+        {
+            var type = compilation.GetTypeByMetadataName(typeName);
+
+            if (type != null)
+            {
+                foreach (var member in type.GetMembers(propName))
+                {
+                    symbol = member;
+                    yield return member.OriginalDefinition;
+                }
+
+            }
+
+            if (symbol == null)
+            {
+                var subs = FindPropertyTypeAsync(compilation, typeName).ToList();
+                foreach (var sub in subs.OfType<IPropertySymbol>())
+                {
+                    foreach (var member in sub.Type.GetMembers(propName))
+                    {
+                        yield return member.OriginalDefinition;
+                    }
+                }
+                foreach (var sub in subs.OfType<IFieldSymbol>())
+                {
+                    foreach (var member in sub.Type.GetMembers(propName))
+                    {
+                        yield return member.OriginalDefinition;
+                    }
+                }
+            }
+        }
+        else
+        {
+            yield return symbol.OriginalDefinition;
+        }
     }
 
     private static IPropertySymbol? GetPropertyFromBase(INamedTypeSymbol? type, string propName)

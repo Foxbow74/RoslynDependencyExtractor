@@ -17,6 +17,7 @@ public class SummaryTabViewModel : AbstractTabViewModel, IHasTick
 
     private readonly UnusedTypesAndMembers _unit = new();
     private readonly Dictionary<IAnalyzerEx, int> _order;
+    private readonly DelegateCommand _clearCommand;
 
     public AnalyzerBundle AnalyzerBundle { get; }
 
@@ -26,13 +27,15 @@ public class SummaryTabViewModel : AbstractTabViewModel, IHasTick
         AnalyzerBundle = new AnalyzerBundle(workspaceViewModels.Select(AnalyzerState.GetData));
         AnalyzerBundle.PropertyChanged += OnBundlePropertyChanged;
         RunCommand = new DelegateCommand(_ => Run(), _ => _ran == false);
-        ClearCommand = new DelegateCommand(_ => Clear(), _ => _ran == false);
+        _clearCommand = new DelegateCommand(_ => Clear(), _ => _ran == false);
 
     }
 
+    public SummaryTabViewModel This => this;
+
     public DelegateCommand RunCommand { get; }
 
-    public DelegateCommand ClearCommand { get; }
+    public DelegateCommand ClearCommand => _clearCommand;
 
     private void OnBundlePropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
@@ -47,6 +50,9 @@ public class SummaryTabViewModel : AbstractTabViewModel, IHasTick
         {
             projectData.ClearAnalyzersDone();
         }
+
+        Report("");
+
     }
 
     private void Run()

@@ -1,6 +1,5 @@
 ﻿using Microsoft.CodeAnalysis;
 using SolutionHelper.Tabs;
-using System.Security.AccessControl;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
@@ -79,6 +78,7 @@ public static class XamlDataContextUsage
                         {
                             Walk(child, elemDataContext);
                         }
+                        return;
                     }
                 }
             }
@@ -105,10 +105,12 @@ public static class XamlDataContextUsage
                             {
                                 types.Add(dataContext);
                                 
-                                foreach (var child in el.Descendants())
+                                foreach (var child in el.Elements())
                                 {
                                     Walk(child, dataContext);
                                 }
+
+                                return;
                             }
                         }
                     }
@@ -137,7 +139,7 @@ public static class XamlDataContextUsage
                             {
                                 types.Add(dataContext);
 
-                                foreach (var child in el.Descendants())
+                                foreach (var child in el.Elements())
                                 {
                                     Walk(child, dataContext);
                                 }
@@ -150,27 +152,41 @@ public static class XamlDataContextUsage
             // 4) собрать все биндинги атрибутов текущего элемента и записать "<MetaName>.<Property>"
             foreach (var a in el.Attributes())
             {
-                if (a.Value == "{Binding ВремяОтвета}")
-                {
+                //if (a.Value.Contains("{Binding TitleText}"))
+                //{
 
-                }
+                //}
 
                 var b = ParseBinding(a.Value);
                 if (b is { HasElementName: false, HasRelativeSource: false })
                 {
-                    var path = b.Path;
-                    // {Binding} → подразумевается весь объект контекста — игнорируем
-                    if (string.IsNullOrWhiteSpace(path)) continue;
-
-                    // Первый сегмент — ИмяСвойства верхушки контекста (поддержите составные пути: A.B.C → только A регистрировать?)
-                    var firstSegment = path.Split('.')[0];
                     var metaName = localCtx?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)
                         .TrimStart(new[] { 'g', 'l', 'o', 'b', 'a', 'l', ':', ' ' })
                         .Replace("global::", "");
 
-                    if (!string.IsNullOrEmpty(metaName) && !string.IsNullOrEmpty(firstSegment))
+                    var metaName1 = localCtx?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)
+                        .Replace("global::", "");
+
+                    if (metaName1 != metaName)
                     {
-                        result.Add($"{metaName}.{firstSegment}");
+
+                    }
+
+                    var path = b.Path;
+                    // {Binding} → подразумевается весь объект контекста — игнорируем
+                    if (string.IsNullOrWhiteSpace(path)) continue;
+
+                    var segments = path.Split('.');
+
+                    for (int i = 1; i <= segments.Length; i++)
+                    {
+                        // Первый сегмент — ИмяСвойства верхушки контекста (поддержите составные пути: A.B.C → только A регистрировать?)
+                        var segment = string.Join(".", Enumerable.Range(0, i).Select(d=> segments[d]));
+                        if (!string.IsNullOrEmpty(metaName) && !string.IsNullOrEmpty(segment))
+                        {
+                            result.Add($"{metaName}.{segment}");
+
+                        }
                     }
                 }
                 else
@@ -190,10 +206,11 @@ public static class XamlDataContextUsage
                                 if (dataContext != null)
                                 {
                                     types.Add(dataContext);
-                                    foreach (var child in el.Descendants())
+                                    foreach (var child in el.Elements())
                                     {
                                         Walk(child, dataContext);
                                     }
+                                    return;
                                 }
                                 else
                                 {
@@ -201,21 +218,6 @@ public static class XamlDataContextUsage
                                 }
                             }
                         }
-                        /*
-
-                        var qn = m.Groups["qname"].Value; // prefix:Type.Member
-                        var parts = qn.Split(':');
-                        if (parts.Length != 2) continue;
-
-                        var prefix = parts[0];
-                        var typeMember = parts[1];
-                        var dot = typeMember.LastIndexOf('.');
-                        if (dot <= 0 || dot >= typeMember.Length - 1) continue;
-
-                        var typeName = typeMember[..dot];
-                        var member = typeMember[(dot + 1)..];
-                        result.Add($"{typeName}.{member}"); 
-                        */
                     }
                 }
             }
