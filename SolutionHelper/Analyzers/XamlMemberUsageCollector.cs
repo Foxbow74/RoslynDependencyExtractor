@@ -30,7 +30,7 @@ public class XamlMemberUsageCollector : AbstractAnalyzerEx<string>
             {
                 if (token.IsCancellationRequested) return;
 
-                if (member == "Katharsis.Client.Dashboards.Parameters.Providers.CommonParametersProvider.ClearПодразделенияCommand")
+                if (member == "Katharsis.Administration.Client.Аттестация.PresentationModels.СотрудникТестРезультатВопросWrapper.ВремяОтвета")
                 {
 
                 }

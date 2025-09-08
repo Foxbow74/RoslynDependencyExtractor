@@ -150,7 +150,7 @@ public static class XamlDataContextUsage
             // 4) собрать все биндинги атрибутов текущего элемента и записать "<MetaName>.<Property>"
             foreach (var a in el.Attributes())
             {
-                if (a.Value == "{Binding EntityTypeDisplayName}")
+                if (a.Value == "{Binding ВремяОтвета}")
                 {
 
                 }
