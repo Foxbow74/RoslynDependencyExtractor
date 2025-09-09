@@ -1,11 +1,12 @@
-﻿using System.Collections.Concurrent;
-using Microsoft.CodeAnalysis;
+﻿using Microsoft.CodeAnalysis;
+using Microsoft.Win32;
 using SolutionHelper.Infrastructure;
+using SolutionHelper.Units;
+using System.Collections.Concurrent;
 using System.Collections.ObjectModel;
 using System.IO;
+using System.Linq;
 using System.Text;
-using Microsoft.Win32;
-using SolutionHelper.Units;
 
 namespace SolutionHelper.Tabs;
 
@@ -111,17 +112,53 @@ public class SummaryTabViewModel : AbstractTabViewModel, IHasTick
     {
         var sb = new StringBuilder();
 
-        void Print(IEnumerable<ISymbol> symbols, string header)
+        void Print(IEnumerable<INamedTypeSymbol> symbols, string header)
         {
             var lsymbols = symbols.OrderBy(e => e.ToDisplayString()).ToList();
             if (lsymbols.Count > 0)
             {
                 sb.AppendLine($"==={header} ({lsymbols.Count})===");
+                sb.AppendLine("<source lang=\"csharp\">");
                 foreach (var symbol in lsymbols)
                 {
-                    sb.AppendLine(":" + symbol.ToDisplayString() + "<br>");
+                    sb.AppendLine(symbol.ToDisplayString());
+                }
+                sb.AppendLine("</source>");
+            }
+        }
+
+        void PrintMembers(IEnumerable<ISymbol> symbols, string header)
+        {
+            var grps = symbols.GroupBy(s => s.ContainingType).OrderBy(e => e.Key.ToDisplayString()).ToList();
+            if (grps.Count == 0) return;
+
+            var others = 0;
+            
+            sb.AppendLine($"=={header} ({grps.Sum(e => e.Count())})==");
+
+            var sbOther = new StringBuilder();
+            foreach (var grouping in grps)
+            {
+                var lst = grouping.OrderBy(e => e.ToDisplayString()).ToList();
+                if (lst.Count > 1)
+                {
+                    sb.AppendLine($"{grouping.Key.ToDisplayString()} ({lst.Count})");
+                    sb.AppendLine("<source lang=\"csharp\">");
+                    foreach (var symbol in lst)
+                    {
+                        sb.AppendLine("  " + symbol.Name);
+                    }
+                    sb.AppendLine("</source>");
+                }
+                else
+                {
+                    others++;
+                    sbOther.AppendLine(lst[0].ToDisplayString());
                 }
             }
+            sb.AppendLine("<source lang=\"csharp\">");
+            sb.AppendLine(sbOther.ToString());
+            sb.AppendLine("</source>");
         }
 
         Dictionary<ISymbol, List<Solution>> UseOther = new();
@@ -173,9 +210,9 @@ public class SummaryTabViewModel : AbstractTabViewModel, IHasTick
             unusedTypes = unusedTypes.Except(AnalyzerState.UsedTypes).ToSymbolHashSet();
             
             Print(unusedTypes, "Types");
-            Print(unusedMembers.Where(e => e.Kind == SymbolKind.Field), "Fields");
-            Print(unusedMembers.Where(e => e.Kind == SymbolKind.Property), "Properties");
-            Print(unusedMembers.Where(e => e.Kind == SymbolKind.Method), "Methods");
+            PrintMembers(unusedMembers.Where(e => e.Kind == SymbolKind.Field), "Fields");
+            PrintMembers(unusedMembers.Where(e => e.Kind == SymbolKind.Property), "Properties");
+            PrintMembers(unusedMembers.Where(e => e.Kind == SymbolKind.Method), "Methods");
         }
 
         foreach (var tuples in UseOther.SelectMany(p=>p.Value.Select(s=>(s,p))).GroupBy(p=>p.s))
@@ -190,9 +227,9 @@ public class SummaryTabViewModel : AbstractTabViewModel, IHasTick
             foreach (var pair in members)
             {
                 sb.AppendLine($"=={pair.Key.ToDisplayString()}==");
-                Print(pair.Where(e => e.Kind == SymbolKind.Field), "Fields");
-                Print(pair.Where(e => e.Kind == SymbolKind.Property), "Properties");
-                Print(pair.Where(e => e.Kind == SymbolKind.Method), "Methods");
+                PrintMembers(pair.Where(e => e.Kind == SymbolKind.Field), "Fields");
+                PrintMembers(pair.Where(e => e.Kind == SymbolKind.Property), "Properties");
+                PrintMembers(pair.Where(e => e.Kind == SymbolKind.Method), "Methods");
             }
         }
 
@@ -201,7 +238,7 @@ public class SummaryTabViewModel : AbstractTabViewModel, IHasTick
         {
             Title = "Save Wiki Text",
             Filter = "Text Files (*.txt)|*.txt|All Files (*.*)|*.*",
-            FileName = Path.GetFileNameWithoutExtension(AnalyzerBundle.CurrentData.Solution.FilePath) + ".txt",
+            FileName = Path.GetFileNameWithoutExtension(AnalyzerBundle.CurrentData.WorkspaceViewModel.FileName) + ".txt",
             DefaultExt = ".txt"
         };
 

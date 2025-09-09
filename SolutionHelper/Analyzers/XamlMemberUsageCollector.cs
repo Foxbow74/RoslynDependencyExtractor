@@ -23,8 +23,7 @@ public class XamlMemberUsageCollector : AbstractAnalyzerEx<string>
             if (token.IsCancellationRequested) return;
 
             var result = projectData.Compilations.SelectMany(c => XamlDataContextUsage.GetUsedDataContextProperties(c, xaml)).ToHashSet();
-            var handlers = projectData.Compilations.SelectMany(c => XamlEventUsage.GetUsedEventHandlers(c, xaml, projectData));
-
+            
             foreach (var member in result)
             {
                 if (token.IsCancellationRequested) return;
@@ -63,21 +62,25 @@ public class XamlMemberUsageCollector : AbstractAnalyzerEx<string>
                 }
             }
 
+            CollectHandlers(projectData, xaml);
+        }
+    }
 
-            foreach (var (className, handler) in handlers)
-            {
-                if (token.IsCancellationRequested) return;
+    private static void CollectHandlers(AnalyzerProjectData projectData, string xaml)
+    {
+        var handlers = projectData.Compilations.SelectMany(c => XamlEventUsage.GetUsedEventHandlers(c, xaml, projectData));
 
-                var methodSymbol = projectData.AllMembers
-                    .OfType<IMethodSymbol>()
-                    .FirstOrDefault(m => m.Name == handler &&
-                                         m.ContainingType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)
+        foreach (var (className, handler) in handlers)
+        {
+            var methodSymbol = projectData.AllMembers
+                .OfType<IMethodSymbol>()
+                .FirstOrDefault(m => m.Name == handler &&
+                                     m.ContainingType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)
                                          .Replace("global::", "") == className);
 
-                if (methodSymbol != null)
-                {
-                    projectData.AddUsed(methodSymbol);
-                }
+            if (methodSymbol != null)
+            {
+                projectData.AddUsed(methodSymbol);
             }
         }
     }
