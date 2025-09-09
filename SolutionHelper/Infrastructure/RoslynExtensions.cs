@@ -239,4 +239,76 @@ public static class RoslynExtensions
 
         return true;
     }
+
+
+    public static IEnumerable<ISymbol> GetSymbolsInType(INamedTypeSymbol? type, string propName)
+    {
+        foreach (var baseType in type.SelfAndBaseTypes())
+        {
+            var symbol = baseType.GetMembers()
+                .FirstOrDefault(m => m.Name == propName);
+            if (symbol != null)
+            {
+                yield return symbol;
+            }
+        }
+    }
+
+
+    public static ConcurrentSymbolHashSet<ISymbol> FindPropertyTypeAsync(Compilation compilation, string fullPath)
+    {
+        ConcurrentSymbolHashSet<ISymbol> symbols = [];
+
+        if (compilation == null) throw new ArgumentNullException(nameof(compilation));
+        if (string.IsNullOrWhiteSpace(fullPath)) return symbols;
+
+        // Разделяем на тип и имя свойства
+        var lastDot = fullPath.LastIndexOf('.');
+        if (lastDot < 0) return symbols;
+
+        var typeName = fullPath.Substring(0, lastDot);   // "SolutionHelper.MainWindow"
+        var propName = fullPath.Substring(lastDot + 1); // "Tabs"
+
+        // ищем сам тип
+        var typeSymbol = compilation.GetTypeByMetadataName(typeName);
+
+        if (typeSymbol != null)
+        {
+            symbols = RoslynExtensions.GetSymbolsInType(typeSymbol, propName).ToSymbolHashSet();
+        }
+
+        if (symbols.Count == 0)
+        {
+            var type = compilation.GetTypeByMetadataName(typeName);
+
+            if (type != null)
+            {
+                foreach (var member in type.GetMembers(propName))
+                {
+                    symbols.Add(member);
+                }
+            }
+
+            if (symbols.Count == 0)
+            {
+                var subs = FindPropertyTypeAsync(compilation, typeName);
+                foreach (var sub in subs.OfType<IPropertySymbol>())
+                {
+                    foreach (var member in sub.Type.GetMembers(propName))
+                    {
+                        symbols.Add(member.OriginalDefinition);
+                    }
+                }
+                foreach (var sub in subs.OfType<IFieldSymbol>())
+                {
+                    foreach (var member in sub.Type.GetMembers(propName))
+                    {
+                        symbols.Add(member.OriginalDefinition);
+                    }
+                }
+            }
+        }
+
+        return symbols;
+    }
 }

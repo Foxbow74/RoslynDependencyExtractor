@@ -46,6 +46,16 @@ public static class AnalyzerState
         return type.BaseType;
     }
 
+    public static IEnumerable<ITypeSymbol> SelfAndBaseTypes(this ITypeSymbol type)
+    {
+        yield return type;
+
+        foreach (var baseType in BaseTypes(type))
+        {
+            yield return baseType;
+        }
+    }
+
     public static IEnumerable<ITypeSymbol> BaseTypes(this ITypeSymbol type)
     {
         var t = type.GetBaseType();

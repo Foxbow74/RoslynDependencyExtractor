@@ -161,16 +161,7 @@ public static class XamlDataContextUsage
                 if (b is { HasElementName: false, HasRelativeSource: false })
                 {
                     var metaName = localCtx?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)
-                        .TrimStart(new[] { 'g', 'l', 'o', 'b', 'a', 'l', ':', ' ' })
                         .Replace("global::", "");
-
-                    var metaName1 = localCtx?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)
-                        .Replace("global::", "");
-
-                    if (metaName1 != metaName)
-                    {
-
-                    }
 
                     var path = b.Path;
                     // {Binding} → подразумевается весь объект контекста — игнорируем

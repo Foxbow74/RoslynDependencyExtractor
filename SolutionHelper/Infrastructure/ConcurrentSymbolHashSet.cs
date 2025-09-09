@@ -47,6 +47,14 @@ public class ConcurrentSymbolHashSet<T> : IEnumerable<T> where T:ISymbol
     {
         return this.Where(second.Contains);
     }
+
+    public void AddRange(IEnumerable<T> enumerable)
+    {
+        foreach (var symbol in enumerable)
+        {
+            Add(symbol);
+        }
+    }
 }
 
 
