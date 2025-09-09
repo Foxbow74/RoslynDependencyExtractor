@@ -1,69 +1,10 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 
 namespace SolutionHelper;
-
-public class DummyMemberSampleClass
-{
-    public int UnusedField;
-    public int UnusedProperty { get; set; }
-    public void UnusedMethod() { }
-}
-
-public struct DummyMemberSampleStruct
-{
-    public int UnusedField;
-    public int UnusedProperty { get; set; }
-    public void UnusedMethod() { }
-}
-
-public record DummyMemberSampleRecord
-{
-    public int UnusedField;
-    public int UnusedProperty { get; init; }
-    public void UnusedMethod() { }
-}
-
-public interface IDummySampleInterface
-{
-    int UnusedProperty { get; }
-    void UnusedMethod();
-}
-
-public enum DummySampleEnum
-{
-    UnusedOne
-}
-
-public delegate void DummySampleDelegate();
-
-public static class UnusedStaticClass
-{
-    public static bool UnusedStaticMethod() => true;
-}
-
-public class UnusedClass
-{
-    public bool DummySampleMethod() => true;
-}
-
-public class UniteAllDummies
-{
-    public DummyMemberSampleClass DummyMemberSampleClass { get; set; } = new();
-    public DummyMemberSampleStruct DummyMemberSampleStruct { get; set; }
-    public DummyMemberSampleRecord DummyMemberSampleRecord { get; set; } = new();
-    public IDummySampleInterface? IDummySampleInterface { get; set; }
-    public DummySampleEnum DummySampleEnum { get; set; }
-    public DummySampleDelegate? DummySampleDelegate { get; set; }
-
-    public UniteAllDummies()
-    {
-        var t = nameof(DependencyObj.Dep);
-    }
-}
-
 
 public class AnyControl : Control, IUsedInterface
 {
@@ -164,3 +105,82 @@ public class DependencyObj : DependencyObject
         set => SetValue(DepProperty, value);
     }
 }
+
+public abstract class AbstractIndexProperty
+{
+    public abstract string this[string key] { get; set; }
+}
+
+public class IndexProperty : AbstractIndexProperty
+{
+    private readonly Dictionary<string, string> _values = new();
+
+    public override string this[string key]
+    {
+        get => _values[key];
+        set => _values[key] = value;
+    }
+}
+
+public class DummyMemberSampleClass
+{
+    public int UnusedField;
+    public int UnusedProperty { get; set; }
+    public void UnusedMethod() { }
+}
+
+public struct DummyMemberSampleStruct
+{
+    public int UnusedField;
+    public int UnusedProperty { get; set; }
+    public void UnusedMethod() { }
+}
+
+public record DummyMemberSampleRecord
+{
+    public int UnusedField;
+    public int UnusedProperty { get; init; }
+    public void UnusedMethod() { }
+}
+
+public interface IDummySampleInterface
+{
+    int UnusedProperty { get; }
+    void UnusedMethod();
+}
+
+public enum DummySampleEnum
+{
+    UnusedOne
+}
+
+public delegate void DummySampleDelegate();
+
+public static class UnusedStaticClass
+{
+    public static bool UnusedStaticMethod() => true;
+}
+
+public class UnusedClass
+{
+    public bool DummySampleMethod() => true;
+}
+
+public class UniteAllDummies
+{
+    public DummyMemberSampleClass DummyMemberSampleClass { get; set; } = new();
+    public DummyMemberSampleStruct DummyMemberSampleStruct { get; set; }
+    public DummyMemberSampleRecord DummyMemberSampleRecord { get; set; } = new();
+    public IDummySampleInterface? IDummySampleInterface { get; set; }
+    public DummySampleEnum DummySampleEnum { get; set; }
+    public DummySampleDelegate? DummySampleDelegate { get; set; }
+
+    public UniteAllDummies()
+    {
+        var t = nameof(DependencyObj.Dep);
+
+        var j = new IndexProperty();
+        Debug.WriteLine(j["a"]);
+    }
+}
+

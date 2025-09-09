@@ -35,6 +35,10 @@ public class MemberUsageAnalyzer : AbstractAnalyzerEx<Document>
 
             foreach (var symbol in invocations)
             {
+                if (symbol?.ToDisplayString() == "SolutionHelper.AbstractIndexProperty.this[string]")
+                {
+
+                }
                 projectData.AddMethod(symbol, projectData.Data.AllMembers);
             }
 
@@ -43,6 +47,16 @@ public class MemberUsageAnalyzer : AbstractAnalyzerEx<Document>
                 .Select(inv => semanticModel.GetSymbolInfo(inv, token).Symbol);
 
             foreach (var symbol in members)
+            {
+                projectData.AddMember(symbol, projectData.Data.AllMembers);
+            }
+
+
+            var elementAccesses = root.DescendantNodes()
+                .OfType<ElementAccessExpressionSyntax>()
+                .Select(inv => semanticModel.GetSymbolInfo(inv, token).Symbol);
+
+            foreach (var symbol in elementAccesses)
             {
                 projectData.AddMember(symbol, projectData.Data.AllMembers);
             }
