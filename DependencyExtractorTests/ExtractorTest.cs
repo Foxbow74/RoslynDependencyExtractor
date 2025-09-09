@@ -48,27 +48,27 @@ namespace DependencyExtractorTests
             }
 
             var remove = """
-                         SolutionHelper.UniteAllDummies
-                         SolutionHelper.UnusedClass
+                         SolutionHelper.Samples.UnusedClass
                          SolutionHelper.Infrastructure.NamedTypeSymbolDisplayStringComparer.UnusedNestedClass
-                         SolutionHelper.UnusedStaticClass
-                         SolutionHelper.DummyMemberSampleStruct.UnusedProperty
-                         SolutionHelper.IDummySampleInterface.UnusedProperty
-                         SolutionHelper.DummyMemberSampleStruct.UnusedMethod()
-                         SolutionHelper.DummyMemberSampleRecord.EqualityContract
-                         SolutionHelper.DummyMemberSampleClass.UnusedProperty
-                         SolutionHelper.Infrastructure.NamedTypeSymbolDisplayStringComparer.SymbolStringComparer<T>.UnusedNested()
-                         SolutionHelper.DummyMemberSampleStruct.UnusedField
-                         SolutionHelper.DummyMemberSampleRecord.UnusedField
-                         SolutionHelper.IDummySampleInterface.UnusedMethod()
-                         SolutionHelper.Infrastructure.ConcurrentSymbolHashSet<T>.System.Collections.IEnumerable.GetEnumerator()
-                         SolutionHelper.DummySampleEnum.UnusedOne
-                         SolutionHelper.DummyMemberSampleRecord.UnusedProperty
-                         SolutionHelper.DummyMemberSampleClass.UnusedMethod()
+                         SolutionHelper.Samples.DummyContainer
+                         SolutionHelper.Samples.UnusedStaticClass
                          SolutionHelper.Infrastructure.XamlDataContextUsage.BindingInfo.EqualityContract
-                         SolutionHelper.DummyMemberSampleClass.UnusedField
-                         SolutionHelper.DependencyExtension.UnusedGetStringVal(System.Windows.UIElement)
+                         SolutionHelper.Samples.DummyMemberSampleRecord.UnusedField
+                         SolutionHelper.Samples.IDummySampleInterface.UnusedProperty
+                         SolutionHelper.Samples.DummyMemberSampleClass.UnusedProperty
+                         SolutionHelper.Infrastructure.NamedTypeSymbolDisplayStringComparer.SymbolStringComparer<T>.UnusedNested()
+                         SolutionHelper.Samples.DummyMemberSampleRecord.EqualityContract
+                         SolutionHelper.Samples.DummyMemberSampleStruct.UnusedField
+                         SolutionHelper.Samples.DummyMemberSampleRecord.UnusedProperty
+                         SolutionHelper.Samples.DummySampleEnum.UnusedOne
+                         SolutionHelper.Samples.DummyMemberSampleClass.UnusedField
+                         SolutionHelper.Samples.DummyMemberSampleStruct.UnusedMethod()
+                         SolutionHelper.Infrastructure.ConcurrentSymbolHashSet<T>.System.Collections.IEnumerable.GetEnumerator()
+                         SolutionHelper.Samples.DummyMemberSampleClass.UnusedMethod()
+                         SolutionHelper.Samples.IDummySampleInterface.UnusedMethod()
+                         SolutionHelper.Samples.DependencyExtension.UnusedGetStringVal(System.Windows.UIElement)
                          SolutionHelper.Infrastructure.NamedTypeSymbolDisplayStringComparer.SymbolStringComparer<T>.UnusedInstance
+                         SolutionHelper.Samples.DummyMemberSampleStruct.UnusedProperty
                          """.Split(Environment.NewLine);
 
             var notfound = new List<string>();

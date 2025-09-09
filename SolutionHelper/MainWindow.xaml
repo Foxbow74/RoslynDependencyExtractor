@@ -6,13 +6,14 @@
         xmlns:avalonedit="http://icsharpcode.net/sharpdevelop/avalonedit"
         xmlns:sh="clr-namespace:SolutionHelper"
         xmlns:tabs="clr-namespace:SolutionHelper.Tabs"
+        xmlns:samples="clr-namespace:SolutionHelper.Samples"
         mc:Ignorable="d" FontSize="14"
         Title="{Binding TitleText}" Height="450" Width="800" d:DataContext="{d:DesignInstance sh:MainWindow}">
     <Window.Resources>
-        <Style TargetType="{x:Type sh:AnyControl}">
+        <Style TargetType="{x:Type samples:AnyControl}">
             <Setter Property="ToolTip">
                 <Setter.Value>
-                    <MultiBinding Converter="{x:Static sh:AnyControl.AnyConverter}"/>
+                    <MultiBinding Converter="{x:Static samples:AnyControl.AnyConverter}"/>
                 </Setter.Value>
             </Setter>
         </Style>
@@ -270,7 +271,7 @@
             </Grid>
         </DataTemplate>
     </Window.Resources>
-    <Grid Margin="5" sh:DependencyExtension.StringVal="Вот">
+    <Grid Margin="5" samples:DependencyExtension.StringVal="Вот">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
