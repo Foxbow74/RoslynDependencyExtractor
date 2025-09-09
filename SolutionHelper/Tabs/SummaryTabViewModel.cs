@@ -5,7 +5,6 @@ using SolutionHelper.Units;
 using System.Collections.Concurrent;
 using System.Collections.ObjectModel;
 using System.IO;
-using System.Linq;
 using System.Text;
 
 namespace SolutionHelper.Tabs;
@@ -112,53 +111,87 @@ public class SummaryTabViewModel : AbstractTabViewModel, IHasTick
     {
         var sb = new StringBuilder();
 
-        void Print(IEnumerable<INamedTypeSymbol> symbols, string header)
+        void Print(IEnumerable<INamedTypeSymbol> symbols)
         {
             var lsymbols = symbols.OrderBy(e => e.ToDisplayString()).ToList();
             if (lsymbols.Count > 0)
             {
-                sb.AppendLine($"==={header} ({lsymbols.Count})===");
-                sb.AppendLine("<source lang=\"csharp\">");
+                sb.AppendLine("<source>");
                 foreach (var symbol in lsymbols)
                 {
-                    sb.AppendLine(symbol.ToDisplayString());
+                    sb.AppendLine($"{symbol.TypeKind.ToString().ToLower()} {symbol.ToDisplayString()}");
                 }
                 sb.AppendLine("</source>");
             }
         }
 
-        void PrintMembers(IEnumerable<ISymbol> symbols, string header)
+        void PrintMembers(IEnumerable<ISymbol> symbols)
         {
             var grps = symbols.GroupBy(s => s.ContainingType).OrderBy(e => e.Key.ToDisplayString()).ToList();
             if (grps.Count == 0) return;
 
             var others = 0;
             
-            sb.AppendLine($"=={header} ({grps.Sum(e => e.Count())})==");
-
             var sbOther = new StringBuilder();
             foreach (var grouping in grps)
             {
                 var lst = grouping.OrderBy(e => e.ToDisplayString()).ToList();
                 if (lst.Count > 1)
                 {
-                    sb.AppendLine($"{grouping.Key.ToDisplayString()} ({lst.Count})");
-                    sb.AppendLine("<source lang=\"csharp\">");
-                    foreach (var symbol in lst)
+                    var type = grouping.Key;
+                    sb.AppendLine("<source>");
+                    sb.AppendLine($"{type.TypeKind.ToString().ToLower()} {type.ToDisplayString()}");
+                    sb.AppendLine("{");
+                    foreach (var symbol in lst.OfType<IFieldSymbol>())
                     {
-                        sb.AppendLine("  " + symbol.Name);
+                        sb.AppendLine($"  {symbol.Type.Name} {symbol.Name};");
                     }
-                    sb.AppendLine("</source>");
+                    foreach (var symbol in lst.OfType<IPropertySymbol>())
+                    {
+                        var get = symbol.GetMethod == null ? "" : "get;";
+                        var set = symbol.SetMethod == null ? "" : "set;";
+                        sb.AppendLine($"  {symbol.Type.Name} {symbol.Name} {{ {get}{set} }}");
+                    }
+                    foreach (var symbol in lst.OfType<IMethodSymbol>())
+                    {
+                        var tlen = type.ToDisplayParts().Length;
+                        var len = symbol.ToDisplayParts().Length;
+                        var s = string.Join("", Enumerable.Range(tlen + 1, len - tlen - 1).Select(i => symbol.ToDisplayParts()[i]));
+                        
+                        sb.AppendLine($"  {symbol.ReturnType.Name} {s};");
+                    }
+                    sb.AppendLine("""
+                                  }
+                                  </source>
+                                  """);
                 }
                 else
                 {
                     others++;
-                    sbOther.AppendLine(lst[0].ToDisplayString());
+                    foreach (var symbol in lst.OfType<IFieldSymbol>())
+                    {
+                        sbOther.AppendLine($"  {symbol.Type.Name} {symbol.ToDisplayString()};");
+                    }
+                    foreach (var symbol in lst.OfType<IPropertySymbol>())
+                    {
+                        var get = symbol.GetMethod == null ? "" : "get;";
+                        var set = symbol.SetMethod == null ? "" : "set;";
+                        sbOther.AppendLine($"  {symbol.Type.Name} {symbol.ToDisplayString()} {{ {get} {set} }}");
+                    }
+                    foreach (var symbol in lst.OfType<IMethodSymbol>())
+                    {
+                        sbOther.AppendLine($"  {symbol.ReturnType.Name} {symbol.ToDisplayString()};");
+                    }
+                    //sbOther.AppendLine(lst[0].ToDisplayString());
                 }
             }
-            sb.AppendLine("<source lang=\"csharp\">");
-            sb.AppendLine(sbOther.ToString());
-            sb.AppendLine("</source>");
+
+            if (sbOther.Length > 0)
+            {
+                sb.AppendLine("<source>");
+                sb.AppendLine(sbOther.ToString());
+                sb.AppendLine("</source>");
+            }
         }
 
         Dictionary<ISymbol, List<Solution>> UseOther = new();
@@ -209,28 +242,22 @@ public class SummaryTabViewModel : AbstractTabViewModel, IHasTick
             unusedMembers = unusedMembers.Except(AnalyzerState.UsedMembers).ToSymbolHashSet();
             unusedTypes = unusedTypes.Except(AnalyzerState.UsedTypes).ToSymbolHashSet();
             
-            Print(unusedTypes, "Types");
-            PrintMembers(unusedMembers.Where(e => e.Kind == SymbolKind.Field), "Fields");
-            PrintMembers(unusedMembers.Where(e => e.Kind == SymbolKind.Property), "Properties");
-            PrintMembers(unusedMembers.Where(e => e.Kind == SymbolKind.Method), "Methods");
+            Print(unusedTypes);
+            PrintMembers(unusedMembers);
+            //PrintMembers(unusedMembers.Where(e => e.Kind == SymbolKind.Field), "Fields");
+            //PrintMembers(unusedMembers.Where(e => e.Kind == SymbolKind.Property), "Properties");
+            //PrintMembers(unusedMembers.Where(e => e.Kind == SymbolKind.Method), "Methods");
         }
 
         foreach (var tuples in UseOther.SelectMany(p=>p.Value.Select(s=>(s,p))).GroupBy(p=>p.s))
         {
+            continue;
             sb.AppendLine($"=Used in {Path.GetFileName(tuples.Key.FilePath)}=");
 
             var symbols = tuples.Select(t => t.p.Key).ToList();
-            Print(symbols.OfType<INamedTypeSymbol>(), "Types");
 
-            var members = symbols.Where(s=>s is not INamedTypeSymbol).GroupBy(s => s.ContainingType).OrderBy(s=>s.Key.ToDisplayString()).ToList();
-
-            foreach (var pair in members)
-            {
-                sb.AppendLine($"=={pair.Key.ToDisplayString()}==");
-                PrintMembers(pair.Where(e => e.Kind == SymbolKind.Field), "Fields");
-                PrintMembers(pair.Where(e => e.Kind == SymbolKind.Property), "Properties");
-                PrintMembers(pair.Where(e => e.Kind == SymbolKind.Method), "Methods");
-            }
+            Print(symbols.OfType<INamedTypeSymbol>());
+            PrintMembers(symbols.Where(s => s is not INamedTypeSymbol));
         }
 
         // Save to file with dialog

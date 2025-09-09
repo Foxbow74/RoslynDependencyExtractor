@@ -10,29 +10,29 @@ public static class XamlDataContextUsage
     // ===== Regex (Unicode-friendly) =====
 
     // {Binding Path=Имя.Свойства}  -> группа p
-    private static readonly Regex RxBindingPathNamed =
+    private static readonly Regex _rxBindingPathNamed =
         new(@"\{Binding[^}]*?\bPath\s*=\s*(?<p>[\p{L}\p{Nd}_][\p{L}\p{Nd}_\.\[\]]*)", RegexOptions.Compiled);
 
     // {Binding Имя.Свойства ...}   -> группа p
-    private static readonly Regex RxBindingPathShort =
+    private static readonly Regex _rxBindingPathShort =
         new(@"\{Binding\s+(?<p>[\p{L}\p{Nd}_][\p{L}\p{Nd}_\.\[\]]*)[^}]*\}", RegexOptions.Compiled);
 
     // {x:Type prefix:TypeName}     -> группа qname = "prefix:TypeName"
-    private static readonly Regex RxXType =
+    private static readonly Regex _rxXType =
         new(@"\{x:Type\s+(?<qname>[\p{L}_][\p{L}\p{Nd}_]*:[\p{L}_][\p{L}\p{Nd}_]*)\}", RegexOptions.Compiled);
 
     // {x:Static prefix:Type.Member} -> группа qname = "prefix:Type.Member"
-    private static readonly Regex RxXStatic =
+    private static readonly Regex _rxXStatic =
         new(@"\{x:Static\s+(?<qname>[\p{L}_][\p{L}\p{Nd}_]*:[\p{L}_][\p{L}\p{Nd}_]*\.[\p{L}_][\p{L}\p{Nd}_]*)\}", RegexOptions.Compiled);
 
     // {d:DesignInstance Type=prefix:TypeName}  или {d:DesignInstance prefix:TypeName ...}
-    private static readonly Regex RxDesignInstance =
+    private static readonly Regex _rxDesignInstance =
         new(@"\{d:DesignInstance\b[^}]*?(?:Type\s*=\s*)?(?<qname>[\p{L}_][\p{L}\p{Nd}_]*:[\p{L}_][\p{L}\p{Nd}_]*)}", RegexOptions.Compiled);
     
     // ===== Helpers =====
 
     private static string[] SplitPath(string raw) =>
-        raw.Split(new[] { '.' }, StringSplitOptions.RemoveEmptyEntries)
+        raw.Split(['.'], StringSplitOptions.RemoveEmptyEntries)
            .Select(s => s.Trim())
            .Where(s => s.Length > 0)
            .ToArray();
@@ -42,10 +42,10 @@ public static class XamlDataContextUsage
         var set = new HashSet<string>(StringComparer.Ordinal);
 
         // Атрибутные биндинги в произвольном тексте
-        foreach (Match m in RxBindingPathNamed.Matches(fullText))
+        foreach (Match m in _rxBindingPathNamed.Matches(fullText))
             set.Add(m.Groups["p"].Value);
 
-        foreach (Match m in RxBindingPathShort.Matches(fullText))
+        foreach (Match m in _rxBindingPathShort.Matches(fullText))
             set.Add(m.Groups["p"].Value);
 
         // Элементные <Binding Path="...">
@@ -60,7 +60,7 @@ public static class XamlDataContextUsage
 
     private static IEnumerable<(string prefix, string typeName, string member)> ExtractXStaticMembers(string fullText)
     {
-        foreach (Match m in RxXStatic.Matches(fullText))
+        foreach (Match m in _rxXStatic.Matches(fullText))
         {
             var qn = m.Groups["qname"].Value; // prefix:Type.Member
             var parts = qn.Split(':');
@@ -85,7 +85,7 @@ public static class XamlDataContextUsage
         foreach (var el in subtree.Descendants().Where(e => e.Name.LocalName == "Binding"))
         {
             var p = el.Attributes().FirstOrDefault(a => a.Name.LocalName == "Path")?.Value;
-            if (!string.IsNullOrWhiteSpace(p)) set.Add(p!);
+            if (!string.IsNullOrWhiteSpace(p)) set.Add(p);
         }
 
         // Атрибутные биндинги на элементах поддерева
@@ -96,10 +96,10 @@ public static class XamlDataContextUsage
                 var v = a.Value;
                 if (string.IsNullOrEmpty(v)) continue;
 
-                var m1 = RxBindingPathNamed.Match(v);
+                var m1 = _rxBindingPathNamed.Match(v);
                 if (m1.Success) set.Add(m1.Groups["p"].Value);
 
-                var m2 = RxBindingPathShort.Match(v);
+                var m2 = _rxBindingPathShort.Match(v);
                 if (m2.Success) set.Add(m2.Groups["p"].Value);
             }
         }
@@ -132,7 +132,7 @@ public static class XamlDataContextUsage
             var dtAttr = dt.Attributes().FirstOrDefault(a => a.Name.LocalName == "DataType")?.Value;
             if (string.IsNullOrWhiteSpace(dtAttr)) continue;
 
-            var m = RxXType.Match(dtAttr);
+            var m = _rxXType.Match(dtAttr);
             if (!m.Success) continue;
 
             var qn = m.Groups["qname"].Value; // prefix:TypeName
@@ -327,7 +327,7 @@ public static class XamlDataContextUsage
         var s = raw.Trim();
 
         // {x:Type local:Foo}
-        var mXType = RxXType.Match(s);
+        var mXType = _rxXType.Match(s);
         if (mXType.Success)
         {
             xamlTypeName = mXType.Groups[1].Value;
@@ -357,7 +357,7 @@ public static class XamlDataContextUsage
 
         // {d:DesignInstance Type=local:Foo, ...}
 
-        foreach (Match m in RxDesignInstance.Matches(s))
+        foreach (Match m in _rxDesignInstance.Matches(s))
         {
             xamlTypeName = m.Groups[1].Value;
             return true;
@@ -472,7 +472,7 @@ public static class XamlDataContextUsage
         {
             var val = dataTypeAttribute.Value;
 
-            var m = RxXType.Match(val);
+            var m = _rxXType.Match(val);
             if (m.Success)
             {
                 var qname = m.Groups[1].Value; // prefix:TypeName
@@ -507,7 +507,7 @@ public static class XamlDataContextUsage
         {
             var val = dDataContextAttr.Value;
 
-            var m = RxDesignInstance.Match(val);
+            var m = _rxDesignInstance.Match(val);
             if (m.Success)
             {
                 var qname = m.Groups["qname"].Value; // prefix:TypeName
@@ -559,7 +559,7 @@ public static class XamlDataContextUsage
             }
             else
             {
-                foreach (Match m in RxXStatic.Matches(a.Value))
+                foreach (Match m in _rxXStatic.Matches(a.Value))
                 {
                     var qname = m.Groups[1].Value; // prefix:TypeName
                     var parts = qname.Split(':');
