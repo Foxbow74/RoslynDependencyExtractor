@@ -23,4 +23,15 @@ public class DependencyObj : DependencyObject
         get => (string)GetValue(DepProperty);
         set => SetValue(DepProperty, value);
     }
+
+    public Task<DummySampleDelegate> GenericTask()
+    {
+        throw new NotImplementedException();
+    }
+
+    public Task<DummySampleDelegate> GenericTask1()
+    {
+        throw new NotImplementedException();
+    }
+
 }

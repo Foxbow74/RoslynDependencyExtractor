@@ -311,4 +311,5 @@ public static class RoslynExtensions
 
         return symbols;
     }
+
 }

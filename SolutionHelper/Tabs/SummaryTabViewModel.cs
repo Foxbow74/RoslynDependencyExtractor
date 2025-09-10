@@ -144,21 +144,17 @@ public class SummaryTabViewModel : AbstractTabViewModel, IHasTick
                     sb.AppendLine("{");
                     foreach (var symbol in lst.OfType<IFieldSymbol>())
                     {
-                        sb.AppendLine($"  {symbol.Type.Name} {symbol.Name};");
+                        sb.AppendLine($"  {symbol.Type.ToStr()} {symbol.Name};");
                     }
                     foreach (var symbol in lst.OfType<IPropertySymbol>())
                     {
                         var get = symbol.GetMethod == null ? "" : "get;";
                         var set = symbol.SetMethod == null ? "" : "set;";
-                        sb.AppendLine($"  {symbol.Type.Name} {symbol.Name} {{ {get}{set} }}");
+                        sb.AppendLine($"  {symbol.Type.ToStr()} {symbol.Name} {{ {get}{set} }}");
                     }
                     foreach (var symbol in lst.OfType<IMethodSymbol>())
                     {
-                        var tlen = type.ToDisplayParts().Length;
-                        var len = symbol.ToDisplayParts().Length;
-                        var s = string.Join("", Enumerable.Range(tlen + 1, len - tlen - 1).Select(i => symbol.ToDisplayParts()[i]));
-                        
-                        sb.AppendLine($"  {symbol.ReturnType.Name} {s};");
+                        sb.AppendLine($"  {symbol.ToStr()};");
                     }
                     sb.AppendLine("""
                                   }
@@ -168,21 +164,21 @@ public class SummaryTabViewModel : AbstractTabViewModel, IHasTick
                 else
                 {
                     others++;
-                    foreach (var symbol in lst.OfType<IFieldSymbol>())
-                    {
-                        sbOther.AppendLine($"  {symbol.Type.Name} {symbol.ToDisplayString()};");
-                    }
-                    foreach (var symbol in lst.OfType<IPropertySymbol>())
-                    {
-                        var get = symbol.GetMethod == null ? "" : "get;";
-                        var set = symbol.SetMethod == null ? "" : "set;";
-                        sbOther.AppendLine($"  {symbol.Type.Name} {symbol.ToDisplayString()} {{ {get} {set} }}");
-                    }
-                    foreach (var symbol in lst.OfType<IMethodSymbol>())
-                    {
-                        sbOther.AppendLine($"  {symbol.ReturnType.Name} {symbol.ToDisplayString()};");
-                    }
-                    //sbOther.AppendLine(lst[0].ToDisplayString());
+                    //foreach (var symbol in lst.OfType<IFieldSymbol>())
+                    //{
+                    //    sbOther.AppendLine($"  {symbol.Type.Name} {symbol.ToDisplayString()};");
+                    //}
+                    //foreach (var symbol in lst.OfType<IPropertySymbol>())
+                    //{
+                    //    var get = symbol.GetMethod == null ? "" : "get;";
+                    //    var set = symbol.SetMethod == null ? "" : "set;";
+                    //    sbOther.AppendLine($"  {symbol.Type.Name} {symbol.ToDisplayString()} {{ {get} {set} }}");
+                    //}
+                    //foreach (var symbol in lst.OfType<IMethodSymbol>())
+                    //{
+                    //    sbOther.AppendLine($"  {symbol.ReturnType.Name} {symbol.ToDisplayString()};");
+                    //}
+                    sbOther.AppendLine(lst[0].ToDisplayString());
                 }
             }
 
@@ -194,9 +190,9 @@ public class SummaryTabViewModel : AbstractTabViewModel, IHasTick
             }
         }
 
-        Dictionary<ISymbol, List<Solution>> UseOther = new();
+        Dictionary<ISymbol, List<string>> UseOther = new();
 
-        foreach (var projectData in HeaderedDatas.Select(h => h.ProjectData).OrderBy(p => p.AssemblyName))
+        foreach (var projectData in AnalyzerBundle.CurrentData.AnalyzedProjects.OrderBy(p => p.AssemblyName))
         {
             sb.AppendLine($"={projectData.Name}=");
 
@@ -211,11 +207,11 @@ public class SummaryTabViewModel : AbstractTabViewModel, IHasTick
                     {
                         if (UseOther.TryGetValue(unusedType, out var lst))
                         {
-                            lst.Add(data.Solution);
+                            lst.Add(data.WorkspaceViewModel.FileNameWithoutExtension);
                         }
                         else
                         {
-                            UseOther.Add(unusedType, [data.Solution]);
+                            UseOther.Add(unusedType, [data.WorkspaceViewModel.FileNameWithoutExtension]);
                         }
                     }
                 }
@@ -229,11 +225,11 @@ public class SummaryTabViewModel : AbstractTabViewModel, IHasTick
                     {
                         if (UseOther.TryGetValue(symbol, out var lst))
                         {
-                            lst.Add(data.Solution);
+                            lst.Add(data.WorkspaceViewModel.FileNameWithoutExtension);
                         }
                         else
                         {
-                            UseOther.Add(symbol, [data.Solution]);
+                            UseOther.Add(symbol, [data.WorkspaceViewModel.FileNameWithoutExtension]);
                         }
                     }
                 }
@@ -252,7 +248,7 @@ public class SummaryTabViewModel : AbstractTabViewModel, IHasTick
         foreach (var tuples in UseOther.SelectMany(p=>p.Value.Select(s=>(s,p))).GroupBy(p=>p.s))
         {
             continue;
-            sb.AppendLine($"=Used in {Path.GetFileName(tuples.Key.FilePath)}=");
+            sb.AppendLine($"=Used in {Path.GetFileName(tuples.Key)}=");
 
             var symbols = tuples.Select(t => t.p.Key).ToList();
 
@@ -265,7 +261,7 @@ public class SummaryTabViewModel : AbstractTabViewModel, IHasTick
         {
             Title = "Save Wiki Text",
             Filter = "Text Files (*.txt)|*.txt|All Files (*.*)|*.*",
-            FileName = Path.GetFileNameWithoutExtension(AnalyzerBundle.CurrentData.WorkspaceViewModel.FileName) + ".txt",
+            FileName = AnalyzerBundle.CurrentData.WorkspaceViewModel.FileNameWithoutExtension + ".txt",
             DefaultExt = ".txt"
         };
 

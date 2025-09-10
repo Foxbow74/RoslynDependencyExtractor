@@ -74,7 +74,7 @@ public class WorkspaceViewModel : NotifierBase
 
     public MSBuildWorkspace Workspace { get; }
 
-    public string Name => Path.GetFileName(FileName);
+    public string FileNameWithoutExtension => Path.GetFileNameWithoutExtension(FileName);
     
     public bool Enabled
     {
@@ -90,21 +90,21 @@ public class WorkspaceViewModel : NotifierBase
         {
             if (ProjectPercent<0)
             {
-                return $"{Name} (загрузка...)";
+                return $"{FileNameWithoutExtension} (загрузка...)";
             }
             else if (IsReady)
             {
-                return Name;
+                return FileNameWithoutExtension;
             }
             else if (ProjectPercent == 0)
             {
-                return $"{Name} (компиляция...)";
+                return $"{FileNameWithoutExtension} (компиляция...)";
             }
-            return $"{Name} (компиляция {ProjectPercent}%)";
+            return $"{FileNameWithoutExtension} (компиляция {ProjectPercent}%)";
         }
     }
 
-    public override string ToString() => Name;
+    public override string ToString() => FileNameWithoutExtension;
 
     public string FileName { get; }
     

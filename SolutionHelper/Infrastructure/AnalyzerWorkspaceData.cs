@@ -27,14 +27,11 @@ public class AnalyzerWorkspaceData : NotifierBase
 
     public ObservableCollection<AnalyzerProjectData> AnalyzedProjects { get; } = [];
 
-    public Solution Solution => WorkspaceViewModel.Workspace.CurrentSolution;
-
     public bool Selected
     {
         get => _selected;
         set => SetValue(ref _selected, value);
     }
-
 
     public AnalyzerWorkspaceData(WorkspaceViewModel workspaceViewModel)
     {
