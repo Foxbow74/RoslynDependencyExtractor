@@ -26,6 +26,11 @@ public class XamlMemberUsageCollector : AbstractAnalyzerEx<string>
             
             foreach (var member in result)
             {
+                if (member.Contains("СоставУчастниковTypeSource"))
+                {
+
+                }
+
                 if (token.IsCancellationRequested) return;
 
                 var symbols = RoslynExtensions.FindPropertyTypeAsync(projectData.Compilations[0], member);

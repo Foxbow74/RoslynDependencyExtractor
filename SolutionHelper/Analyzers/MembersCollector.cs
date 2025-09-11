@@ -1,6 +1,7 @@
 ﻿using Microsoft.CodeAnalysis;
 using SolutionHelper.Infrastructure;
 using SolutionHelper.Tabs;
+using System.Drawing.Imaging;
 using static SolutionHelper.Infrastructure.NamedTypeSymbolDisplayStringComparer;
 
 namespace SolutionHelper.Analyzers;
@@ -53,6 +54,17 @@ public class MembersCollector : AbstractAnalyzerEx<INamedTypeSymbol>
                     || methodSymbol.MethodKind == MethodKind.UserDefinedOperator
                     || methodSymbol.MethodKind == MethodKind.Conversion)
                     continue;
+
+                if (!methodSymbol.IsAccessibilityAllow() || methodSymbol.ExplicitInterfaceImplementations.Length > 0) continue;
+
+                if (type.Name == "TripleDictionary")
+                {
+
+                    if (methodSymbol.Name.Contains("Add"))
+                    {
+
+                    }
+                }
 
                 if (!methodSymbol.CheckLocation(projectData.Projects)) continue;
 

@@ -22,6 +22,10 @@ public static class RoslynOutputExtensions
                 {
                     name = "Task";
                 }
+                else if (nts.BaseType is { } sbt && sbt.SpecialType != SpecialType.None && nts.NullableAnnotation!=NullableAnnotation.None)
+                {
+                    name = nts.ToString();
+                }
                 else
                 {
                     var nameParts = ds.Substring(0, ds.IndexOf('<')).Split('.').ToList();

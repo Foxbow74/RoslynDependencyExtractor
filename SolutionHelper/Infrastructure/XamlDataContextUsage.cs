@@ -1,7 +1,9 @@
 ﻿using Microsoft.CodeAnalysis;
 using SolutionHelper.Tabs;
+using System.ComponentModel.DataAnnotations;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
+using static System.Windows.Forms.VisualStyles.VisualStyleElement.Rebar;
 
 namespace SolutionHelper.Infrastructure;
 
@@ -437,6 +439,9 @@ public static class XamlDataContextUsage
         return null;
     }
 
+    private static readonly XNamespace _dNs = "http://schemas.microsoft.com/expression/blend/2008";
+
+
     /// <summary>
     /// Performs a depth-first traversal of the XAML element tree, collecting DataContext property usages.
     /// </summary>
@@ -448,107 +453,22 @@ public static class XamlDataContextUsage
         ConcurrentSymbolHashSet<INamedTypeSymbol> types,
         HashSet<string> result)
     {
-        // 2) ItemsSource → вычислить элементный тип
-        if (GetAttr(el, "ItemsSource") is { } itemsSourceAttr)
-        {
-            var bind = ParseBinding(itemsSourceAttr.Value);
-            if (bind is { HasElementName: false, HasRelativeSource: false })
-            {
-                var sourcePropType = ResolvePropertyType(compilation, localCtx, bind.Path);
-                var elemDataContext = sourcePropType != null ? XamlCollectionHelpers.GetElementType(sourcePropType, compilation) : null;
-                if (elemDataContext != null)
-                {
-                    foreach (var child in el.Elements())
-                    {
-                        Walk(child, elemDataContext, compilation, xmlnsMap, types, result);
-                    }
-                    return;
-                }
-            }
-        }
-
-        var dataTypeAttribute = el.Attribute("DataType");
-        if (dataTypeAttribute != null)
-        {
-            var val = dataTypeAttribute.Value;
-
-            var m = _rxXType.Match(val);
-            if (m.Success)
-            {
-                var qname = m.Groups[1].Value; // prefix:TypeName
-                var parts = qname.Split(':');
-                if (parts.Length == 2)
-                {
-                    var prefix = parts[0];
-                    var typeName = parts[1];
-                    if (xmlnsMap.TryGetValue(prefix, out var map))
-                    {
-                        var metadata = $"{map.clrNs}.{typeName}";
-                        var dataContext = compilation.GetTypeByMetadataName(metadata);
-                        if (dataContext != null)
-                        {
-                            types.Add(dataContext);
-
-                            foreach (var child in el.Elements())
-                            {
-                                Walk(child, dataContext, compilation, xmlnsMap, types, result);
-                            }
-
-                            return;
-                        }
-                    }
-                }
-            }
-        }
-
-        XNamespace dNs = "http://schemas.microsoft.com/expression/blend/2008";
-        var dDataContextAttr = el.Attribute(dNs + "DataContext");
-        if (dDataContextAttr != null)
-        {
-            var val = dDataContextAttr.Value;
-
-            var m = _rxDesignInstance.Match(val);
-            if (m.Success)
-            {
-                var qname = m.Groups["qname"].Value; // prefix:TypeName
-                var parts = qname.Split(':');
-                if (parts.Length == 2)
-                {
-                    var prefix = parts[0];
-                    var typeName = parts[1];
-                    if (xmlnsMap.TryGetValue(prefix, out var map))
-                    {
-                        var metadata = $"{map.clrNs}.{typeName}";
-                        var dataContext = compilation.GetTypeByMetadataName(metadata);
-                        if (dataContext != null)
-                        {
-                            types.Add(dataContext);
-
-                            foreach (var child in el.Elements())
-                            {
-                                Walk(child, dataContext, compilation, xmlnsMap, types, result);
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        // 4) собрать все биндинги атрибутов текущего элемента и записать "<MetaName>.<Property>"
         foreach (var a in el.Attributes())
         {
-            var b = ParseBinding(a.Value);
-            if (b is { HasElementName: false, HasRelativeSource: false })
+            var value = a.Value;
+            var binding = ParseBinding(value);
+
+            if (binding is { HasElementName: false, HasRelativeSource: false })
             {
                 var metaName = localCtx?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)
                     .Replace("global::", "");
 
-                var path = b.Path;
+                var path = binding.Path;
                 if (string.IsNullOrWhiteSpace(path)) continue;
 
                 var segments = path.Split('.');
 
-                for (int i = 1; i <= segments.Length; i++)
+                for (var i = 1; i <= segments.Length; i++)
                 {
                     var segment = string.Join(".", Enumerable.Range(0, i).Select(d => segments[d]));
                     if (!string.IsNullOrEmpty(metaName) && !string.IsNullOrEmpty(segment))
@@ -556,10 +476,92 @@ public static class XamlDataContextUsage
                         result.Add($"{metaName}.{segment}");
                     }
                 }
+
+                if (a.Name == "ItemsSource")
+                {
+                    if (value.Contains("СоставУчастниковTypeSource"))
+                    {
+
+                    }
+
+                    var sourcePropType = ResolvePropertyType(compilation, localCtx, binding.Path);
+                    var elemDataContext = sourcePropType != null ? XamlCollectionHelpers.GetElementType(sourcePropType, compilation) : null;
+                    if (elemDataContext != null)
+                    {
+                        var lst = el.Elements().ToList();
+                        if (lst.Count > 0)
+                        {
+                            foreach (var child in el.Elements())
+                            {
+                                Walk(child, elemDataContext, compilation, xmlnsMap, types, result);
+                            }
+                        }
+                    }
+                }
             }
             else
             {
-                foreach (Match m in _rxXStatic.Matches(a.Value))
+                if (a.Name == "DataType")
+                {
+                    var m = _rxXType.Match(value);
+                    if (m.Success)
+                    {
+                        var qname = m.Groups[1].Value; // prefix:TypeName
+                        var parts = qname.Split(':');
+                        if (parts.Length == 2)
+                        {
+                            var prefix = parts[0];
+                            var typeName = parts[1];
+                            if (xmlnsMap.TryGetValue(prefix, out var map))
+                            {
+                                var metadata = $"{map.clrNs}.{typeName}";
+                                var dataContext = compilation.GetTypeByMetadataName(metadata);
+                                if (dataContext != null)
+                                {
+                                    types.Add(dataContext);
+
+                                    foreach (var child in el.Elements())
+                                    {
+                                        Walk(child, dataContext, compilation, xmlnsMap, types, result);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (a.Name == _dNs + "DataContext")
+                {
+                    var m = _rxDesignInstance.Match(value);
+                    if (m.Success)
+                    {
+                        var qname = m.Groups["qname"].Value; // prefix:TypeName
+                        var parts = qname.Split(':');
+                        if (parts.Length == 2)
+                        {
+                            var prefix = parts[0];
+                            var typeName = parts[1];
+                            if (xmlnsMap.TryGetValue(prefix, out var map))
+                            {
+                                var metadata = $"{map.clrNs}.{typeName}";
+                                var dataContext = compilation.GetTypeByMetadataName(metadata);
+                                if (dataContext != null)
+                                {
+                                    types.Add(dataContext);
+
+                                    foreach (var child in el.Elements())
+                                    {
+                                        Walk(child, dataContext, compilation, xmlnsMap, types, result);
+                                    }
+
+                                    return;
+                                }
+                            }
+                        }
+                    }
+                }
+
+                foreach (Match m in _rxXStatic.Matches(value))
                 {
                     var qname = m.Groups[1].Value; // prefix:TypeName
                     var parts = qname.Split(':');
@@ -578,7 +580,6 @@ public static class XamlDataContextUsage
                                 {
                                     Walk(child, dataContext, compilation, xmlnsMap, types, result);
                                 }
-                                return;
                             }
                             else
                             {
