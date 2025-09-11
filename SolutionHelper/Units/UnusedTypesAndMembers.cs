@@ -39,6 +39,8 @@ namespace SolutionHelper.Units
                 new MemberUsageAnalyzer(true),
                 new DependencyPropertyAnalyzer(false),
                 new DependencyPropertyAnalyzer(true),
+                new AspNetControllerAnalyzer(false),
+                new AspNetControllerAnalyzer(true),
                 new FinalReportGenerator()
             ];
 
