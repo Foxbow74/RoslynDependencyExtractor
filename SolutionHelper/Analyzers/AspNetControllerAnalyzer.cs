@@ -1,6 +1,5 @@
 using Microsoft.CodeAnalysis;
 using SolutionHelper.Infrastructure;
-using System.Linq;
 
 namespace SolutionHelper.Analyzers;
 
@@ -27,7 +26,7 @@ public class AspNetControllerAnalyzer : AbstractAnalyzerEx<INamedTypeSymbol>
 
             foreach (var methodSymbol in type.GetMembers().OfType<IMethodSymbol>())
             {
-                if (methodSymbol.DeclaredAccessibility == Accessibility.Public &&
+                if (methodSymbol.DeclaredAccessibility == Microsoft.CodeAnalysis.Accessibility.Public &&
                     methodSymbol.MethodKind == MethodKind.Ordinary)
                 {
                     projectData.AddUsed(methodSymbol);
