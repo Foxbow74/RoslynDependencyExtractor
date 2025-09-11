@@ -16,6 +16,8 @@ public static class AnalyzerState
 
     public static ConcurrentSymbolHashSet<INamedTypeSymbol> UsedAsAssignableFrom { get; } = new();
 
+    public static ConcurrentSymbolHashSet<INamedTypeSymbol> UsedAsSubclassOf { get; } = new();
+
     private static readonly Dictionary<WorkspaceViewModel, AnalyzerWorkspaceData> _datas = [];
 
     private static ConcurrentDictionary<ITypeSymbol, ITypeSymbol> _baseTypes = [];
