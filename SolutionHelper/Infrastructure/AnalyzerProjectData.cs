@@ -100,4 +100,7 @@ public class AnalyzerProjectData : NotifierBase
     public IEnumerable<(string content, string fileName)> FindAllXamlFiles(bool includeReferences = false) =>
         XamlFileHelper.FindAllXamlFiles(FilePath, PortableExecutableReferences, includeReferences);
 
+    public IEnumerable<(string content, string fileName)> FindAllConfigFiles() =>
+        ConfigFileHelper.FindAllConfigFiles(FilePath);
+
 }

@@ -25,6 +25,8 @@ namespace SolutionHelper.Units
                 new SubclassOfAnalyzer(true),
                 new XamlTypeUsageCollector(false),
                 new XamlTypeUsageCollector(true),
+                new AppConfigTypeUsageCollector(false),
+                new AppConfigTypeUsageCollector(true),
                 new TypeExceptionUsageAnalyzer(false),
                 new TypeExceptionUsageAnalyzer(true),
                 new TypeUsageAnalyzer(false),
