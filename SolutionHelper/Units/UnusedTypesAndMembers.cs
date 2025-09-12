@@ -33,6 +33,8 @@ namespace SolutionHelper.Units
                 new TypeUsageAnalyzer(true),
                 new MembersCollector(false),
                 new MembersCollector(true),
+                new AttributeReflectionUsageAnalyzer(false),
+                new AttributeReflectionUsageAnalyzer(true),
                 new AttributedMemberAnalyzer(false),
                 new AttributedMemberAnalyzer(true),
                 new XamlMemberUsageCollector(false),
