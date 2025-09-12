@@ -48,7 +48,6 @@ namespace DependencyExtractorTests
             }
 
             var remove = """
-                         SolutionHelper.Samples.UnusedClass
                          SolutionHelper.Infrastructure.NamedTypeSymbolDisplayStringComparer.UnusedNestedClass
                          SolutionHelper.Samples.DummyContainer
                          SolutionHelper.Samples.UnusedStaticClass
