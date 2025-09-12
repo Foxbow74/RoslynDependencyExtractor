@@ -169,7 +169,148 @@ public class SummaryTabViewModel : AbstractTabViewModel, IHasTick
 
     private StringBuilder ImportToMd()
     {
-        throw new NotImplementedException();
+        var sb = new StringBuilder();
+
+        void Print(IEnumerable<INamedTypeSymbol> symbols)
+        {
+            var lsymbols = symbols.OrderBy(e => e.ToDisplayString()).ToList();
+            if (lsymbols.Count > 0)
+            {
+                sb.AppendLine("```csharp");
+                foreach (var symbol in lsymbols)
+                {
+                    sb.AppendLine($"{symbol.TypeKind.ToString().ToLower()} {symbol.ToDisplayString()}");
+                }
+                sb.AppendLine("```");
+            }
+        }
+
+        void PrintMembers(IEnumerable<ISymbol> symbols)
+        {
+            var grps = symbols.GroupBy(s => s.ContainingType).OrderBy(e => e.Key.ToDisplayString()).ToList();
+            if (grps.Count == 0) return;
+
+            var sbOther = new StringBuilder();
+            foreach (var grouping in grps)
+            {
+                var lst = grouping.OrderBy(e => e.ToDisplayString()).ToList();
+                if (lst.Count > 1)
+                {
+                    var type = grouping.Key;
+                    sb.AppendLine("```csharp");
+                    sb.AppendLine($"{type.TypeKind.ToString().ToLower()} {type.ToDisplayString()}");
+                    sb.AppendLine("{");
+                    foreach (var symbol in lst.OfType<IFieldSymbol>())
+                    {
+                        sb.AppendLine($"  {symbol.Type.ToStr()} {symbol.Name};");
+                    }
+                    foreach (var symbol in lst.OfType<IPropertySymbol>())
+                    {
+                        var get = symbol.GetMethod == null ? "" : "get;";
+                        var set = symbol.SetMethod == null ? "" : "set;";
+                        sb.AppendLine($"  {symbol.Type.ToStr()} {symbol.Name} {{ {get}{set} }}");
+                    }
+                    foreach (var symbol in lst.OfType<IMethodSymbol>())
+                    {
+                        sb.AppendLine($"  {symbol.ToStr()};");
+                    }
+                    sb.AppendLine("}");
+                    sb.AppendLine("```");
+                }
+                else
+                {
+                    foreach (var symbol in lst.OfType<IFieldSymbol>())
+                    {
+                        sbOther.AppendLine($"  {symbol.Type.Name} {symbol.ToDisplayString()};");
+                    }
+                    foreach (var symbol in lst.OfType<IPropertySymbol>())
+                    {
+                        var get = symbol.GetMethod == null ? "" : "get;";
+                        var set = symbol.SetMethod == null ? "" : "set;";
+                        sbOther.AppendLine($"  {symbol.Type.Name} {symbol.ToDisplayString()} {{ {get} {set} }}");
+                    }
+                    foreach (var symbol in lst.OfType<IMethodSymbol>())
+                    {
+                        sbOther.AppendLine($"  {symbol.ReturnType.Name} {symbol.ToDisplayString()};");
+                    }
+                    sbOther.AppendLine(lst[0].ToDisplayString());
+                }
+            }
+
+            if (sbOther.Length > 0)
+            {
+                sb.AppendLine("```csharp");
+                sb.AppendLine(sbOther.ToString());
+                sb.AppendLine("```");
+            }
+        }
+
+        Dictionary<ISymbol, List<string>> UseOther = new();
+
+        foreach (var projectData in AnalyzerBundle.CurrentData.AnalyzedProjects.OrderBy(p => p.AssemblyName))
+        {
+            sb.AppendLine($"# {projectData.Name}");
+
+            var unusedTypes = projectData.AllTypes.Except(projectData.Data.UsedTypes)
+                .OrderBy(e => e.ToDisplayString()).ToSymbolHashSet();
+            var unusedMembers = projectData.AllMembers.Except(projectData.Data.UsedMembers)
+                .OrderBy(e => e.ToDisplayString()).ToSymbolHashSet();
+
+            foreach (var unusedType in unusedTypes.Intersect(AnalyzerState.UsedTypes))
+            {
+                foreach (var data in AnalyzerBundle.OtherAnalyzerWorkspaceDatas)
+                {
+                    if (data.UsedTypes.Contains(unusedType))
+                    {
+                        if (UseOther.TryGetValue(unusedType, out var lst))
+                        {
+                            lst.Add(data.WorkspaceViewModel.FileNameWithoutExtension);
+                        }
+                        else
+                        {
+                            UseOther.Add(unusedType, [data.WorkspaceViewModel.FileNameWithoutExtension]);
+                        }
+                    }
+                }
+            }
+
+            foreach (var symbol in unusedMembers.Intersect(AnalyzerState.UsedMembers))
+            {
+                foreach (var data in AnalyzerBundle.OtherAnalyzerWorkspaceDatas)
+                {
+                    if (data.UsedMembers.Contains(symbol))
+                    {
+                        if (UseOther.TryGetValue(symbol, out var lst))
+                        {
+                            lst.Add(data.WorkspaceViewModel.FileNameWithoutExtension);
+                        }
+                        else
+                        {
+                            UseOther.Add(symbol, [data.WorkspaceViewModel.FileNameWithoutExtension]);
+                        }
+                    }
+                }
+            }
+
+            unusedMembers = unusedMembers.Except(AnalyzerState.UsedMembers).ToSymbolHashSet();
+            unusedTypes = unusedTypes.Except(AnalyzerState.UsedTypes).ToSymbolHashSet();
+
+            Print(unusedTypes);
+            PrintMembers(unusedMembers);
+        }
+
+        foreach (var tuples in UseOther.SelectMany(p => p.Value.Select(s => (s, p))).GroupBy(p => p.s))
+        {
+            continue;
+            sb.AppendLine($"# Used in {Path.GetFileName(tuples.Key)}");
+
+            var symbols = tuples.Select(t => t.p.Key).ToList();
+
+            Print(symbols.OfType<INamedTypeSymbol>());
+            PrintMembers(symbols.Where(s => s is not INamedTypeSymbol));
+        }
+
+        return sb;
     }
 
     private StringBuilder ImportToWiki()
