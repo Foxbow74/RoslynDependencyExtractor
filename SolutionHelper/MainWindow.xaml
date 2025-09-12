@@ -108,9 +108,6 @@
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="180"/>
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
                 <Grid.ColumnDefinitions>
@@ -135,19 +132,7 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
 
-                <avalonedit:TextEditor x:Name="ResultTextEditor"
-                                           Loaded="ResultTextEditor_Loaded"
-                                           Grid.Row="4"
-                                           SyntaxHighlighting="C#"
-                                           ShowLineNumbers="True"
-                                           FontFamily="Consolas"
-                                           FontSize="14"
-                                           Margin="0,10,0,0"
-                                           VerticalScrollBarVisibility="Auto"
-                                           HorizontalScrollBarVisibility="Auto"
-                                           IsReadOnly="False"/>
-
-                <ScrollViewer Grid.Row="5" VerticalScrollBarVisibility="Auto">
+                <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
                     <ItemsControl ItemsSource="{Binding HeaderedDatas}" >
                         <ItemsControl.ItemTemplate>
                             <DataTemplate DataType="{x:Type tabs:HeaderedData}">
@@ -277,6 +262,7 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
+            <RowDefinition Height="200"/>
         </Grid.RowDefinitions>
 
         <TabControl Grid.Row="1" ItemsSource="{Binding Tabs}">
@@ -302,5 +288,12 @@
                 </DataTemplate>
             </TabControl.ContentTemplate>
         </TabControl>
+
+        <GridSplitter Grid.Row="1" Margin="0,5,0,0" HorizontalAlignment="Stretch" Height="5" Background="Black" VerticalAlignment="Bottom" />
+
+        <FlowDocumentScrollViewer Grid.Row="2" Margin="0,5,0,0" BorderBrush="Black" BorderThickness="1" VerticalScrollBarVisibility="Auto" Padding="0">
+            <FlowDocument x:Name="output" Background="LightGray" IsOptimalParagraphEnabled="True" IsHyphenationEnabled="True" PagePadding="2"/>
+        </FlowDocumentScrollViewer>
+        <Button Grid.Row="2" Margin="3,5,3,0" Click="ClearClick" HorizontalAlignment="Right" VerticalAlignment="Top" Padding="0" FontSize="10" Content="❌"/>
     </Grid>
 </Window>

@@ -4,6 +4,8 @@ namespace SolutionHelper.Infrastructure;
 
 public abstract class AbstractAnalyzerEx<T>: IAnalyzerEx
 {
+
+
     public const int ChunkSize = 50;
 
     private readonly ConcurrentDictionary<AnalyzerProjectData, float> _total = [];
@@ -11,8 +13,8 @@ public abstract class AbstractAnalyzerEx<T>: IAnalyzerEx
     private readonly ConcurrentDictionary<AnalyzerProjectData, int> _current = [];
 
     public int Pages { get; protected set; }
-    
-    public bool InOther { get; protected set; }
+
+    public string Name => GetType().Name;
 
     public void Init(IEnumerable<AnalyzerProjectData> projectDatas, CancellationToken token)
     {
@@ -72,8 +74,8 @@ public abstract class AbstractAnalyzerEx<T>: IAnalyzerEx
 
 public interface IAnalyzerEx
 {
-    bool InOther { get; }
     void Init(IEnumerable<AnalyzerProjectData> projectDatas, CancellationToken token);
     Task Process(int page, CancellationToken token);
     int Pages { get; }
+    string Name { get; }
 }

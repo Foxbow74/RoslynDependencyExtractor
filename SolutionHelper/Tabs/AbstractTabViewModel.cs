@@ -37,6 +37,10 @@ public abstract class AbstractTabViewModel : NotifierBase
         {
             _textEditor.Text = message;
         }
+        else
+        {
+            Trace.WriteLine(message);
+        }
     }
 
     public virtual void OnClose()

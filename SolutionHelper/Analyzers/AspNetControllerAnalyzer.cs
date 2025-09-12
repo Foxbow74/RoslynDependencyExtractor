@@ -5,11 +5,6 @@ namespace SolutionHelper.Analyzers;
 
 public class AspNetControllerAnalyzer : AbstractAnalyzerEx<INamedTypeSymbol>
 {
-    public AspNetControllerAnalyzer(bool inOther)
-    {
-        InOther = inOther;
-    }
-
     protected override IEnumerable<(AnalyzerProjectData, INamedTypeSymbol[])> SlicePortions(IEnumerable<AnalyzerProjectData> projectDatas)
     {
         return SliceBy(projectDatas, d => d.AllTypes);

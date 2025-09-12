@@ -1,5 +1,7 @@
-﻿using System.ComponentModel;
+﻿using SolutionHelper.Analyzers;
+using System.ComponentModel;
 using System.Diagnostics;
+using System.Linq;
 
 namespace SolutionHelper.Infrastructure;
 
@@ -69,24 +71,36 @@ public class AnalyzerBundle : NotifierBase
 
     public async Task RunAnalyzerAsync(IAnalyzerEx analyzer, IProgress<(IAnalyzerEx, string)> progress, CancellationToken token)
     {
+        List<AnalyzerWorkspaceData> datas = [CurrentData];
+
+        if (analyzer is not FinalReportGenerator)
+        {
+            datas.AddRange(OtherAnalyzerWorkspaceDatas);
+        }
+
+        foreach (var workspaceData in datas)
+        {
+            await RunAnalizer(analyzer, progress, token,workspaceData);
+        }
+    }
+
+    private async Task RunAnalizer(IAnalyzerEx analyzer, IProgress<(IAnalyzerEx, string)> progress, CancellationToken token, AnalyzerWorkspaceData workspaceData)
+    {
         var sw = Stopwatch.StartNew();
 
-        var projects = CurrentData.AnalyzedProjects.Where(e=>e.SetAnalyzerDone(analyzer)).ToList();
-        if (analyzer.InOther)
-        {
-            projects = OtherAnalyzerWorkspaceDatas.SelectMany(d => d.AnalyzedProjects).Where(e => e.SetAnalyzerDone(analyzer)).ToList();
-        }
-        
-        analyzer.Init(projects, token);
+        var lst = workspaceData.AnalyzedProjects.Where(e => !e.IsAnalyzerDone(analyzer)).ToList();
+        analyzer.Init(lst, token);
 
-        progress.Report((analyzer, $"begin {sw.Elapsed.TotalHours:00}:{sw.Elapsed.Minutes:00}:{sw.Elapsed.Seconds:00}"));
+        //Trace.WriteLine((analyzer, $"begin {sw.Elapsed.TotalHours:00}:{sw.Elapsed.Minutes:00}:{sw.Elapsed.Seconds:00}"));
 
         await Parallel.ForEachAsync(Enumerable.Range(0, analyzer.Pages), new ParallelOptions { MaxDegreeOfParallelism = _degree, CancellationToken = token }, async (i, ct) =>
         {
             await ProcessAnalyzerExAsync(analyzer, progress, ct, i);
         });
-        
-        progress.Report((analyzer, $"finished: {sw.Elapsed.TotalHours:00}:{sw.Elapsed.Minutes:00}:{sw.Elapsed.Seconds:00}"));
+
+        lst.ForEach(p=>p.SetAnalyzerDone(analyzer));
+
+        Trace.WriteLine($"{analyzer.Name}, {workspaceData.WorkspaceViewModel.Title}, takes {sw.Elapsed.TotalHours:00}:{sw.Elapsed.Minutes:00}:{sw.Elapsed.Seconds:00}");
     }
 
     private static async Task ProcessAnalyzerExAsync(IAnalyzerEx analyzer, IProgress<(IAnalyzerEx, string)> progress, CancellationToken token, int i)

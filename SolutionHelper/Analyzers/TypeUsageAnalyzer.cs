@@ -8,11 +8,6 @@ namespace SolutionHelper.Analyzers;
 
 public class TypeUsageAnalyzer : AbstractAnalyzerEx<INamedTypeSymbol>
 {
-    public TypeUsageAnalyzer(bool inOther)
-    {
-        InOther = inOther;
-    }
-
     protected override IEnumerable<(AnalyzerProjectData, INamedTypeSymbol[])> SlicePortions(IEnumerable<AnalyzerProjectData> projectDatas) =>
         SliceBy(projectDatas, d => d.AllTypes.Except(AnalyzerState.UsedTypes));
     

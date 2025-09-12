@@ -6,12 +6,6 @@ namespace SolutionHelper.Analyzers;
 
 public class TypeExceptionUsageAnalyzer : AbstractAnalyzerEx<INamedTypeSymbol>
 {
-    public TypeExceptionUsageAnalyzer(bool inOther)
-    {
-        InOther = inOther;
-    }
-
-
     private static readonly HashSet<string> ИсключенияCommon;
 
     private static readonly HashSet<string> Исключения;

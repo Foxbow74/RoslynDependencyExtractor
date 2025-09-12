@@ -6,11 +6,6 @@ namespace SolutionHelper.Analyzers;
 
 public class AttributedMemberAnalyzer : AbstractAnalyzerEx<ISymbol>
 {
-    public AttributedMemberAnalyzer(bool inOther)
-    {
-        InOther = inOther;
-    }
-
     protected override IEnumerable<(AnalyzerProjectData, ISymbol[])> SlicePortions(IEnumerable<AnalyzerProjectData> projectDatas)
     {
         return SliceBy(projectDatas, d => d.AllMembers);

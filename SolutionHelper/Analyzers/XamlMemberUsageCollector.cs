@@ -6,11 +6,6 @@ namespace SolutionHelper.Analyzers;
 
 public class XamlMemberUsageCollector : AbstractAnalyzerEx<string>
 {
-    public XamlMemberUsageCollector(bool inOther)
-    {
-        InOther = inOther;
-    }
-
     protected override IEnumerable<(AnalyzerProjectData, string[])> SlicePortions(IEnumerable<AnalyzerProjectData> projectDatas)
     {
         return SliceBy(projectDatas, d => XamlAnalyzerHelper.EnumerateXamlDocuments(d));

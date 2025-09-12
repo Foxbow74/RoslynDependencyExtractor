@@ -40,6 +40,11 @@ public class AnalyzerProjectData : NotifierBase
         return false;
     }
 
+    public bool IsAnalyzerDone(IAnalyzerEx analyzer)
+    {
+        return _analyzersDone.Contains(analyzer.GetType());
+    }
+
     public void ClearAnalyzersDone()
     {
         _analyzersDone.Clear();

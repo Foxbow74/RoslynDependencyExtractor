@@ -5,11 +5,6 @@ namespace SolutionHelper.Analyzers;
 
 public class AppConfigTypeUsageCollector : AbstractAnalyzerEx<string>
 {
-    public AppConfigTypeUsageCollector(bool inOther)
-    {
-        InOther = inOther;
-    }
-
     protected override IEnumerable<(AnalyzerProjectData, string[])> SlicePortions(IEnumerable<AnalyzerProjectData> projectDatas)
     {
         return SliceBy(projectDatas, d => d.FindAllConfigFiles().Select(c => c.content));

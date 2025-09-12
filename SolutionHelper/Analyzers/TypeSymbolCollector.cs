@@ -9,11 +9,6 @@ namespace SolutionHelper.Analyzers;
 
 public class TypeSymbolCollector : AbstractAnalyzerEx<INamedTypeSymbol>
 {
-    public TypeSymbolCollector(bool inOther)
-    {
-        InOther = inOther;
-    }
-
     private static readonly HashSet<string> ИсключенияAttributes;
 
     private readonly Regex _tagRegex = new(@"<\s*(\w+):(\w+)", RegexOptions.Compiled);

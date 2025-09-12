@@ -6,11 +6,6 @@ namespace SolutionHelper.Analyzers;
 
 public class MemberUsageAnalyzer : AbstractAnalyzerEx<Document>
 {
-    public MemberUsageAnalyzer(bool inOther)
-    {
-        InOther = inOther;
-    }
-    
     protected override IEnumerable<(AnalyzerProjectData, Document[])> SlicePortions(IEnumerable<AnalyzerProjectData> projectDatas)
     {
         return SliceBy(projectDatas, d => d.SourceDocuments, 5);

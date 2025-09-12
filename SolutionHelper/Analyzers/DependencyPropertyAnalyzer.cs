@@ -6,11 +6,6 @@ namespace SolutionHelper.Analyzers;
 
 public class DependencyPropertyAnalyzer : AbstractAnalyzerEx<IFieldSymbol>
 {
-    public DependencyPropertyAnalyzer(bool inOther)
-    {
-        InOther = inOther;
-    }
-
     protected override IEnumerable<(AnalyzerProjectData, IFieldSymbol[])> SlicePortions(IEnumerable<AnalyzerProjectData> projectDatas)
     {
         return SliceBy(projectDatas,

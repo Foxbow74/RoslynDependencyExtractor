@@ -1,12 +1,13 @@
 ﻿using ICSharpCode.AvalonEdit;
 using Microsoft.Build.Locator;
+using Microsoft.CodeAnalysis;
 using SolutionHelper.Infrastructure;
+using SolutionHelper.Tabs;
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using Microsoft.CodeAnalysis;
-using SolutionHelper.Tabs;
 
 namespace SolutionHelper;
 
@@ -15,6 +16,8 @@ namespace SolutionHelper;
 /// </summary>
 public partial class MainWindow : Window
 {
+    private readonly MyTraceListener _traceListener;
+
     public ICommand CloseTabCommand { get; }
 
     public ObservableCollection<NotifierBase> Tabs { get; } = [];
@@ -33,7 +36,14 @@ public partial class MainWindow : Window
         Tabs.Add(new LoadedTabViewModel(this));
 
         InitializeComponent();
+
+        _traceListener = new MyTraceListener(output);
+        Trace.Listeners.Add(_traceListener);
+
+
         CloseTabCommand = new DelegateCommand(ExecuteCloseTabCommand, CanExecuteCloseTab);
+
+
     }
 
     private bool CanExecuteCloseTab(object? p)
@@ -71,6 +81,11 @@ public partial class MainWindow : Window
             tb.SelectionLength = tb.Text.Length;
             Clipboard.SetText(tb.Text);
         }
+    }
+
+    private void ClearClick(object sender, RoutedEventArgs e)
+    {
+        _traceListener.Clear();
     }
 }
 

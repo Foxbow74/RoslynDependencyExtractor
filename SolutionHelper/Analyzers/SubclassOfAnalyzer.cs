@@ -6,11 +6,6 @@ namespace SolutionHelper.Analyzers;
 
 public class SubclassOfAnalyzer : AbstractAnalyzerEx<INamedTypeSymbol>
 {
-    public SubclassOfAnalyzer(bool inOther)
-    {
-        InOther = inOther;
-    }
-
     protected override IEnumerable<(AnalyzerProjectData, INamedTypeSymbol[])> SlicePortions(IEnumerable<AnalyzerProjectData> projectDatas) => SliceBy(projectDatas, d => d.AllTypes);
 
     protected override Task Process(AnalyzerProjectData projectData, INamedTypeSymbol[] chunk, CancellationToken token)
