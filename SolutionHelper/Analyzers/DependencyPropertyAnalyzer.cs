@@ -1,5 +1,4 @@
-﻿using System.Diagnostics;
-using Microsoft.CodeAnalysis;
+﻿using Microsoft.CodeAnalysis;
 using SolutionHelper.Infrastructure;
 using SolutionHelper.Tabs;
 

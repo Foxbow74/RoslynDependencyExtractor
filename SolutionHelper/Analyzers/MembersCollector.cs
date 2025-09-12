@@ -1,7 +1,6 @@
 ﻿using Microsoft.CodeAnalysis;
 using SolutionHelper.Infrastructure;
 using SolutionHelper.Tabs;
-using System.Drawing.Imaging;
 using static SolutionHelper.Infrastructure.NamedTypeSymbolDisplayStringComparer;
 
 namespace SolutionHelper.Analyzers;

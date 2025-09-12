@@ -5,6 +5,7 @@ namespace SolutionHelper.Infrastructure;
 
 public class AnalyzerBundle : NotifierBase
 {
+    private readonly int _degree;
     public List<AnalyzerWorkspaceData> AnalyzerWorkspaceDatas { get; }
 
     public AnalyzerWorkspaceData CurrentData { get; set; }
@@ -17,6 +18,8 @@ public class AnalyzerBundle : NotifierBase
 
     public AnalyzerBundle(IEnumerable<AnalyzerWorkspaceData> datas)
     {
+        _degree = Math.Max(2, Environment.ProcessorCount / 2);
+        
         AnalyzerWorkspaceDatas = datas.ToList();
         CurrentData = AnalyzerWorkspaceDatas.First();
         CurrentData.Selected = true;
@@ -68,8 +71,6 @@ public class AnalyzerBundle : NotifierBase
     {
         var sw = Stopwatch.StartNew();
 
-        var degree = Math.Max(2, Environment.ProcessorCount - 2);
-
         var projects = CurrentData.AnalyzedProjects.Where(e=>e.SetAnalyzerDone(analyzer)).ToList();
         if (analyzer.InOther)
         {
@@ -80,7 +81,7 @@ public class AnalyzerBundle : NotifierBase
 
         progress.Report((analyzer, $"begin {sw.Elapsed.TotalHours:00}:{sw.Elapsed.Minutes:00}:{sw.Elapsed.Seconds:00}"));
 
-        await Parallel.ForEachAsync(Enumerable.Range(0, analyzer.Pages), new ParallelOptions { MaxDegreeOfParallelism = degree, CancellationToken = token }, async (i, ct) =>
+        await Parallel.ForEachAsync(Enumerable.Range(0, analyzer.Pages), new ParallelOptions { MaxDegreeOfParallelism = _degree, CancellationToken = token }, async (i, ct) =>
         {
             await ProcessAnalyzerExAsync(analyzer, progress, ct, i);
         });

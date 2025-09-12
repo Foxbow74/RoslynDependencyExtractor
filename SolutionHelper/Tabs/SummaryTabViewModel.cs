@@ -12,8 +12,9 @@ namespace SolutionHelper.Tabs;
 public class SummaryTabViewModel : AbstractTabViewModel, IHasTick
 {
     readonly ConcurrentDictionary<IAnalyzerEx, string> _analyzerStatuses = new();
-    
+
     private bool _ran;
+    private bool _done;
 
     private readonly UnusedTypesAndMembers _unit = new();
     private readonly Dictionary<IAnalyzerEx, int> _order;
@@ -27,6 +28,8 @@ public class SummaryTabViewModel : AbstractTabViewModel, IHasTick
         AnalyzerBundle = new AnalyzerBundle(workspaceViewModels.Select(AnalyzerState.GetData));
         AnalyzerBundle.PropertyChanged += OnBundlePropertyChanged;
         RunCommand = new DelegateCommand(_ => Run(), _ => _ran == false);
+        ImportToWikiCommand = new DelegateCommand(_ => ExecuteImportToWiki(), _ => _done == true);
+        ImportToMdCommand = new DelegateCommand(_ => ExecuteImportToMd(), _ => _done == true);
         _clearCommand = new DelegateCommand(_ => Clear(), _ => _ran == false);
 
     }
@@ -34,6 +37,64 @@ public class SummaryTabViewModel : AbstractTabViewModel, IHasTick
     public SummaryTabViewModel This => this;
 
     public DelegateCommand RunCommand { get; }
+
+    public DelegateCommand ImportToWikiCommand { get; }
+
+    private void ExecuteImportToWiki()
+    {
+        // Save to file with dialog
+        var dialog = new SaveFileDialog
+        {
+            Title = "Save Wiki Text",
+            Filter = "Text Files (*.txt)|*.txt|All Files (*.*)|*.*",
+            FileName = AnalyzerBundle.CurrentData.WorkspaceViewModel.FileNameWithoutExtension + ".txt",
+            DefaultExt = ".txt"
+        };
+
+        if (dialog.ShowDialog() == true)
+        {
+            try
+            {
+                var s = ImportToWiki().ToString();
+                if (s.Length > 1024 * 2048)
+                {
+                    var add = "=That's not all, Folks=";
+                    s = s.Substring(0, 1024 * 2048 - add.Length) + add.Length;
+                }
+                File.WriteAllText(dialog.FileName, s, Encoding.UTF8);
+            }
+            catch (Exception ex)
+            {
+                System.Windows.MessageBox.Show(
+                    "Failed to save file: " + ex.Message,
+                    "Error",
+                    System.Windows.MessageBoxButton.OK,
+                    System.Windows.MessageBoxImage.Error
+                );
+            }
+        }
+    }
+
+
+    private void ExecuteImportToMd()
+    {
+        // Save to file with dialog
+        var dialog = new SaveFileDialog
+        {
+            Title = "Save markdown Text",
+            Filter = "Markdown Files (*.md)|*.md|All Files (*.*)|*.*",
+            FileName = AnalyzerBundle.CurrentData.WorkspaceViewModel.FileNameWithoutExtension + ".md",
+            DefaultExt = ".md"
+        };
+
+        if (dialog.ShowDialog() == true)
+        {
+            var s = ImportToMd().ToString();
+            File.WriteAllText(dialog.FileName, s, Encoding.UTF8);
+        }
+    }
+
+    public DelegateCommand ImportToMdCommand { get; }
 
     public DelegateCommand ClearCommand => _clearCommand;
 
@@ -90,6 +151,7 @@ public class SummaryTabViewModel : AbstractTabViewModel, IHasTick
                 }
                 else
                 {
+                    _done = true;
                     Dispatcher.Invoke(() =>
                     {
                         var empties = HeaderedDatas.Where(e => e.IsEmpty).ToList();
@@ -98,16 +160,19 @@ public class SummaryTabViewModel : AbstractTabViewModel, IHasTick
                             HeaderedDatas.Remove(data);
                         }
 
-                        ImportToWiki();
+                        ImportToWikiCommand.Execute(null);
                     });
                 }
             });
         }
     }
 
-    // ...
+    private StringBuilder ImportToMd()
+    {
+        throw new NotImplementedException();
+    }
 
-    private void ImportToWiki()
+    private StringBuilder ImportToWiki()
     {
         var sb = new StringBuilder();
 
@@ -164,20 +229,20 @@ public class SummaryTabViewModel : AbstractTabViewModel, IHasTick
                 else
                 {
                     others++;
-                    //foreach (var symbol in lst.OfType<IFieldSymbol>())
-                    //{
-                    //    sbOther.AppendLine($"  {symbol.Type.Name} {symbol.ToDisplayString()};");
-                    //}
-                    //foreach (var symbol in lst.OfType<IPropertySymbol>())
-                    //{
-                    //    var get = symbol.GetMethod == null ? "" : "get;";
-                    //    var set = symbol.SetMethod == null ? "" : "set;";
-                    //    sbOther.AppendLine($"  {symbol.Type.Name} {symbol.ToDisplayString()} {{ {get} {set} }}");
-                    //}
-                    //foreach (var symbol in lst.OfType<IMethodSymbol>())
-                    //{
-                    //    sbOther.AppendLine($"  {symbol.ReturnType.Name} {symbol.ToDisplayString()};");
-                    //}
+                    foreach (var symbol in lst.OfType<IFieldSymbol>())
+                    {
+                        sbOther.AppendLine($"  {symbol.Type.Name} {symbol.ToDisplayString()};");
+                    }
+                    foreach (var symbol in lst.OfType<IPropertySymbol>())
+                    {
+                        var get = symbol.GetMethod == null ? "" : "get;";
+                        var set = symbol.SetMethod == null ? "" : "set;";
+                        sbOther.AppendLine($"  {symbol.Type.Name} {symbol.ToDisplayString()} {{ {get} {set} }}");
+                    }
+                    foreach (var symbol in lst.OfType<IMethodSymbol>())
+                    {
+                        sbOther.AppendLine($"  {symbol.ReturnType.Name} {symbol.ToDisplayString()};");
+                    }
                     sbOther.AppendLine(lst[0].ToDisplayString());
                 }
             }
@@ -240,9 +305,6 @@ public class SummaryTabViewModel : AbstractTabViewModel, IHasTick
             
             Print(unusedTypes);
             PrintMembers(unusedMembers);
-            //PrintMembers(unusedMembers.Where(e => e.Kind == SymbolKind.Field), "Fields");
-            //PrintMembers(unusedMembers.Where(e => e.Kind == SymbolKind.Property), "Properties");
-            //PrintMembers(unusedMembers.Where(e => e.Kind == SymbolKind.Method), "Methods");
         }
 
         foreach (var tuples in UseOther.SelectMany(p=>p.Value.Select(s=>(s,p))).GroupBy(p=>p.s))
@@ -256,37 +318,7 @@ public class SummaryTabViewModel : AbstractTabViewModel, IHasTick
             PrintMembers(symbols.Where(s => s is not INamedTypeSymbol));
         }
 
-        // Save to file with dialog
-        var dialog = new SaveFileDialog
-        {
-            Title = "Save Wiki Text",
-            Filter = "Text Files (*.txt)|*.txt|All Files (*.*)|*.*",
-            FileName = AnalyzerBundle.CurrentData.WorkspaceViewModel.FileNameWithoutExtension + ".txt",
-            DefaultExt = ".txt"
-        };
-
-        if (dialog.ShowDialog() == true)
-        {
-            try
-            {
-                var s = sb.ToString();
-                if (s.Length > 1024 * 2048)
-                {
-                    var add = "=That's not all, Folks=";
-                    s = s.Substring(0, 1024 * 2048 - add.Length) + add.Length;
-                }
-                File.WriteAllText(dialog.FileName, s, Encoding.UTF8);
-            }
-            catch (Exception ex)
-            {
-                System.Windows.MessageBox.Show(
-                    "Failed to save file: " + ex.Message,
-                    "Error",
-                    System.Windows.MessageBoxButton.OK,
-                    System.Windows.MessageBoxImage.Error
-                );
-            }
-        }
+        return sb;
     }
 
     public override string Title => "Summary";

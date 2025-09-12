@@ -121,6 +121,8 @@
                 <ToolBar>
                     <Button Content="Run" Command="{Binding RunCommand}"/>
                     <Button Content="Clear" Command="{Binding This.ClearCommand}"/>
+                    <Button Content="Import as Wiki" Command="{Binding This.ImportToWikiCommand}"/>
+                    <Button Content="Import as Md" Command="{Binding This.ImportToMdCommand}"/>
                 </ToolBar>
 
                 <ItemsControl Grid.Row="1" ItemsSource="{Binding AnalyzerBundle.AnalyzerWorkspaceDatas}" Margin="2">

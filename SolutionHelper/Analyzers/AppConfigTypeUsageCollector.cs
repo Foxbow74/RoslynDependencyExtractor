@@ -1,5 +1,4 @@
 using SolutionHelper.Infrastructure;
-using System.Linq;
 using System.Xml.Linq;
 
 namespace SolutionHelper.Analyzers;

@@ -1,9 +1,7 @@
 ﻿using Microsoft.CodeAnalysis;
 using SolutionHelper.Tabs;
-using System.ComponentModel.DataAnnotations;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
-using static System.Windows.Forms.VisualStyles.VisualStyleElement.Rebar;
 
 namespace SolutionHelper.Infrastructure;
 
