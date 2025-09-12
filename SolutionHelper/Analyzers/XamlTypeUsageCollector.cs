@@ -6,6 +6,7 @@ namespace SolutionHelper.Analyzers;
 
 public class XamlTypeUsageCollector : AbstractAnalyzerEx<string>
 {
+    public override string Name => "XAML Type Usage";
     protected override IEnumerable<(AnalyzerProjectData, string[])> SlicePortions(IEnumerable<AnalyzerProjectData> projectDatas)
     {
         return SliceBy(projectDatas, d => XamlAnalyzerHelper.EnumerateXamlDocuments(d));

@@ -6,6 +6,7 @@ namespace SolutionHelper.Analyzers;
 
 public class MemberUsageAnalyzer : AbstractAnalyzerEx<Document>
 {
+    public override string Name => "Member Usage";
     protected override IEnumerable<(AnalyzerProjectData, Document[])> SlicePortions(IEnumerable<AnalyzerProjectData> projectDatas)
     {
         return SliceBy(projectDatas, d => d.SourceDocuments, 5);

@@ -6,6 +6,7 @@ namespace SolutionHelper.Analyzers;
 
 public class DependencyPropertyAnalyzer : AbstractAnalyzerEx<IFieldSymbol>
 {
+    public override string Name => "Dependency Properties";
     protected override IEnumerable<(AnalyzerProjectData, IFieldSymbol[])> SlicePortions(IEnumerable<AnalyzerProjectData> projectDatas)
     {
         return SliceBy(projectDatas,

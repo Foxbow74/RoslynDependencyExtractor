@@ -6,6 +6,7 @@ namespace SolutionHelper.Analyzers;
 
 public class TypeExceptionUsageAnalyzer : AbstractAnalyzerEx<INamedTypeSymbol>
 {
+    public override string Name => "Type Exceptions";
     private static readonly HashSet<string> ИсключенияCommon;
 
     private static readonly HashSet<string> Исключения;

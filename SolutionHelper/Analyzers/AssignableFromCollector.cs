@@ -7,6 +7,7 @@ namespace SolutionHelper.Analyzers;
 
 public class AssignableFromCollector : AbstractAnalyzerEx<Document>
 {
+    public override string Name => "Assignable From Collector";
     protected override IEnumerable<(AnalyzerProjectData, Document[])> SlicePortions(IEnumerable<AnalyzerProjectData> projectDatas)
     {
         return SliceBy(projectDatas, d => d.SourceDocuments);
