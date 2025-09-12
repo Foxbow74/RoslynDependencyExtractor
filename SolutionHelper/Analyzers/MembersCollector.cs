@@ -35,12 +35,15 @@ public class MembersCollector : AbstractAnalyzerEx<INamedTypeSymbol>
         {
             if (token.IsCancellationRequested) return;
 
-            if (!AnalyzerState.UsedTypes.Contains(type)) continue;
+            var membersOfType = type.GetMembers();
+            var hasAttributedMembers = membersOfType.Any(m => m.GetAttributes().Length > 0);
+
+            if (!AnalyzerState.UsedTypes.Contains(type) && !hasAttributedMembers) continue;
 
             var baseAndInterfaces = new HashSet<ISymbol>(RoslynExtensions.GetBaseMembers(type).Concat(RoslynExtensions.GetInterfacesMembers(type)), SymbolStringComparer<ISymbol>.Instance);
 
             // публичные и internal методы (кроме .ctor, аксессоров, операторов, деструктора)
-            foreach (var methodSymbol in type.GetMembers().OfType<IMethodSymbol>())
+            foreach (var methodSymbol in membersOfType.OfType<IMethodSymbol>())
             {
                 if (!methodSymbol.IsAccessibilityAllow()
                     || methodSymbol.IsOverride
@@ -86,7 +89,7 @@ public class MembersCollector : AbstractAnalyzerEx<INamedTypeSymbol>
                 add.Add(methodSymbol);
             }
 
-            foreach (var fs in type.GetMembers().OfType<IFieldSymbol>())
+            foreach (var fs in membersOfType.OfType<IFieldSymbol>())
             {
                 if (fs.DeclaredAccessibility != Microsoft.CodeAnalysis.Accessibility.Public
                     && fs.DeclaredAccessibility != Microsoft.CodeAnalysis.Accessibility.Internal) continue;
@@ -95,7 +98,7 @@ public class MembersCollector : AbstractAnalyzerEx<INamedTypeSymbol>
             }
 
             // публичные свойства
-            foreach (var propertyTemp in type.GetMembers().OfType<IPropertySymbol>())
+            foreach (var propertyTemp in membersOfType.OfType<IPropertySymbol>())
             {
                 if (propertyTemp.OverriddenProperty != null)
                 {
