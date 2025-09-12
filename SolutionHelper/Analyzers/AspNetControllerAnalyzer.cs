@@ -5,6 +5,7 @@ namespace SolutionHelper.Analyzers;
 
 public class AspNetControllerAnalyzer : AbstractAnalyzerEx<INamedTypeSymbol>
 {
+    public override string Name => "ASP.NET Controllers";
     protected override IEnumerable<(AnalyzerProjectData, INamedTypeSymbol[])> SlicePortions(IEnumerable<AnalyzerProjectData> projectDatas)
     {
         return SliceBy(projectDatas, d => d.AllTypes);

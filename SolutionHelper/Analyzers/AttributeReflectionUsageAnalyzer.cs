@@ -6,6 +6,7 @@ namespace SolutionHelper.Analyzers;
 
 public class AttributeReflectionUsageAnalyzer : AbstractAnalyzerEx<Document>
 {
+    public override string Name => "Attribute Reflection";
     protected override IEnumerable<(AnalyzerProjectData, Document[])> SlicePortions(IEnumerable<AnalyzerProjectData> projectDatas)
     {
         return SliceBy(projectDatas, d => d.SourceDocuments, 5);

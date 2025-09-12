@@ -14,7 +14,7 @@ public abstract class AbstractAnalyzerEx<T>: IAnalyzerEx
 
     public int Pages { get; protected set; }
 
-    public string Name => GetType().Name;
+    public virtual string Name => GetType().Name;
 
     public void Init(IEnumerable<AnalyzerProjectData> projectDatas, CancellationToken token)
     {

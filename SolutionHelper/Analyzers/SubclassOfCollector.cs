@@ -7,6 +7,7 @@ namespace SolutionHelper.Analyzers;
 
 public class SubclassOfCollector : AbstractAnalyzerEx<Document>
 {
+    public override string Name => "Subclass Collector";
     protected override IEnumerable<(AnalyzerProjectData, Document[])> SlicePortions(IEnumerable<AnalyzerProjectData> projectDatas)
     {
         return SliceBy(projectDatas, d => d.SourceDocuments);
