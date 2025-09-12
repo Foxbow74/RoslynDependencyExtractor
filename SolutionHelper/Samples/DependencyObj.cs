@@ -28,10 +28,4 @@ public class DependencyObj : DependencyObject
     {
         throw new NotImplementedException();
     }
-
-    public Task<DummySampleDelegate> GenericTask1()
-    {
-        throw new NotImplementedException();
-    }
-
 }

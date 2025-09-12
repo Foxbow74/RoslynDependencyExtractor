@@ -58,11 +58,12 @@ namespace DependencyExtractorTests
                          SolutionHelper.Infrastructure.NamedTypeSymbolDisplayStringComparer.SymbolStringComparer<T>.UnusedNested()
                          SolutionHelper.Samples.DummyMemberSampleRecord.EqualityContract
                          SolutionHelper.Samples.DummyMemberSampleStruct.UnusedField
+                         SolutionHelper.Samples.UnusedClass
+                         SolutionHelper.Samples.DependencyObj.GenericTask()
                          SolutionHelper.Samples.DummyMemberSampleRecord.UnusedProperty
                          SolutionHelper.Samples.DummySampleEnum.UnusedOne
                          SolutionHelper.Samples.DummyMemberSampleClass.UnusedField
                          SolutionHelper.Samples.DummyMemberSampleStruct.UnusedMethod()
-                         SolutionHelper.Infrastructure.ConcurrentSymbolHashSet<T>.System.Collections.IEnumerable.GetEnumerator()
                          SolutionHelper.Samples.DummyMemberSampleClass.UnusedMethod()
                          SolutionHelper.Samples.IDummySampleInterface.UnusedMethod()
                          SolutionHelper.Samples.DependencyExtension.UnusedGetStringVal(System.Windows.UIElement)
