@@ -69,6 +69,11 @@ namespace DependencyExtractorTests
                          SolutionHelper.Samples.DependencyExtension.UnusedGetStringVal(System.Windows.UIElement)
                          SolutionHelper.Infrastructure.NamedTypeSymbolDisplayStringComparer.SymbolStringComparer<T>.UnusedInstance
                          SolutionHelper.Samples.DummyMemberSampleStruct.UnusedProperty
+                         SolutionHelper.Infrastructure.NotifyPropertyChangedInvocatorAttribute
+                         SolutionHelper.Samples.UnuseMemberAttribute
+                         SolutionHelper.Samples.CollectByAttribute.UnusedField
+                         SolutionHelper.Samples.CollectByAttribute.UnusedMethod()
+                         SolutionHelper.Samples.CollectByAttribute.UnusedProperty
                          """.Split(Environment.NewLine);
 
             var notfound = new List<string>();

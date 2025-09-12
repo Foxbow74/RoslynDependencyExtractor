@@ -34,15 +34,14 @@ public class AttributeReflectionUsageAnalyzer : AbstractAnalyzerEx<Document>
 
             foreach (var invocation in invocations)
             {
-                var methodSymbol = semanticModel.GetSymbolInfo(invocation, token).Symbol as IMethodSymbol;
-                if (methodSymbol == null) continue;
+                if (semanticModel.GetSymbolInfo(invocation, token).Symbol is not IMethodSymbol methodSymbol) continue;
 
                 if (methodSymbol.Name is not ("GetCustomAttribute" or "GetCustomAttributes"))
                     continue;
 
                 INamedTypeSymbol? attributeType = null;
 
-                if (methodSymbol.IsGenericMethod && methodSymbol.TypeArguments.Length == 1)
+                if (methodSymbol is { IsGenericMethod: true, TypeArguments.Length: 1 })
                 {
                     attributeType = methodSymbol.TypeArguments[0] as INamedTypeSymbol;
                 }

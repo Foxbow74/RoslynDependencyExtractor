@@ -1,4 +1,5 @@
 ﻿using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.FindSymbols;
 using SolutionHelper.Infrastructure;
 using SolutionHelper.Tabs;
@@ -46,8 +47,56 @@ public class TypeUsageAnalyzer : AbstractAnalyzerEx<INamedTypeSymbol>
 
     private async Task<bool> IsUsed(Solution solution, INamedTypeSymbol type)
     {
+        var used = false;
+
         var references = await SymbolFinder.FindReferencesAsync(type, solution);
-        var used = references.Any(r => r.Locations.Any(l => l.Location.IsInSource));
+        if (type.Name.EndsWith("Attribute") && type.BaseTypes().Any(e => e.ToDisplayString() == "System.Attribute"))
+        {
+            foreach (var location in references.SelectMany(r=>r.Locations))
+            {
+                if (location.Location.IsInSource)
+                {
+                    var document = solution.GetDocument(location.Location.SourceTree);
+                    if (document != null)
+                    {
+                        var semanticModel = await document.GetSemanticModelAsync();
+                        var node = location.Location.SourceTree.GetRoot().FindNode(location.Location.SourceSpan);
+                        var attributeSyntax = node.FirstAncestorOrSelf<AttributeSyntax>();
+
+                        if (attributeSyntax?.Parent is AttributeListSyntax als)
+                        {
+
+                            if (als.Attributes.Any(a =>
+                                {
+                                    var attrSymbol = semanticModel.GetSymbolInfo(a).Symbol as IMethodSymbol;
+                                    return attrSymbol?.ContainingType.Equals(type, SymbolEqualityComparer.Default) == true;
+                                }))
+                            {
+                                return false;
+                            }
+                        }
+
+                        var target = attributeSyntax?.Parent?.Parent; // Это может быть класс, метод, свойство и т.д.
+
+                        if (target != null)
+                        {
+                            var symbol = semanticModel.GetDeclaredSymbol(target);
+                            if (symbol != null && symbol.GetAttributes().Any(e => e.AttributeClass == type))
+                            {
+                                return false;
+                            }
+                        }
+                    }
+
+                    used = true;
+                    break;
+                }
+            }
+        }
+        else
+        {
+            used = references.Any(r => r.Locations.Any(l => l.Location.IsInSource));
+        }
 
         // Если статический класс — ищем использование его публичных методов
         if (!used && type is { IsStatic: true, TypeKind: TypeKind.Class })
