@@ -1,4 +1,6 @@
 using SolutionHelper.Infrastructure;
+using SolutionHelper.Tabs;
+using System.Diagnostics;
 using System.Xml.Linq;
 
 namespace SolutionHelper.Analyzers;
@@ -21,13 +23,16 @@ public class AppConfigTypeUsageCollector : AbstractAnalyzerEx<string>
             foreach (var attr in doc.Descendants().Attributes("type"))
             {
                 var value = attr.Value;
+
                 var metadata = value.Split(',')[0].Trim();
-                foreach (var compilation in projectData.Compilations)
+                foreach (var compilation in projectData.Data.AnalyzedProjects.OrderBy(e=>e!=projectData).SelectMany(p=>p.Compilations))
                 {
                     var typeSymbol = compilation.GetTypeByMetadataName(metadata);
                     if (typeSymbol != null)
                     {
+
                         projectData.AddUsed(typeSymbol);
+                        break;
                     }
                 }
             }

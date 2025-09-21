@@ -1,10 +1,11 @@
 ﻿using Microsoft.CodeAnalysis;
+using Newtonsoft.Json.Linq;
+using SolutionHelper.Tabs;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Text.RegularExpressions;
-using SolutionHelper.Tabs;
 
 namespace SolutionHelper.Infrastructure;
 
@@ -100,10 +101,13 @@ public class AnalyzerWorkspaceData : NotifierBase
 
     public void AddUsed(ISymbol symbol)
     {
-        if (symbol == null)
-        {
-            Debugger.Break();
-        }
+        if (symbol == null) throw new ArgumentNullException(nameof(symbol));
+
+        //if (symbol.Name.Contains("CheckОсновнаяПричинаОтказаInterceptor"))
+        //{
+
+        //}
+
         if (symbol is INamedTypeSymbol nt)
         {
             UsedTypes.Add(nt);

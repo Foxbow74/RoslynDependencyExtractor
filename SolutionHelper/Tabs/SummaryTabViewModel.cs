@@ -28,8 +28,8 @@ public class SummaryTabViewModel : AbstractTabViewModel, IHasTick
         AnalyzerBundle = new AnalyzerBundle(workspaceViewModels.Select(AnalyzerState.GetData));
         AnalyzerBundle.PropertyChanged += OnBundlePropertyChanged;
         RunCommand = new DelegateCommand(_ => Run(), _ => _ran == false);
-        ImportToWikiCommand = new DelegateCommand(_ => ExecuteImportToWiki(), _ => _done == true);
-        ImportToMdCommand = new DelegateCommand(_ => ExecuteImportToMd(), _ => _done == true);
+        ExportToWikiCommand = new DelegateCommand(_ => ExecuteExportToWiki(), _ => _done == true);
+        ExportToMdCommand = new DelegateCommand(_ => ExecuteExportToMd(), _ => _done == true);
         _clearCommand = new DelegateCommand(_ => Clear(), _ => _ran == false);
 
     }
@@ -38,9 +38,9 @@ public class SummaryTabViewModel : AbstractTabViewModel, IHasTick
 
     public DelegateCommand RunCommand { get; }
 
-    public DelegateCommand ImportToWikiCommand { get; }
+    public DelegateCommand ExportToWikiCommand { get; }
 
-    private void ExecuteImportToWiki()
+    private void ExecuteExportToWiki()
     {
         // Save to file with dialog
         var dialog = new SaveFileDialog
@@ -55,7 +55,7 @@ public class SummaryTabViewModel : AbstractTabViewModel, IHasTick
         {
             try
             {
-                var s = ImportToWiki().ToString();
+                var s = ExportToWiki().ToString();
                 if (s.Length > 1024 * 2048)
                 {
                     var add = "=That's not all, Folks=";
@@ -76,7 +76,7 @@ public class SummaryTabViewModel : AbstractTabViewModel, IHasTick
     }
 
 
-    private void ExecuteImportToMd()
+    private void ExecuteExportToMd()
     {
         // Save to file with dialog
         var dialog = new SaveFileDialog
@@ -89,12 +89,12 @@ public class SummaryTabViewModel : AbstractTabViewModel, IHasTick
 
         if (dialog.ShowDialog() == true)
         {
-            var s = ImportToMd().ToString();
+            var s = ExportToMd().ToString();
             File.WriteAllText(dialog.FileName, s, Encoding.UTF8);
         }
     }
 
-    public DelegateCommand ImportToMdCommand { get; }
+    public DelegateCommand ExportToMdCommand { get; }
 
     public DelegateCommand ClearCommand => _clearCommand;
 
@@ -160,14 +160,14 @@ public class SummaryTabViewModel : AbstractTabViewModel, IHasTick
                             HeaderedDatas.Remove(data);
                         }
 
-                        ImportToWikiCommand.Execute(null);
+                        ExportToWikiCommand.Execute(null);
                     });
                 }
             });
         }
     }
 
-    private StringBuilder ImportToMd()
+    private StringBuilder ExportToMd()
     {
         var sb = new StringBuilder();
 
@@ -313,7 +313,7 @@ public class SummaryTabViewModel : AbstractTabViewModel, IHasTick
         return sb;
     }
 
-    private StringBuilder ImportToWiki()
+    private StringBuilder ExportToWiki()
     {
         var sb = new StringBuilder();
 
@@ -443,6 +443,21 @@ public class SummaryTabViewModel : AbstractTabViewModel, IHasTick
 
             unusedMembers = unusedMembers.Except(AnalyzerState.UsedMembers).ToSymbolHashSet();
             unusedTypes = unusedTypes.Except(AnalyzerState.UsedTypes).ToSymbolHashSet();
+
+            foreach (var symbol in unusedTypes)
+            {
+                if (symbol.Name.Contains("CheckОсновнаяПричинаОтказаInterceptor"))
+                {
+                    if (AnalyzerState.UsedMembers.Contains(symbol))
+                    {
+
+                    }
+                    else
+                    {
+
+                    }
+                }
+            }
             
             Print(unusedTypes);
             PrintMembers(unusedMembers);
