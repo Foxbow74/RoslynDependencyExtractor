@@ -24,6 +24,7 @@ namespace SolutionHelper.Units
                 new TypeUsageAnalyzer(),
                 new MembersCollector(),
                 new AttributeReflectionUsageAnalyzer(),
+                new AttributeMemberUsageAnalyzer(),
                 new AttributedMemberAnalyzer(),
                 new XamlMemberUsageCollector(),
                 new MemberUsageAnalyzer(),
