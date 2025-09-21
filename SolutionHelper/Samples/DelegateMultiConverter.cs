@@ -14,7 +14,13 @@ public class DelegateMultiConverter<T> : IMultiValueConverter
         AnyControl ac = new();
         var v = ac.UsedValue;
 
+        Invoke<IUsedInterface>(s => s.UsedMethod());
+
         ac.UsedMethod();
+    }
+
+    protected void Invoke<TRemoteService>(Action<TRemoteService> action)
+    {
     }
 
     #region Implementation of IMultiValueConverter

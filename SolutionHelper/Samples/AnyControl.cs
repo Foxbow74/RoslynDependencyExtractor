@@ -18,4 +18,10 @@ public class AnyControl : Control, IUsedInterface
     {
         throw new NotImplementedException();
     }
+
+    public void UsedExecute()
+    {
+
+    }
+
 }
