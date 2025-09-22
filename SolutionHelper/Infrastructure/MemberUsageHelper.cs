@@ -79,8 +79,13 @@ public static class MemberUsageHelper
                 projectData.AddUsed(symbol);
                 return true;
             }
-        }
 
+            if (AnalyzerState.UsedMembers.Add(symbol))
+            {
+                return true;
+            }
+        }
+        
         return false;
     }
 

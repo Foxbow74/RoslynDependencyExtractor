@@ -1,8 +1,11 @@
-﻿using System.Diagnostics;
+﻿#define TEST
+
+using System.Diagnostics;
 using SolutionHelper.Infrastructure;
 using SolutionHelper.Tabs;
 using SolutionHelper.Units;
 using System.Text;
+
 
 namespace DependencyExtractorTests
 {
@@ -11,6 +14,8 @@ namespace DependencyExtractorTests
         [Fact]
         public void TestUnusedTypesAndMembers()
         {
+            AnalyzerBundle.Degree = 1;
+
             var projectData = AnalyzerBundle.AnalyzerWorkspaceDatas.SelectMany(h => h.AnalyzedProjects).SingleOrDefault(p => p.AssemblyName != GetType().Assembly.GetName().Name);
 
             Assert.NotNull(projectData);
@@ -59,7 +64,7 @@ namespace DependencyExtractorTests
                          SolutionHelper.Samples.DummyMemberSampleRecord.EqualityContract
                          SolutionHelper.Samples.DummyMemberSampleStruct.UnusedField
                          SolutionHelper.Samples.UnusedClass
-                         SolutionHelper.Samples.DependencyObj.GenericTask()
+                         SolutionHelper.Samples.DependencyObj.UnusedGenericTask()
                          SolutionHelper.Samples.DummyMemberSampleRecord.UnusedProperty
                          SolutionHelper.Samples.DummySampleEnum.UnusedOne
                          SolutionHelper.Samples.DummyMemberSampleClass.UnusedField
@@ -69,11 +74,16 @@ namespace DependencyExtractorTests
                          SolutionHelper.Samples.DependencyExtension.UnusedGetStringVal(System.Windows.UIElement)
                          SolutionHelper.Infrastructure.NamedTypeSymbolDisplayStringComparer.SymbolStringComparer<T>.UnusedInstance
                          SolutionHelper.Samples.DummyMemberSampleStruct.UnusedProperty
-                         SolutionHelper.Infrastructure.NotifyPropertyChangedInvocatorAttribute
-                         SolutionHelper.Samples.UnuseMemberAttribute
                          SolutionHelper.Samples.CollectByAttribute.UnusedField
                          SolutionHelper.Samples.CollectByAttribute.UnusedMethod()
                          SolutionHelper.Samples.CollectByAttribute.UnusedProperty
+                         SolutionHelper.Samples.DummyContainer.IDummySampleInterface
+                         SolutionHelper.Samples.DummyContainer.DummySampleEnum
+                         SolutionHelper.Samples.DummyContainer.DummyMemberSampleRecord
+                         SolutionHelper.Samples.DummyContainer.DummyMemberSampleClass
+                         SolutionHelper.Samples.DummyContainer.DummyMemberSampleStruct
+                         SolutionHelper.Samples.DummyContainer.CollectByAttribute
+                         SolutionHelper.Samples.DummyContainer.DummySampleDelegate
                          """.Split(Environment.NewLine);
 
             var notfound = new List<string>();

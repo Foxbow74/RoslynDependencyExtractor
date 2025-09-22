@@ -1,13 +1,18 @@
 ﻿using SolutionHelper.Analyzers;
 using System.ComponentModel;
 using System.Diagnostics;
-using System.Linq;
 
 namespace SolutionHelper.Infrastructure;
 
 public class AnalyzerBundle : NotifierBase
 {
-    private readonly int _degree;
+    public static int Degree { get; set; }
+
+    static AnalyzerBundle()
+    {
+        Degree = Math.Max(2, Environment.ProcessorCount - 2);
+    }
+
     public List<AnalyzerWorkspaceData> AnalyzerWorkspaceDatas { get; }
 
     public AnalyzerWorkspaceData CurrentData { get; set; }
@@ -20,8 +25,6 @@ public class AnalyzerBundle : NotifierBase
 
     public AnalyzerBundle(IEnumerable<AnalyzerWorkspaceData> datas)
     {
-        _degree = Math.Max(2, Environment.ProcessorCount / 2);
-        
         AnalyzerWorkspaceDatas = datas.ToList();
         CurrentData = AnalyzerWorkspaceDatas.First();
         CurrentData.Selected = true;
@@ -93,7 +96,7 @@ public class AnalyzerBundle : NotifierBase
 
         //Trace.WriteLine((analyzer, $"begin {sw.Elapsed.TotalHours:00}:{sw.Elapsed.Minutes:00}:{sw.Elapsed.Seconds:00}"));
 
-        await Parallel.ForEachAsync(Enumerable.Range(0, analyzer.Pages), new ParallelOptions { MaxDegreeOfParallelism = _degree, CancellationToken = token }, async (i, ct) =>
+        await Parallel.ForEachAsync(Enumerable.Range(0, analyzer.Pages), new ParallelOptions { MaxDegreeOfParallelism = Degree, CancellationToken = token }, async (i, ct) =>
         {
             await ProcessAnalyzerExAsync(analyzer, progress, ct, i);
         });

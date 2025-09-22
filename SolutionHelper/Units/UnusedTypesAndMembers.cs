@@ -14,6 +14,7 @@ namespace SolutionHelper.Units
             Analyzers =
             [
                 new TypeSymbolCollector(),
+                new AttributedTypesAnalyzer(),
                 new AssignableFromCollector(),
                 new SubclassOfCollector(),
                 new AssignableFromAnalyzer(),

@@ -312,4 +312,11 @@ public static class RoslynExtensions
         return symbols;
     }
 
+    public static bool IsName(this ISymbol? symbol, string expected)
+    {
+        if(symbol==null) return false;
+        if (symbol.ToDisplayString().Contains(expected)) return true;
+        return false;
+    }
+
 }

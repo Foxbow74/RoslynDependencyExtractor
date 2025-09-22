@@ -31,7 +31,7 @@ public class MemberUsageAnalyzer : AbstractAnalyzerEx<Document>
 
             foreach (var symbol in invocations)
             {
-                if (symbol?.ToDisplayString() == "SolutionHelper.AbstractIndexProperty.this[string]")
+                if (symbol.IsName("ExecuteGroupOperationИзменитьНомерРешения"))
                 {
 
                 }

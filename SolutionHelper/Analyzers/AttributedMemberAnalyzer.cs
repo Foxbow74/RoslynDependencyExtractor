@@ -1,9 +1,11 @@
 ﻿using Microsoft.CodeAnalysis;
 using SolutionHelper.Infrastructure;
-using SolutionHelper.Tabs;
 
 namespace SolutionHelper.Analyzers;
 
+/// <summary>
+/// Анализатор, который находит члены с определёнными атрибутами и отмечает их как используемые.
+/// </summary>
 public class AttributedMemberAnalyzer : AbstractAnalyzerEx<ISymbol>
 {
     public override string Name => "Attributed Members";
@@ -14,13 +16,14 @@ public class AttributedMemberAnalyzer : AbstractAnalyzerEx<ISymbol>
 
     protected override Task Process(AnalyzerProjectData projectData, ISymbol[] symbols, CancellationToken token)
     {
-        var исключения = """
-                         FactAttribute,
-                         QueryAttribute,
-                         DeleteAttribute,
-                         UpdateAttribute,
-                         InsertAttribute,
-                         """.Split([',', ' ', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries).ToHashSet();
+        var usedImplicitly = """
+                             FactAttribute,
+                             QueryAttribute,
+                             DeleteAttribute,
+                             UpdateAttribute,
+                             InsertAttribute,
+                             UsedImplicitlyAttribute,
+                             """.Split([',', ' ', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries).ToHashSet();
 
         foreach (var symbol in symbols)
         {
@@ -29,11 +32,16 @@ public class AttributedMemberAnalyzer : AbstractAnalyzerEx<ISymbol>
             var attrs = symbol.GetAttributes().Select(e => e.AttributeClass!).ToSymbolHashSet();
             if (attrs.Count == 0) continue;
 
-            if(attrs.Any(AnalyzerState.UsedTypes.Contains))
+            foreach (var attr in attrs)
             {
-                projectData.AddUsed(symbol);
+                if (attr.IsName("NotifyPropertyChangedInvocator"))
+                {
+
+                }
+                projectData.AddUsed(attr);
             }
-            else if (attrs.Any(a => исключения.Contains(a.Name)))
+
+            if (attrs.Any(a => usedImplicitly.Contains(a.Name)))
             {
                 projectData.AddUsed(symbol);
             }

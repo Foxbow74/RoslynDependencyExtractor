@@ -14,7 +14,7 @@ public class DelegateMultiConverter<T> : IMultiValueConverter
         AnyControl ac = new();
         var v = ac.UsedValue;
 
-        Invoke<IUsedInterface>(s => s.UsedMethod());
+        Invoke<IUsedInterface>(s => s.UsedExecute());
 
         ac.UsedMethod();
     }

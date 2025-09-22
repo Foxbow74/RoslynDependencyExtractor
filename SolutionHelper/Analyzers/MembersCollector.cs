@@ -55,15 +55,6 @@ public class MembersCollector : AbstractAnalyzerEx<INamedTypeSymbol>
 
                 if (!methodSymbol.IsAccessibilityAllow() || methodSymbol.ExplicitInterfaceImplementations.Length > 0) continue;
 
-                if (type.Name == "TripleDictionary")
-                {
-
-                    if (methodSymbol.Name.Contains("Add"))
-                    {
-
-                    }
-                }
-
                 if (!methodSymbol.CheckLocation(projectData.Projects)) continue;
 
                 if (methodSymbol.OverriddenMethod != null)

@@ -24,7 +24,7 @@ public class DependencyObj : DependencyObject
         set => SetValue(DepProperty, value);
     }
 
-    public Task<DummySampleDelegate> GenericTask()
+    public Task<DummySampleDelegate> UnusedGenericTask()
     {
         throw new NotImplementedException();
     }

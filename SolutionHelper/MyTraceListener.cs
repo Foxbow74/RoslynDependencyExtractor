@@ -108,17 +108,17 @@ public class MyTraceListener : TraceListener
 
     public DateTime Now => _now ?? DateTime.Now;
 
-    public class SetNow : IDisposable
-    {
-        public SetNow(DateTime now)
-        {
-            _now = now;
-        }
+    //public class SetNow : IDisposable
+    //{
+    //    public SetNow(DateTime now)
+    //    {
+    //        _now = now;
+    //    }
 
 
-        public void Dispose()
-        {
-            _now = null;
-        }
-    }
+    //    public void Dispose()
+    //    {
+    //        _now = null;
+    //    }
+    //}
 }

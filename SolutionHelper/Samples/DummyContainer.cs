@@ -20,9 +20,15 @@ public class DummyContainer
         var j = new IndexProperty();
         Debug.WriteLine(j["a"]);
     }
+
+    [UsedImplicitly]
+    public void Ui()
+    {
+
+    }
 }
 
-
+[UsedImplicitly]
 public class CollectByAttribute
 {
     public static readonly MemberInfo[] Members;
@@ -68,4 +74,9 @@ public sealed class UseMemberAttribute : Attribute
 [AttributeUsage(AttributeTargets.All)]
 public sealed class UnuseMemberAttribute : Attribute
 {
+}
+
+public class UsedImplicitlyAttribute: Attribute
+{
+
 }

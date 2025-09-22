@@ -71,3 +71,4 @@ public class AssignableFromCollector : AbstractAnalyzerEx<Document>
         return result;
     }
 }
+

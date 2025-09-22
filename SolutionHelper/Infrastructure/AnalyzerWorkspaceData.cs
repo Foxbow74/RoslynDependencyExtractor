@@ -103,10 +103,14 @@ public class AnalyzerWorkspaceData : NotifierBase
     {
         if (symbol == null) throw new ArgumentNullException(nameof(symbol));
 
-        //if (symbol.Name.Contains("CheckОсновнаяПричинаОтказаInterceptor"))
-        //{
+        if (symbol.IsName("UseMemberAttribute"))
+        {
 
-        //}
+        }
+        if (symbol.IsName("NotifyPropertyChangedInvocator"))
+        {
+
+        }
 
         if (symbol is INamedTypeSymbol nt)
         {
