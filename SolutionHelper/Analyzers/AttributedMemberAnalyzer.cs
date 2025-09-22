@@ -1,5 +1,7 @@
 ﻿using Microsoft.CodeAnalysis;
 using SolutionHelper.Infrastructure;
+using SolutionHelper.Tabs;
+using System.Linq;
 
 namespace SolutionHelper.Analyzers;
 
@@ -22,6 +24,7 @@ public class AttributedMemberAnalyzer : AbstractAnalyzerEx<ISymbol>
                              DeleteAttribute,
                              UpdateAttribute,
                              InsertAttribute,
+                             TestMethodAttribute
                              UsedImplicitlyAttribute,
                              """.Split([',', ' ', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries).ToHashSet();
 
@@ -34,17 +37,17 @@ public class AttributedMemberAnalyzer : AbstractAnalyzerEx<ISymbol>
 
             foreach (var attr in attrs)
             {
-                if (attr.IsName("NotifyPropertyChangedInvocator"))
-                {
-
-                }
                 projectData.AddUsed(attr);
+
+                foreach (var attrBaseType in attr.BaseTypes())
+                {
+                    if (usedImplicitly.Contains(attrBaseType.Name))
+                    {
+                        projectData.AddUsed(symbol);
+                    }
+                }
             }
 
-            if (attrs.Any(a => usedImplicitly.Contains(a.Name)))
-            {
-                projectData.AddUsed(symbol);
-            }
         }
 
         return Task.CompletedTask;
