@@ -103,7 +103,10 @@ public class AnalyzerBundle : NotifierBase
 
         lst.ForEach(p=>p.SetAnalyzerDone(analyzer));
 
-        Trace.WriteLine($"{analyzer.Name}, {workspaceData.WorkspaceViewModel.Title}, takes {sw.Elapsed.TotalHours:00}:{sw.Elapsed.Minutes:00}:{sw.Elapsed.Seconds:00}");
+        if (sw.Elapsed.TotalSeconds >= 1)
+        {
+            Trace.WriteLine($"{analyzer.Name}, {workspaceData.WorkspaceViewModel.Title}, takes {sw.Elapsed.TotalHours:00}:{sw.Elapsed.Minutes:00}:{sw.Elapsed.Seconds:00}");
+        }
     }
 
     private static async Task ProcessAnalyzerExAsync(IAnalyzerEx analyzer, IProgress<(IAnalyzerEx, string)> progress, CancellationToken token, int i)

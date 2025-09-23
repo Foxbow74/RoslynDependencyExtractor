@@ -159,7 +159,13 @@ public class TypeUsageAnalyzer : AbstractAnalyzerEx<INamedTypeSymbol>
             return;
         }
 
-        var references = await SymbolFinder.FindReferencesAsync(toFetch, projectData.Solution, projectData.SourceDocuments, cancellationToken: token).ConfigureAwait(false);
+        List<ReferencedSymbol> references = [];
+        foreach (var symbol in toFetch)
+        {
+            references.AddRange(await SymbolFinder
+                .FindReferencesAsync(symbol, projectData.Solution, projectData.SourceDocuments,
+                    cancellationToken: token).ConfigureAwait(false));
+        }
 
         var grouped = references
             .GroupBy(r => r.Definition, SymbolEqualityComparer.Default)
