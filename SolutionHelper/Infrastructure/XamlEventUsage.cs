@@ -8,19 +8,19 @@ namespace SolutionHelper.Infrastructure;
 public static class XamlEventUsage
 {
     public static IEnumerable<(string className, string handler)> GetUsedEventHandlers(Compilation compilation,
-        string xaml, AnalyzerProjectData projectData)
+        CachedXamlDocument xaml, AnalyzerProjectData projectData)
     {
         if (compilation == null) throw new ArgumentNullException(nameof(compilation));
         if (xaml == null) throw new ArgumentNullException(nameof(xaml));
 
-        var doc = XDocument.Parse(xaml, LoadOptions.PreserveWhitespace);
+        var doc = xaml.Document;
         var root = doc.Root ?? throw new InvalidOperationException("XAML root not found");
 
         XNamespace xNs = "http://schemas.microsoft.com/winfx/2006/xaml";
         var className = root.Attribute(xNs + "Class")?.Value;
         if (string.IsNullOrEmpty(className)) yield break;
 
-        var xmlnsMap = XamlDataContextUsage.BuildClrNamespaceMap(root);
+        var xmlnsMap = xaml.XmlnsMap;
 
         foreach (var el in doc.Descendants())
         {
