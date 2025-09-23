@@ -125,7 +125,7 @@ public static class XamlDataContextUsage
     }
 
     private static IEnumerable<(ITypeSymbol templateType, XElement subtree)>
-        EnumerateDataTemplateScopes(Compilation compilation, Dictionary<string, (string clrNs, string? asm)> xmlnsMap, XDocument doc)
+        EnumerateDataTemplateScopes(Compilation compilation, IReadOnlyDictionary<string, (string clrNs, string? asm)> xmlnsMap, XDocument doc)
     {
         foreach (var dt in doc.Descendants().Where(e => e.Name.LocalName == "DataTemplate"))
         {
@@ -447,7 +447,7 @@ public static class XamlDataContextUsage
         XElement el,
         INamedTypeSymbol? localCtx,
         Compilation compilation,
-        Dictionary<string, (string clrNs, string? asm)> xmlnsMap,
+        IReadOnlyDictionary<string, (string clrNs, string? asm)> xmlnsMap,
         ConcurrentSymbolHashSet<INamedTypeSymbol> types,
         HashSet<string> result)
     {
@@ -600,20 +600,15 @@ public static class XamlDataContextUsage
     /// Возвращает строки вида "Full.Type.Name.Property" по ВСЕМ использованным свойствам из DataContext
     /// (учитывая обычный корень, DataTemplate DataType и d:DesignInstance).
     /// </summary>
-    public static IReadOnlyCollection<string> GetUsedDataContextProperties(Compilation compilation, string xaml)
+    public static IReadOnlyCollection<string> GetUsedDataContextProperties(Compilation compilation, CachedXamlDocument xaml)
     {
-        XNamespace dNs = "http://schemas.microsoft.com/expression/blend/2008";
-
-        var uncommented = Regex.Replace(xaml, @"<!--.*?-->", "", RegexOptions.Singleline);
-
-        // 1) XDocument
-        var doc = XDocument.Parse(uncommented, LoadOptions.PreserveWhitespace);
+        var doc = xaml.Document;
 
         var result = new HashSet<string>(StringComparer.Ordinal);
 
         var root = doc.Root ?? throw new InvalidOperationException("XAML root not found");
 
-        var xmlnsMap = BuildClrNamespaceMap(root);
+        var xmlnsMap = xaml.XmlnsMap;
 
         // 1) начальный контекст (по x:DataType / d:DataContext / DataContext у корня, если удастся вывести)
         var initialContext = ResolveInitialContext(compilation, doc.Root);
@@ -626,7 +621,7 @@ public static class XamlDataContextUsage
         // DFS по элементам
         Walk(doc.Root!, initialContext, compilation, xmlnsMap, types, result);
 
-        var allBindingPaths = ExtractBindingPaths(uncommented, doc);
+        var allBindingPaths = ExtractBindingPaths(xaml.Text, doc);
 
         foreach (var dataContextType in types)
         {
@@ -657,7 +652,7 @@ public static class XamlDataContextUsage
             }
         }
 
-        foreach (var (prefix, typeName, member) in ExtractXStaticMembers(uncommented))
+        foreach (var (prefix, typeName, member) in ExtractXStaticMembers(xaml.Text))
         {
             if (!xmlnsMap.TryGetValue(prefix, out var map)) continue;
 

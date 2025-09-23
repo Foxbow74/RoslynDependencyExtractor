@@ -1,21 +1,20 @@
-﻿using SolutionHelper.Infrastructure;
+using SolutionHelper.Infrastructure;
 using System.Text.RegularExpressions;
-using System.Xml.Linq;
 
 namespace SolutionHelper.Analyzers;
 
-public class XamlTypeUsageCollector : AbstractAnalyzerEx<string>
+public class XamlTypeUsageCollector : AbstractAnalyzerEx<CachedXamlDocument>
 {
     public override string Name => "XAML Type Usage";
-    protected override IEnumerable<(AnalyzerProjectData, string[])> SlicePortions(IEnumerable<AnalyzerProjectData> projectDatas)
+    protected override IEnumerable<(AnalyzerProjectData, CachedXamlDocument[])> SlicePortions(IEnumerable<AnalyzerProjectData> projectDatas)
     {
         return SliceBy(projectDatas, d => XamlAnalyzerHelper.EnumerateXamlDocuments(d));
     }
 
-    protected override Task Process(AnalyzerProjectData projectData, string[] xamls, CancellationToken token)
+    protected override Task Process(AnalyzerProjectData projectData, CachedXamlDocument[] xamls, CancellationToken token)
     {
         HashSet<string> usedInXaml = [];
-        
+
         // Regex for element tags: <prefix:TypeName ...>
         var tagRegex = new Regex(@"<\s*(\w+):(\w+)", RegexOptions.Compiled);
 
@@ -26,17 +25,17 @@ public class XamlTypeUsageCollector : AbstractAnalyzerEx<string>
         {
             if (token.IsCancellationRequested) return Task.CompletedTask;
 
-            var doc = XDocument.Parse(xaml, LoadOptions.PreserveWhitespace);
+            var doc = xaml.Document;
             var root = doc.Root ?? throw new InvalidOperationException("XAML root not found");
 
-            var xmlnsMap = XamlDataContextUsage.BuildClrNamespaceMap(root);
+            var xmlnsMap = xaml.XmlnsMap;
 
-            foreach (Match match in tagRegex.Matches(xaml))
+            foreach (Match match in tagRegex.Matches(xaml.Text))
             {
                 var typeTag = match.Groups[2].Value;
 
-                var prefix = match.Groups[1].Value; 
-                var typeName = match.Groups[2].Value; 
+                var prefix = match.Groups[1].Value;
+                var typeName = match.Groups[2].Value;
                 if (xmlnsMap.TryGetValue(prefix, out var map))
                 {
                     var metadata = $"{map.clrNs}.{typeName}";
@@ -53,7 +52,7 @@ public class XamlTypeUsageCollector : AbstractAnalyzerEx<string>
                 usedInXaml.Add(typeTag);
             }
 
-            foreach (Match match in xTypeRegex.Matches(xaml))
+            foreach (Match match in xTypeRegex.Matches(xaml.Text))
             {
                 var typeTag = match.Groups[2].Value;
 

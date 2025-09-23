@@ -1,25 +1,25 @@
-﻿using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis;
 using SolutionHelper.Infrastructure;
 using System.Diagnostics;
 
 namespace SolutionHelper.Analyzers;
 
-public class XamlMemberUsageCollector : AbstractAnalyzerEx<string>
+public class XamlMemberUsageCollector : AbstractAnalyzerEx<CachedXamlDocument>
 {
     public override string Name => "XAML Member Usage";
-    protected override IEnumerable<(AnalyzerProjectData, string[])> SlicePortions(IEnumerable<AnalyzerProjectData> projectDatas)
+    protected override IEnumerable<(AnalyzerProjectData, CachedXamlDocument[])> SlicePortions(IEnumerable<AnalyzerProjectData> projectDatas)
     {
         return SliceBy(projectDatas, d => XamlAnalyzerHelper.EnumerateXamlDocuments(d));
     }
 
-    protected override async Task Process(AnalyzerProjectData projectData, string[] xamls, CancellationToken token)
+    protected override async Task Process(AnalyzerProjectData projectData, CachedXamlDocument[] xamls, CancellationToken token)
     {
         foreach (var xaml in xamls)
         {
             if (token.IsCancellationRequested) return;
 
             var result = projectData.Compilations.SelectMany(c => XamlDataContextUsage.GetUsedDataContextProperties(c, xaml)).ToHashSet();
-            
+
             foreach (var member in result)
             {
                 if (member.Contains("СоставУчастниковTypeSource"))
@@ -67,7 +67,7 @@ public class XamlMemberUsageCollector : AbstractAnalyzerEx<string>
         }
     }
 
-    private static void CollectHandlers(AnalyzerProjectData projectData, string xaml)
+    private static void CollectHandlers(AnalyzerProjectData projectData, CachedXamlDocument xaml)
     {
         var handlers = projectData.Compilations.SelectMany(c => XamlEventUsage.GetUsedEventHandlers(c, xaml, projectData));
 
