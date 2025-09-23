@@ -1,5 +1,6 @@
 ﻿using SolutionHelper.Analyzers;
 using SolutionHelper.Infrastructure;
+using SolutionHelper.Tabs;
 
 namespace SolutionHelper.Units
 {
@@ -15,10 +16,9 @@ namespace SolutionHelper.Units
             [
                 new TypeSymbolCollector(),
                 new AttributedTypesAnalyzer(),
-                new AssignableFromCollector(),
-                new SubclassOfCollector(),
-                new AssignableFromAnalyzer(),
-                new SubclassOfAnalyzer(),
+                new TypeReflectionCollector("Assignable From Collector", nameof(System.Type.IsAssignableFrom), AnalyzerState.UsedAsAssignableFrom),
+                new TypeReflectionCollector("Subclass Of Collector", nameof(System.Type.IsSubclassOf), AnalyzerState.UsedAsSubclassOf),
+                new TypeReflectionUsageAnalyzer(),
                 new XamlTypeUsageCollector(),
                 new AppConfigTypeUsageCollector(),
                 new TypeExceptionUsageAnalyzer(),
