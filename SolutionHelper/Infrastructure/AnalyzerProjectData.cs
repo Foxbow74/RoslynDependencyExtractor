@@ -1,13 +1,18 @@
-﻿using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.FindSymbols;
 using SolutionHelper.Tabs;
+using System.Collections.Concurrent;
 using System.Collections.Immutable;
 using System.Diagnostics;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace SolutionHelper.Infrastructure;
 
 public class AnalyzerProjectData : NotifierBase
 {
     private readonly HashSet<Type> _analyzersDone = [];
+    private readonly ConcurrentDictionary<ISymbol, Lazy<Task<ImmutableArray<ReferencedSymbol>>>> _referenceCache = new(SymbolEqualityComparer.Default);
 
     public AnalyzerProjectData(AnalyzerWorkspaceData data, string name, IEnumerable<Project> projects)
     {
@@ -29,6 +34,31 @@ public class AnalyzerProjectData : NotifierBase
     public void AddUsed(ISymbol symbol)
     {
         Data.AddUsed(symbol);
+    }
+
+    public Task<ImmutableArray<ReferencedSymbol>> GetReferencesAsync(ISymbol symbol, CancellationToken cancellationToken)
+    {
+        if (symbol == null) throw new ArgumentNullException(nameof(symbol));
+
+        var lazy = _referenceCache.GetOrAdd(symbol,
+            _ => new Lazy<Task<ImmutableArray<ReferencedSymbol>>>(() => SymbolFinder.FindReferencesAsync(symbol, Solution, SourceDocuments, cancellationToken: cancellationToken),
+                LazyThreadSafetyMode.ExecutionAndPublication));
+
+        return lazy.Value;
+    }
+
+    public void StoreReferences(ISymbol symbol, ImmutableArray<ReferencedSymbol> references)
+    {
+        if (symbol == null) throw new ArgumentNullException(nameof(symbol));
+
+        _referenceCache[symbol] = new Lazy<Task<ImmutableArray<ReferencedSymbol>>>(() => Task.FromResult(references), LazyThreadSafetyMode.ExecutionAndPublication);
+    }
+
+    public bool HasCachedReferences(ISymbol symbol)
+    {
+        if (symbol == null) throw new ArgumentNullException(nameof(symbol));
+
+        return _referenceCache.ContainsKey(symbol);
     }
 
     public bool SetAnalyzerDone(IAnalyzerEx analyzer)
