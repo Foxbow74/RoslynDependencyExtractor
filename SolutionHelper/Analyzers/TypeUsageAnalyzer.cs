@@ -1,6 +1,8 @@
-﻿using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.FindSymbols;
+using System.Collections.Immutable;
+using System.Linq;
 using SolutionHelper.Infrastructure;
 using SolutionHelper.Tabs;
 
@@ -16,22 +18,14 @@ public class TypeUsageAnalyzer : AbstractAnalyzerEx<INamedTypeSymbol>
     {
         foreach (var type in symbols)
         {
-            if (token.IsCancellationRequested) return;
+            if (token.IsCancellationRequested)
+            {
+                return;
+            }
 
             if (!AnalyzerState.UsedTypes.Contains(type))
             {
-                // Пропускаем типы, которые предположительно используются в XAML или по исключениям
-                var used = false;
-
-                if (!used)
-                {
-                    if (await IsUsed(projectData.Solution, type))
-                    {
-                        used = true;
-                    }
-                }
-
-                if (used)
+                if (await IsUsed(projectData, type, token).ConfigureAwait(false))
                 {
                     projectData.AddUsed(type);
                 }
@@ -41,30 +35,38 @@ public class TypeUsageAnalyzer : AbstractAnalyzerEx<INamedTypeSymbol>
         AddProgress(symbols.Length, projectData);
     }
 
-    private async Task<bool> IsUsed(Solution solution, INamedTypeSymbol type)
+    private async Task<bool> IsUsed(AnalyzerProjectData projectData, INamedTypeSymbol type, CancellationToken token)
     {
         var used = false;
+        var solution = projectData.Solution;
 
-        var references = await SymbolFinder.FindReferencesAsync(type, solution);
+        var references = await projectData.GetReferencesAsync(type, token).ConfigureAwait(false);
         if (type.Name.EndsWith("Attribute") && type.BaseTypes().Any(e => e.ToDisplayString() == "System.Attribute"))
         {
-            foreach (var location in references.SelectMany(r=>r.Locations))
+            foreach (var location in references.SelectMany(r => r.Locations))
             {
-                if (location.Location.IsInSource)
+                token.ThrowIfCancellationRequested();
+
+                if (!location.Location.IsInSource)
                 {
-                    var document = solution.GetDocument(location.Location.SourceTree);
-                    if (document != null)
+                    continue;
+                }
+
+                var document = solution.GetDocument(location.Location.SourceTree);
+                if (document != null)
+                {
+                    var semanticModel = await document.GetSemanticModelAsync(token).ConfigureAwait(false);
+                    var syntaxRoot = await document.GetSyntaxRootAsync(token).ConfigureAwait(false);
+                    if (semanticModel != null && syntaxRoot != null)
                     {
-                        var semanticModel = await document.GetSemanticModelAsync();
-                        var node = location.Location.SourceTree.GetRoot().FindNode(location.Location.SourceSpan);
+                        var node = syntaxRoot.FindNode(location.Location.SourceSpan);
                         var attributeSyntax = node.FirstAncestorOrSelf<AttributeSyntax>();
 
                         if (attributeSyntax?.Parent is AttributeListSyntax als)
                         {
-
                             if (als.Attributes.Any(a =>
                                 {
-                                    var attrSymbol = semanticModel.GetSymbolInfo(a).Symbol as IMethodSymbol;
+                                    var attrSymbol = semanticModel.GetSymbolInfo(a, token).Symbol as IMethodSymbol;
                                     return attrSymbol?.ContainingType.Equals(type, SymbolEqualityComparer.Default) == true;
                                 }))
                             {
@@ -72,55 +74,108 @@ public class TypeUsageAnalyzer : AbstractAnalyzerEx<INamedTypeSymbol>
                             }
                         }
 
-                        var target = attributeSyntax?.Parent?.Parent; // Это может быть класс, метод, свойство и т.д.
+                        var target = attributeSyntax?.Parent?.Parent;
 
                         if (target != null)
                         {
-                            var symbol = semanticModel.GetDeclaredSymbol(target);
+                            var symbol = semanticModel.GetDeclaredSymbol(target, token);
                             if (symbol != null && symbol.GetAttributes().Any(e => e.AttributeClass == type))
                             {
                                 return false;
                             }
                         }
                     }
-
-                    used = true;
-                    break;
                 }
+
+                used = true;
+                break;
             }
         }
         else
         {
-            used = references.Any(r => r.Locations.Any(l => l.Location.IsInSource));
+            used = HasSourceReference(references);
         }
 
-        // Если статический класс — ищем использование его публичных методов
         if (!used && type is { IsStatic: true, TypeKind: TypeKind.Class })
         {
-            foreach (var member in type.GetMembers().OfType<IMethodSymbol>().Where(m => m.IsAccessibilityAllow()))
+            var methods = type.GetMembers().OfType<IMethodSymbol>().Where(m => m.IsAccessibilityAllow()).ToImmutableArray();
+            if (methods.Length > 0)
             {
-                var methodReferences = await SymbolFinder.FindReferencesAsync(member, solution);
-                if (methodReferences.Any(r => r.Locations.Any(l => l.Location.IsInSource)))
+                await PrefetchReferencesAsync(projectData, methods.Cast<ISymbol>().ToImmutableArray(), token).ConfigureAwait(false);
+
+                foreach (var member in methods)
                 {
-                    used = true;
-                    break;
+                    token.ThrowIfCancellationRequested();
+
+                    var methodReferences = await projectData.GetReferencesAsync(member, token).ConfigureAwait(false);
+                    if (HasSourceReference(methodReferences))
+                    {
+                        used = true;
+                        break;
+                    }
                 }
             }
         }
 
         if (!used)
         {
-            foreach (var field in type.GetMembers().OfType<IFieldSymbol>().Where(f => f.IsAccessibilityAllow() && f.IsStatic))
+            var fields = type.GetMembers().OfType<IFieldSymbol>().Where(f => f.IsAccessibilityAllow() && f.IsStatic).ToImmutableArray();
+            if (fields.Length > 0)
             {
-                var fieldReferences = await SymbolFinder.FindReferencesAsync(field, solution);
-                if (fieldReferences.Any(r => r.Locations.Any(l => l.Location.IsInSource)))
+                await PrefetchReferencesAsync(projectData, fields.Cast<ISymbol>().ToImmutableArray(), token).ConfigureAwait(false);
+
+                foreach (var field in fields)
                 {
-                    used = true;
-                    break;
+                    token.ThrowIfCancellationRequested();
+
+                    var fieldReferences = await projectData.GetReferencesAsync(field, token).ConfigureAwait(false);
+                    if (HasSourceReference(fieldReferences))
+                    {
+                        used = true;
+                        break;
+                    }
                 }
             }
         }
 
         return used;
+    }
+
+    private static bool HasSourceReference(ImmutableArray<ReferencedSymbol> references)
+    {
+        return !references.IsDefaultOrEmpty && references.Any(r => r.Locations.Any(l => l.Location.IsInSource));
+    }
+
+    private async Task PrefetchReferencesAsync(AnalyzerProjectData projectData, ImmutableArray<ISymbol> symbols, CancellationToken token)
+    {
+        if (symbols.IsDefaultOrEmpty)
+        {
+            return;
+        }
+
+        var toFetch = symbols.Where(symbol => !projectData.HasCachedReferences(symbol)).ToImmutableArray();
+        if (toFetch.IsDefaultOrEmpty)
+        {
+            return;
+        }
+
+        var references = await SymbolFinder.FindReferencesAsync(toFetch, projectData.Solution, projectData.SourceDocuments, cancellationToken: token).ConfigureAwait(false);
+
+        var grouped = references
+            .GroupBy(r => r.Definition, SymbolEqualityComparer.Default)
+            .ToDictionary(g => g.Key, g => g.ToImmutableArray(), SymbolEqualityComparer.Default);
+
+        foreach (var pair in grouped)
+        {
+            projectData.StoreReferences(pair.Key, pair.Value);
+        }
+
+        foreach (var symbol in toFetch)
+        {
+            if (!grouped.ContainsKey(symbol))
+            {
+                projectData.StoreReferences(symbol, ImmutableArray<ReferencedSymbol>.Empty);
+            }
+        }
     }
 }
