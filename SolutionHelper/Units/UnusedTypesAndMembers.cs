@@ -27,7 +27,7 @@ namespace SolutionHelper.Units
                 new AttributeReflectionUsageAnalyzer(),
                 new AttributedMemberAnalyzer(),
                 new XamlMemberUsageCollector(),
-                new MemberUsageAnalyzer(),
+                new DocumentUsageAnalyzer(),
                 new DependencyPropertyAnalyzer(),
                 new AspNetControllerAnalyzer(),
                 new PrepareDataAnalyzer(),
