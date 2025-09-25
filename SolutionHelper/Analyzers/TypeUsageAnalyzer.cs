@@ -44,6 +44,8 @@ public class TypeUsageAnalyzer : AbstractAnalyzerEx<INamedTypeSymbol>
         var used = false;
         var solution = projectData.Solution;
 
+        var allProjects = type.DeclaredAccessibility!=Microsoft.CodeAnalysis.Accessibility.Private?  projectData.Data.AnalyzedProjects: [projectData];
+
         var references = await projectData.GetReferencesAsync(type, token).ConfigureAwait(false);
         if (type.Name.EndsWith("Attribute") && type.BaseTypes().Any(e => e.ToDisplayString() == "System.Attribute"))
         {
@@ -100,22 +102,55 @@ public class TypeUsageAnalyzer : AbstractAnalyzerEx<INamedTypeSymbol>
             used = HasSourceReference(references);
         }
 
+        if (!used)
+        {
+            var constructors = type.InstanceConstructors
+                .Where(IsConstructorAccessible)
+                .Cast<ISymbol>()
+                .ToImmutableArray();
+
+            if (!constructors.IsDefaultOrEmpty)
+            {
+                foreach (var constructor in constructors)
+                {
+                    token.ThrowIfCancellationRequested();
+
+                    foreach (var project in allProjects)
+                    {
+                        await PrefetchReferencesAsync(project, constructors, token).ConfigureAwait(false);
+                        var constructorReferences = await project.GetReferencesAsync(constructor, token).ConfigureAwait(false);
+                        if (HasSourceReference(constructorReferences))
+                        {
+                            used = true;
+                            break;
+                        }
+                    }
+                    
+                }
+            }
+        }
+
+
         if (!used && type is { IsStatic: true, TypeKind: TypeKind.Class })
         {
             var methods = type.GetMembers().OfType<IMethodSymbol>().Where(m => m.IsAccessibilityAllow()).ToImmutableArray();
             if (methods.Length > 0)
             {
-                await PrefetchReferencesAsync(projectData, methods.Cast<ISymbol>().ToImmutableArray(), token).ConfigureAwait(false);
-
-                foreach (var member in methods)
+                foreach (var project in allProjects)
                 {
-                    token.ThrowIfCancellationRequested();
+                    await PrefetchReferencesAsync(project, methods.Cast<ISymbol>().ToImmutableArray(), token)
+                        .ConfigureAwait(false);
 
-                    var methodReferences = await projectData.GetReferencesAsync(member, token).ConfigureAwait(false);
-                    if (HasSourceReference(methodReferences))
+                    foreach (var member in methods)
                     {
-                        used = true;
-                        break;
+                        token.ThrowIfCancellationRequested();
+
+                        var methodReferences = await project.GetReferencesAsync(member, token).ConfigureAwait(false);
+                        if (HasSourceReference(methodReferences))
+                        {
+                            used = true;
+                            break;
+                        }
                     }
                 }
             }
@@ -126,23 +161,40 @@ public class TypeUsageAnalyzer : AbstractAnalyzerEx<INamedTypeSymbol>
             var fields = type.GetMembers().OfType<IFieldSymbol>().Where(f => f.IsAccessibilityAllow() && f.IsStatic).ToImmutableArray();
             if (fields.Length > 0)
             {
-                await PrefetchReferencesAsync(projectData, fields.Cast<ISymbol>().ToImmutableArray(), token).ConfigureAwait(false);
-
-                foreach (var field in fields)
+                foreach (var project in allProjects)
                 {
-                    token.ThrowIfCancellationRequested();
+                    await PrefetchReferencesAsync(project, fields.Cast<ISymbol>().ToImmutableArray(), token).ConfigureAwait(false);
 
-                    var fieldReferences = await projectData.GetReferencesAsync(field, token).ConfigureAwait(false);
-                    if (HasSourceReference(fieldReferences))
+                    foreach (var field in fields)
                     {
-                        used = true;
-                        break;
+                        token.ThrowIfCancellationRequested();
+
+                        var fieldReferences = await project.GetReferencesAsync(field, token).ConfigureAwait(false);
+                        if (HasSourceReference(fieldReferences))
+                        {
+                            used = true;
+                            break;
+                        }
                     }
                 }
             }
         }
         
         return used;
+    }
+
+    private static bool IsConstructorAccessible(IMethodSymbol constructor)
+    {
+        return constructor.DeclaredAccessibility switch
+        {
+            Microsoft.CodeAnalysis.Accessibility.Public or
+                Microsoft.CodeAnalysis.Accessibility.Internal or
+                Microsoft.CodeAnalysis.Accessibility.Protected or
+                Microsoft.CodeAnalysis.Accessibility.ProtectedOrInternal or
+                Microsoft.CodeAnalysis.Accessibility.ProtectedAndInternal or
+                Microsoft.CodeAnalysis.Accessibility.NotApplicable => true,
+            _ => false,
+        };
     }
 
     private static bool HasSourceReference(ImmutableArray<ReferencedSymbol> references)
