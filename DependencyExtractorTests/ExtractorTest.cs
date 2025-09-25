@@ -54,7 +54,6 @@ namespace DependencyExtractorTests
 
             var remove = """
                          SolutionHelper.Infrastructure.NamedTypeSymbolDisplayStringComparer.UnusedNestedClass
-                         SolutionHelper.Samples.DummyContainer
                          SolutionHelper.Samples.UnusedStaticClass
                          SolutionHelper.Infrastructure.XamlDataContextUsage.BindingInfo.EqualityContract
                          SolutionHelper.Samples.DummyMemberSampleRecord.UnusedField
@@ -84,6 +83,7 @@ namespace DependencyExtractorTests
                          SolutionHelper.Samples.DummyContainer.DummyMemberSampleStruct
                          SolutionHelper.Samples.DummyContainer.CollectByAttribute
                          SolutionHelper.Samples.DummyContainer.DummySampleDelegate
+                         SolutionHelper.Infrastructure.XamlDocumentCache.Clear()
                          """.Split(Environment.NewLine);
 
             var notfound = new List<string>();

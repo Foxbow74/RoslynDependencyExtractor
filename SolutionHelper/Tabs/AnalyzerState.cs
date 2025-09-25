@@ -8,34 +8,27 @@ namespace SolutionHelper.Tabs;
 
 public static class AnalyzerState
 {
-    public static DispatcherTimer _timer;
+    private static readonly DispatcherTimer _timer;
 
     public static ConcurrentSymbolHashSet<INamedTypeSymbol> UsedTypes { get; } = new();
     
     public static ConcurrentSymbolHashSet<ISymbol> UsedMembers { get; } = new();
 
-    public static ConcurrentSymbolHashSet<INamedTypeSymbol> UsedAsAssignableFrom { get; } = new();
+    public static ConcurrentSymbolHashSet<INamedTypeSymbol> UsedAsAssignableFrom { get; } = [];
 
-    public static ConcurrentSymbolHashSet<INamedTypeSymbol> UsedAsSubclassOf { get; } = new();
+    public static ConcurrentSymbolHashSet<INamedTypeSymbol> UsedAsSubclassOf { get; } = [];
 
     private static readonly Dictionary<WorkspaceViewModel, AnalyzerWorkspaceData> _datas = [];
 
-    private static ConcurrentDictionary<ITypeSymbol, ITypeSymbol> _baseTypes = [];
+    private static readonly ConcurrentDictionary<ITypeSymbol, ITypeSymbol> _baseTypes = [];
 
     public static void RegisterBaseType(INamedTypeSymbol type, INamedTypeSymbol baseType)
     {
-        Debug.Assert(type != baseType);
         Debug.Assert(type != null);
         Debug.Assert(baseType != null);
+        Debug.Assert(type.ToDisplayString() != baseType.ToDisplayString());
 
-        if (_baseTypes.TryAdd(type, baseType))
-        {
-
-        }
-        else
-        {
-
-        }
+        _baseTypes.TryAdd(type, baseType);
     }
 
     public static ITypeSymbol? GetBaseType(this ITypeSymbol type)

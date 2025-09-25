@@ -103,33 +103,33 @@ public class AnalyzerWorkspaceData : NotifierBase
     {
         if (symbol == null) throw new ArgumentNullException(nameof(symbol));
 
-        if (symbol.IsName("UseMemberAttribute"))
-        {
-
-        }
-        if (symbol.IsName("NotifyPropertyChangedInvocator"))
+        if (symbol.IsName("DummyContainer"))
         {
 
         }
 
         if (symbol is INamedTypeSymbol nt)
         {
-            UsedTypes.Add(nt);
-            AnalyzerState.UsedTypes.Add(nt);
-
-            if (nt.IsRecord)
+            if (UsedTypes.Add(nt))
             {
-                foreach (var member in nt.GetMembers().OfType<IMethodSymbol>())
+                AnalyzerState.UsedTypes.Add(nt);
+
+                if (nt.IsRecord)
                 {
-                    AddUsed(member);
+                    foreach (var member in nt.GetMembers().OfType<IMethodSymbol>())
+                    {
+                        AddUsed(member);
+                    }
                 }
             }
         }
         else
         {
-            AddUsed(symbol.ContainingType); // если используется member типа то ииспользуется и сам тип
-            UsedMembers.Add(symbol);
-            AnalyzerState.UsedMembers.Add(symbol);
+            if (UsedMembers.Add(symbol))
+            {
+                AddUsed(symbol.ContainingType); // если используется member типа то используется и сам тип
+                AnalyzerState.UsedMembers.Add(symbol);
+            }
         }
 
     }

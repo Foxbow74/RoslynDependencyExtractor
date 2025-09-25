@@ -1,6 +1,7 @@
 ﻿using Microsoft.CodeAnalysis;
 using SolutionHelper.Tabs;
 using System.IO;
+using System.Runtime.CompilerServices;
 
 namespace SolutionHelper.Infrastructure;
 
@@ -312,11 +313,19 @@ public static class RoslynExtensions
         return symbols;
     }
 
+#if DEBUG
     public static bool IsName(this ISymbol? symbol, string expected)
     {
         if(symbol==null) return false;
         if (symbol.ToDisplayString().Contains(expected)) return true;
         return false;
     }
+#else 
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public static bool IsName(this ISymbol? symbol, string expected)
+    {
+        return false;
+    }
+#endif
 
 }

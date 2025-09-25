@@ -1,4 +1,5 @@
 ﻿using SolutionHelper.Analyzers;
+using SolutionHelper.Tabs;
 using System.ComponentModel;
 using System.Diagnostics;
 
@@ -83,35 +84,44 @@ public class AnalyzerBundle : NotifierBase
 
         foreach (var workspaceData in datas)
         {
-            await RunAnalizer(analyzer, progress, token,workspaceData);
+            await RunAnalizer(analyzer, token,workspaceData);
         }
     }
 
-    private async Task RunAnalizer(IAnalyzerEx analyzer, IProgress<(IAnalyzerEx, string)> progress, CancellationToken token, AnalyzerWorkspaceData workspaceData)
+    private async Task RunAnalizer(IAnalyzerEx analyzer, CancellationToken token, AnalyzerWorkspaceData workspaceData)
     {
         var sw = Stopwatch.StartNew();
 
-        var lst = workspaceData.AnalyzedProjects.Where(e => !e.IsAnalyzerDone(analyzer)).ToList();
-        analyzer.Init(lst, token);
+        var usedTypesCount = AnalyzerState.UsedTypes.Count;
+        var usedMembersCount = AnalyzerState.UsedMembers.Count;
 
-        //Trace.WriteLine((analyzer, $"begin {sw.Elapsed.TotalHours:00}:{sw.Elapsed.Minutes:00}:{sw.Elapsed.Seconds:00}"));
+        var lst = workspaceData.AnalyzedProjects.Where(e => !e.IsAnalyzerDone(analyzer)).ToList();
+
+        foreach (var projectData in lst)
+        {
+            projectData.HeaderedData?.Progress.Report("(wait...)");
+        }
+
+        analyzer.Init(lst, token);
 
         await Parallel.ForEachAsync(Enumerable.Range(0, analyzer.Pages), new ParallelOptions { MaxDegreeOfParallelism = Degree, CancellationToken = token }, async (i, ct) =>
         {
-            await ProcessAnalyzerExAsync(analyzer, progress, ct, i);
+            await ProcessAnalyzerExAsync(analyzer, ct, i);
         });
 
         lst.ForEach(p=>p.SetAnalyzerDone(analyzer));
 
-        if (sw.Elapsed.TotalSeconds >= 1)
+        var usedTypesFound = AnalyzerState.UsedTypes.Count - usedTypesCount;
+        var usedMembersFound = AnalyzerState.UsedMembers.Count - usedMembersCount;
+        
+        if (sw.Elapsed.TotalSeconds >= 1 || usedMembersFound>0 || usedTypesCount>0)
         {
-            Trace.WriteLine($"{analyzer.Name}, {workspaceData.WorkspaceViewModel.Title}, takes {sw.Elapsed.TotalHours:00}:{sw.Elapsed.Minutes:00}:{sw.Elapsed.Seconds:00}");
+            Trace.WriteLine($"{analyzer.Name}, {workspaceData.WorkspaceViewModel.Title}, takes {sw.Elapsed.TotalHours:00}:{sw.Elapsed.Minutes:00}:{sw.Elapsed.Seconds:00}, found {usedTypesFound} types, {usedMembersFound} members");
         }
     }
 
-    private static async Task ProcessAnalyzerExAsync(IAnalyzerEx analyzer, IProgress<(IAnalyzerEx, string)> progress, CancellationToken token, int i)
+    private static async Task ProcessAnalyzerExAsync(IAnalyzerEx analyzer, CancellationToken token, int i)
     {
         await analyzer.Process(i, token);
-            //progress.Report((analyzer, $"process: {analyzer.Current}/{analyzer.Total}"));
     }
 }

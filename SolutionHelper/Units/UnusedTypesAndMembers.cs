@@ -15,27 +15,27 @@ namespace SolutionHelper.Units
             Analyzers =
             [
                 new TypeSymbolCollector(),
+                new MembersCollector(),
+                new DocumentUsageAnalyzer(),
+                new AppConfigTypeUsageCollector(),
+                new XamlTypeUsageCollector(),
+                new TypeExceptionUsageAnalyzer(),
+                new AspNetControllerAnalyzer(),
+                new TypeReflectionUsageAnalyzer(),
+                new PrepareDataAnalyzer(),
+
                 new AttributedTypesAnalyzer(),
                 new TypeReflectionCollector("Assignable From Collector", nameof(Type.IsAssignableFrom), AnalyzerState.UsedAsAssignableFrom),
                 new TypeReflectionCollector("Subclass Of Collector", nameof(Type.IsSubclassOf), AnalyzerState.UsedAsSubclassOf),
-                new TypeReflectionUsageAnalyzer(),
-                new XamlTypeUsageCollector(),
-                new AppConfigTypeUsageCollector(),
-                new TypeExceptionUsageAnalyzer(),
+                
                 new TypeUsageAnalyzer(),
-                new MembersCollector(),
                 new AttributeReflectionUsageAnalyzer(),
                 new AttributedMemberAnalyzer(),
                 new XamlMemberUsageCollector(),
-                new DocumentUsageAnalyzer(),
                 new DependencyPropertyAnalyzer(),
-                new AspNetControllerAnalyzer(),
                 new PrepareDataAnalyzer(),
                 new FinalReportGenerator()
             ];
-
-
         }
-
     }
 }

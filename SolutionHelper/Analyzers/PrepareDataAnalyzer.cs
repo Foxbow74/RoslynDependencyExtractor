@@ -6,7 +6,7 @@ namespace SolutionHelper.Analyzers;
 
 public class PrepareDataAnalyzer : AbstractAnalyzerEx<INamedTypeSymbol>
 {
-    public override string Name => "Add used for derivaed Analyzer";
+    public override string Name => "Add used for base types Analyzer";
 
     protected override IEnumerable<(AnalyzerProjectData, INamedTypeSymbol[])> SlicePortions(
         IEnumerable<AnalyzerProjectData> projectDatas)
