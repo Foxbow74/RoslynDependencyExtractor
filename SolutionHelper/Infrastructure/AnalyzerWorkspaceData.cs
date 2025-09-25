@@ -127,6 +127,7 @@ public class AnalyzerWorkspaceData : NotifierBase
         }
         else
         {
+            AddUsed(symbol.ContainingType); // если используется member типа то ииспользуется и сам тип
             UsedMembers.Add(symbol);
             AnalyzerState.UsedMembers.Add(symbol);
         }

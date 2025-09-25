@@ -16,8 +16,8 @@ namespace SolutionHelper.Units
             [
                 new TypeSymbolCollector(),
                 new AttributedTypesAnalyzer(),
-                new TypeReflectionCollector("Assignable From Collector", nameof(System.Type.IsAssignableFrom), AnalyzerState.UsedAsAssignableFrom),
-                new TypeReflectionCollector("Subclass Of Collector", nameof(System.Type.IsSubclassOf), AnalyzerState.UsedAsSubclassOf),
+                new TypeReflectionCollector("Assignable From Collector", nameof(Type.IsAssignableFrom), AnalyzerState.UsedAsAssignableFrom),
+                new TypeReflectionCollector("Subclass Of Collector", nameof(Type.IsSubclassOf), AnalyzerState.UsedAsSubclassOf),
                 new TypeReflectionUsageAnalyzer(),
                 new XamlTypeUsageCollector(),
                 new AppConfigTypeUsageCollector(),
@@ -30,6 +30,7 @@ namespace SolutionHelper.Units
                 new MemberUsageAnalyzer(),
                 new DependencyPropertyAnalyzer(),
                 new AspNetControllerAnalyzer(),
+                new PrepareDataAnalyzer(),
                 new FinalReportGenerator()
             ];
 

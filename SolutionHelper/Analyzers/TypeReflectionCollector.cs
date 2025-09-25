@@ -1,9 +1,5 @@
-using System.Collections.Generic;
-using System.Threading;
-using System.Threading.Tasks;
 using Microsoft.CodeAnalysis;
 using SolutionHelper.Infrastructure;
-using SolutionHelper.Tabs;
 
 namespace SolutionHelper.Analyzers;
 
@@ -31,11 +27,15 @@ public class TypeReflectionCollector : AbstractAnalyzerEx<Document>
         return SliceBy(projectDatas, d => d.SourceDocuments);
     }
 
-    protected override Task Process(
+    protected override async Task Process(
         AnalyzerProjectData projectData,
         Document[] documents,
         CancellationToken token)
     {
-        return ReflectionInvocationSearch.CollectTypesAsync(documents, _methodName, _target, token);
+        await ReflectionInvocationSearch.CollectTypesAsync(documents, _methodName, _target, token);
+        foreach (var symbol in _target)
+        {
+            projectData.AddUsed(symbol);
+        }
     }
 }

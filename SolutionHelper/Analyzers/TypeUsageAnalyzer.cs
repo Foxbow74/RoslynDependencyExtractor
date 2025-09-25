@@ -2,7 +2,6 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.FindSymbols;
 using System.Collections.Immutable;
-using System.Linq;
 using SolutionHelper.Infrastructure;
 using SolutionHelper.Tabs;
 
@@ -37,6 +36,11 @@ public class TypeUsageAnalyzer : AbstractAnalyzerEx<INamedTypeSymbol>
 
     private async Task<bool> IsUsed(AnalyzerProjectData projectData, INamedTypeSymbol type, CancellationToken token)
     {
+        if (type.IsName("NopAction"))
+        {
+
+        }
+
         var used = false;
         var solution = projectData.Solution;
 
@@ -137,7 +141,7 @@ public class TypeUsageAnalyzer : AbstractAnalyzerEx<INamedTypeSymbol>
                 }
             }
         }
-
+        
         return used;
     }
 
