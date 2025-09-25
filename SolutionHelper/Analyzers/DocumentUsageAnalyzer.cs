@@ -1,0 +1,290 @@
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+using SolutionHelper.Infrastructure;
+
+namespace SolutionHelper.Analyzers;
+
+public class DocumentUsageAnalyzer : AbstractAnalyzerEx<Document>
+{
+    public override string Name => "Document Usage";
+
+    protected override IEnumerable<(AnalyzerProjectData, Document[])> SlicePortions(IEnumerable<AnalyzerProjectData> projectDatas)
+    {
+        return SliceBy(projectDatas, d => d.SourceDocuments, 5);
+    }
+
+    protected override async Task Process(AnalyzerProjectData projectData, Document[] documents, CancellationToken token)
+    {
+        foreach (var document in documents)
+        {
+            if (token.IsCancellationRequested)
+            {
+                return;
+            }
+
+            var root = await document.GetSyntaxRootAsync(token).ConfigureAwait(false);
+            if (root is null)
+            {
+                continue;
+            }
+
+            var semanticModel = await document.GetSemanticModelAsync(token).ConfigureAwait(false);
+            if (semanticModel is null)
+            {
+                continue;
+            }
+
+            var walker = new DocumentUsageWalker(projectData, semanticModel, token);
+            walker.Visit(root);
+        }
+
+        AddProgress(documents.Length, projectData);
+    }
+
+    private sealed class DocumentUsageWalker : CSharpSyntaxWalker
+    {
+        private readonly AnalyzerProjectData _projectData;
+        private readonly SemanticModel _semanticModel;
+        private readonly CancellationToken _token;
+
+        public DocumentUsageWalker(AnalyzerProjectData projectData, SemanticModel semanticModel, CancellationToken token)
+            : base(SyntaxWalkerDepth.Token)
+        {
+            _projectData = projectData;
+            _semanticModel = semanticModel;
+            _token = token;
+        }
+
+        public override void Visit(SyntaxNode? node)
+        {
+            if (node is null || _token.IsCancellationRequested)
+            {
+                return;
+            }
+
+            if (node is TypeSyntax typeSyntax)
+            {
+                ProcessTypeSyntax(typeSyntax);
+            }
+
+            base.Visit(node);
+        }
+
+        public override void VisitInvocationExpression(InvocationExpressionSyntax node)
+        {
+            if (_token.IsCancellationRequested)
+            {
+                return;
+            }
+
+            AddSymbolInfo(_semanticModel.GetSymbolInfo(node, _token));
+
+            base.VisitInvocationExpression(node);
+        }
+
+        public override void VisitObjectCreationExpression(ObjectCreationExpressionSyntax node)
+        {
+            if (_token.IsCancellationRequested)
+            {
+                return;
+            }
+
+            AddSymbolInfo(_semanticModel.GetSymbolInfo(node, _token));
+            var typeInfo = _semanticModel.GetTypeInfo(node, _token);
+            AddTypeSymbol(typeInfo.Type);
+            AddTypeSymbol(typeInfo.ConvertedType);
+
+            base.VisitObjectCreationExpression(node);
+        }
+
+        public override void VisitImplicitObjectCreationExpression(ImplicitObjectCreationExpressionSyntax node)
+        {
+            if (_token.IsCancellationRequested)
+            {
+                return;
+            }
+
+            AddSymbolInfo(_semanticModel.GetSymbolInfo(node, _token));
+            var typeInfo = _semanticModel.GetTypeInfo(node, _token);
+            AddTypeSymbol(typeInfo.Type);
+            AddTypeSymbol(typeInfo.ConvertedType);
+
+            base.VisitImplicitObjectCreationExpression(node);
+        }
+
+        public override void VisitMemberAccessExpression(MemberAccessExpressionSyntax node)
+        {
+            if (_token.IsCancellationRequested)
+            {
+                return;
+            }
+
+            AddSymbolInfo(_semanticModel.GetSymbolInfo(node, _token));
+
+            base.VisitMemberAccessExpression(node);
+        }
+
+        public override void VisitMemberBindingExpression(MemberBindingExpressionSyntax node)
+        {
+            if (_token.IsCancellationRequested)
+            {
+                return;
+            }
+
+            AddSymbolInfo(_semanticModel.GetSymbolInfo(node, _token));
+
+            base.VisitMemberBindingExpression(node);
+        }
+
+        public override void VisitElementAccessExpression(ElementAccessExpressionSyntax node)
+        {
+            if (_token.IsCancellationRequested)
+            {
+                return;
+            }
+
+            AddSymbolInfo(_semanticModel.GetSymbolInfo(node, _token));
+
+            base.VisitElementAccessExpression(node);
+        }
+
+        public override void VisitIdentifierName(IdentifierNameSyntax node)
+        {
+            if (_token.IsCancellationRequested)
+            {
+                return;
+            }
+
+            AddSymbolInfo(_semanticModel.GetSymbolInfo(node, _token));
+
+            base.VisitIdentifierName(node);
+        }
+
+        public override void VisitGenericName(GenericNameSyntax node)
+        {
+            if (_token.IsCancellationRequested)
+            {
+                return;
+            }
+
+            AddSymbolInfo(_semanticModel.GetSymbolInfo(node, _token));
+
+            base.VisitGenericName(node);
+        }
+
+        public override void VisitConstructorInitializer(ConstructorInitializerSyntax node)
+        {
+            if (_token.IsCancellationRequested)
+            {
+                return;
+            }
+
+            AddSymbolInfo(_semanticModel.GetSymbolInfo(node, _token));
+
+            base.VisitConstructorInitializer(node);
+        }
+
+        public override void VisitAttribute(AttributeSyntax node)
+        {
+            if (_token.IsCancellationRequested)
+            {
+                return;
+            }
+
+            AddSymbolInfo(_semanticModel.GetSymbolInfo(node, _token));
+
+            base.VisitAttribute(node);
+        }
+
+        private void ProcessTypeSyntax(TypeSyntax node)
+        {
+            var typeInfo = _semanticModel.GetTypeInfo(node, _token);
+            AddTypeSymbol(typeInfo.Type);
+            AddTypeSymbol(typeInfo.ConvertedType);
+        }
+
+        private void AddSymbolInfo(SymbolInfo symbolInfo)
+        {
+            if (TryAddSymbol(symbolInfo.Symbol))
+            {
+                return;
+            }
+
+            foreach (var candidate in symbolInfo.CandidateSymbols)
+            {
+                if (TryAddSymbol(candidate))
+                {
+                    return;
+                }
+            }
+        }
+
+        private bool TryAddSymbol(ISymbol? symbol)
+        {
+            switch (symbol)
+            {
+                case null:
+                    return false;
+                case ITypeSymbol typeSymbol:
+                    return AddTypeSymbol(typeSymbol);
+            }
+
+            if (_projectData.AddMember(symbol, _projectData.Data.AllMembers))
+            {
+                return true;
+            }
+
+            if (symbol is IMethodSymbol { MethodKind: MethodKind.Constructor } constructor)
+            {
+                if (AddTypeSymbol(constructor.ContainingType))
+                {
+                    return true;
+                }
+            }
+
+            return AddTypeSymbol(symbol.ContainingType);
+        }
+
+        private bool AddTypeSymbol(ITypeSymbol? typeSymbol)
+        {
+            switch (typeSymbol)
+            {
+                case null:
+                    return false;
+                case IArrayTypeSymbol arrayType:
+                    return AddTypeSymbol(arrayType.ElementType);
+                case IPointerTypeSymbol pointerType:
+                    return AddTypeSymbol(pointerType.PointedAtType);
+                case INamedTypeSymbol { SpecialType: SpecialType.System_Void }:
+                    return false;
+                case INamedTypeSymbol namedType:
+                    return AddNamedType(namedType);
+                default:
+                    return false;
+            }
+        }
+
+        private bool AddNamedType(INamedTypeSymbol namedType)
+        {
+            if (namedType.TypeKind == TypeKind.Error || namedType.TypeKind == TypeKind.TypeParameter)
+            {
+                return false;
+            }
+
+            _projectData.AddUsed(namedType);
+
+            if (!SymbolEqualityComparer.Default.Equals(namedType, namedType.OriginalDefinition))
+            {
+                _projectData.AddUsed(namedType.OriginalDefinition);
+            }
+
+            foreach (var typeArgument in namedType.TypeArguments)
+            {
+                AddTypeSymbol(typeArgument);
+            }
+
+            return true;
+        }
+    }
+}
