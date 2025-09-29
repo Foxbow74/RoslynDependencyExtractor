@@ -37,18 +37,18 @@ public class AttributedMemberAnalyzer : AbstractAnalyzerEx<ISymbol>
 
             foreach (var attr in attrs)
             {
-                projectData.AddUsed(attr);
+                projectData.Data.AddUsed(attr);
 
                 if (usedImplicitly.Contains(attr.Name))
                 {
-                    projectData.AddUsed(symbol);
+                    projectData.Data.AddUsed(symbol);
                 }
 
                 foreach (var attrBaseType in attr.BaseTypes())
                 {
                     if (usedImplicitly.Contains(attrBaseType.Name))
                     {
-                        projectData.AddUsed(symbol);
+                        projectData.Data.AddUsed(symbol);
                     }
                 }
             }

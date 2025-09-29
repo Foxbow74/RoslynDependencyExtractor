@@ -61,7 +61,7 @@ public class HeaderedData : NotifierBase, IHasTick
 
     public void Report()
     {
-        Dispatcher.Invoke(() =>
+        Dispatcher.BeginInvoke(() =>
         {
             UpdateState();
 

@@ -49,16 +49,16 @@ public class AttributeReflectionUsageAnalyzer : AbstractAnalyzerEx<Document>
 
                 if (attributeType == null || !processed.Add(attributeType)) continue;
 
-                projectData.AddUsed(attributeType);
+                projectData.Data.AddUsed(attributeType);
 
                 foreach (var member in projectData.AllMembers)
                 {
                     if (member.GetAttributes().Any(a => SymbolEqualityComparer.Default.Equals(a.AttributeClass, attributeType)))
                     {
-                        projectData.AddUsed(member);
+                        projectData.Data.AddUsed(member);
                         if (member.ContainingType is { } ct)
                         {
-                            projectData.AddUsed(ct);
+                            projectData.Data.AddUsed(ct);
                         }
                     }
                 }

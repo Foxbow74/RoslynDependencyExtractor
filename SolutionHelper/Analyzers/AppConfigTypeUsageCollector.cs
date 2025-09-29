@@ -31,7 +31,7 @@ public class AppConfigTypeUsageCollector : AbstractAnalyzerEx<string>
                     if (typeSymbol != null)
                     {
 
-                        projectData.AddUsed(typeSymbol);
+                        projectData.Data.AddUsed(typeSymbol);
                         break;
                     }
                 }

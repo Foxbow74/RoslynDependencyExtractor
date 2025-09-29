@@ -24,7 +24,7 @@ public static class MemberUsageHelper
 
         if (allMembers.Contains(symbol))
         {
-            projectData.AddUsed(symbol);
+            projectData.Data.AddUsed(symbol);
             return true;
         }
 
@@ -32,7 +32,7 @@ public static class MemberUsageHelper
         {
             if (projectData.AddField(od, allMembers))
             {
-                projectData.AddUsed(symbol);
+                projectData.Data.AddUsed(symbol);
                 return true;
             }
         }
@@ -52,31 +52,31 @@ public static class MemberUsageHelper
 
             if (allMembers.Contains(symbol))
             {
-                projectData.AddUsed(symbol);
+                projectData.Data.AddUsed(symbol);
                 return true;
             }
 
             if (symbol.OverriddenMethod is { } om && projectData.AddMethod(om, allMembers))
             {
-                projectData.AddUsed(symbol);
+                projectData.Data.AddUsed(symbol);
                 return true;
             }
 
             if (symbol.OriginalDefinition is { } od && od != symbol && projectData.AddMethod(od, allMembers))
             {
-                projectData.AddUsed(symbol);
+                projectData.Data.AddUsed(symbol);
                 return true;
             }
 
             if (symbol.ReducedFrom is { } red && projectData.AddMethod(red, allMembers))
             {
-                projectData.AddUsed(symbol);
+                projectData.Data.AddUsed(symbol);
                 return true;
             }
 
             if (symbol.ConstructedFrom is { } cf && cf != symbol && projectData.AddMethod(cf, allMembers))
             {
-                projectData.AddUsed(symbol);
+                projectData.Data.AddUsed(symbol);
                 return true;
             }
 
@@ -98,7 +98,7 @@ public static class MemberUsageHelper
 
             if (symbol.OverriddenProperty is { } op && projectData.AddProperty(op, allMembers))
             {
-                projectData.AddUsed(symbol);
+                projectData.Data.AddUsed(symbol);
                 return true;
             }
 
@@ -107,13 +107,13 @@ public static class MemberUsageHelper
 
             if (allMembers.Contains(symbol))
             {
-                projectData.AddUsed(symbol);
+                projectData.Data.AddUsed(symbol);
                 return true;
             }
 
             if (symbol.OriginalDefinition is { } od && od != symbol && projectData.AddProperty(od, allMembers))
             {
-                projectData.AddUsed(symbol);
+                projectData.Data.AddUsed(symbol);
                 return true;
             }
         }

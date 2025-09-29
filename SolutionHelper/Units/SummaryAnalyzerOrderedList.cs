@@ -4,19 +4,22 @@ using SolutionHelper.Tabs;
 
 namespace SolutionHelper.Units
 {
-    public class UnusedTypesAndMembers
+    public class SummaryAnalyzerOrderedList
     {
         public CancellationTokenSource CancelationTokenSource { get; } = new();
 
         public IAnalyzerEx[] Analyzers { get; }
 
-        public UnusedTypesAndMembers()
+        public SummaryAnalyzerOrderedList()
         {
             Analyzers =
             [
                 new TypeSymbolCollector(),
                 new MembersCollector(),
+
                 new DocumentUsageAnalyzer(),
+                
+
                 new AppConfigTypeUsageCollector(),
                 new XamlTypeUsageCollector(),
                 new TypeExceptionUsageAnalyzer(),
@@ -27,12 +30,14 @@ namespace SolutionHelper.Units
                 new AttributedTypesAnalyzer(),
                 new TypeReflectionCollector("Assignable From Collector", nameof(Type.IsAssignableFrom), AnalyzerState.UsedAsAssignableFrom),
                 new TypeReflectionCollector("Subclass Of Collector", nameof(Type.IsSubclassOf), AnalyzerState.UsedAsSubclassOf),
-                
+
                 new TypeUsageAnalyzer(),
+
                 new AttributeReflectionUsageAnalyzer(),
                 new AttributedMemberAnalyzer(),
                 new XamlMemberUsageCollector(),
                 new DependencyPropertyAnalyzer(),
+                
                 new PrepareDataAnalyzer(),
                 new FinalReportGenerator()
             ];

@@ -22,7 +22,7 @@ public class AttributedTypesAnalyzer : AbstractAnalyzerEx<ISymbol>
             
             foreach (var attr in attrs)
             {
-                projectData.AddUsed(attr);
+                projectData.Data.AddUsed(attr);
             }
         }
 

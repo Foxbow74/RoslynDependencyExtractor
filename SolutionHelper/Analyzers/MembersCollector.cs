@@ -1,6 +1,7 @@
 ﻿using Microsoft.CodeAnalysis;
 using SolutionHelper.Infrastructure;
 using SolutionHelper.Tabs;
+using System.Drawing.Imaging;
 using static SolutionHelper.Infrastructure.NamedTypeSymbolDisplayStringComparer;
 
 namespace SolutionHelper.Analyzers;
@@ -28,12 +29,17 @@ public class MembersCollector : AbstractAnalyzerEx<INamedTypeSymbol>
 
         foreach (var type in items)
         {
+            if (type.IsName("SymbolStringComparer"))
+            {
+
+            }
+
             if (token.IsCancellationRequested) return;
 
             var membersOfType = type.GetMembers();
             var hasAttributedMembers = membersOfType.Any(m => m.GetAttributes().Length > 0);
 
-            if (!AnalyzerState.UsedTypes.Contains(type) && !hasAttributedMembers) continue;
+            //if (!AnalyzerState.UsedTypes.Contains(type) && !hasAttributedMembers) continue;
 
             var baseAndInterfaces = new HashSet<ISymbol>(RoslynExtensions.GetBaseMembers(type).Concat(RoslynExtensions.GetInterfacesMembers(type)), SymbolStringComparer<ISymbol>.Instance);
 
@@ -86,6 +92,12 @@ public class MembersCollector : AbstractAnalyzerEx<INamedTypeSymbol>
             // публичные свойства
             foreach (var propertyTemp in membersOfType.OfType<IPropertySymbol>())
             {
+                if (propertyTemp.IsName("UnusedInstance"))
+                {
+
+                }
+
+
                 if (propertyTemp.OverriddenProperty != null)
                 {
                     continue;

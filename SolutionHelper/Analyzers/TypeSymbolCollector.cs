@@ -23,6 +23,11 @@ public class TypeSymbolCollector : AbstractAnalyzerEx<INamedTypeSymbol>
     {
         foreach (var type in symbols)
         {
+            if (type.IsName("UnusedNestedClass"))
+            {
+
+            }
+
             if (token.IsCancellationRequested) return;
 
             if (type.GetAttributes().Any(r => ИсключенияAttributes.Contains(r.AttributeClass!.Name)))

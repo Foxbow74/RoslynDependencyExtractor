@@ -25,7 +25,7 @@ public class AspNetControllerAnalyzer : AbstractAnalyzerEx<INamedTypeSymbol>
                 if (methodSymbol.DeclaredAccessibility == Microsoft.CodeAnalysis.Accessibility.Public &&
                     methodSymbol.MethodKind == MethodKind.Ordinary)
                 {
-                    projectData.AddUsed(methodSymbol);
+                    projectData.Data.AddUsed(methodSymbol);
                 }
             }
         }

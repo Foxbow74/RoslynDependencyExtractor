@@ -16,7 +16,7 @@ public class SummaryTabViewModel : AbstractTabViewModel, IHasTick
     private bool _ran;
     private bool _done;
 
-    private readonly UnusedTypesAndMembers _unit = new();
+    private readonly SummaryAnalyzerOrderedList _unit = new();
     private readonly Dictionary<IAnalyzerEx, int> _order;
     private readonly DelegateCommand _clearCommand;
 
@@ -139,7 +139,7 @@ public class SummaryTabViewModel : AbstractTabViewModel, IHasTick
 
                 if (task.Exception != null)
                 {
-                    System.Windows.Application.Current.Dispatcher.Invoke(() =>
+                    System.Windows.Application.Current.Dispatcher.BeginInvoke(() =>
                     {
                         System.Windows.MessageBox.Show(
                             task.Exception?.GetBaseException().Message ?? "Unknown error",
@@ -152,7 +152,7 @@ public class SummaryTabViewModel : AbstractTabViewModel, IHasTick
                 else
                 {
                     _done = true;
-                    Dispatcher.Invoke(() =>
+                    Dispatcher.BeginInvoke(() =>
                     {
                         var empties = HeaderedDatas.Where(e => e.IsEmpty).ToList();
                         foreach (var data in empties)

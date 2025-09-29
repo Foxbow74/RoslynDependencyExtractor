@@ -103,7 +103,7 @@ public class AnalyzerWorkspaceData : NotifierBase
     {
         if (symbol == null) throw new ArgumentNullException(nameof(symbol));
 
-        if (symbol.IsName("DummyContainer"))
+        if (symbol.IsName("UnusedStaticClass"))
         {
 
         }

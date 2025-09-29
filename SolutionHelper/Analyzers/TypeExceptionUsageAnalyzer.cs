@@ -42,7 +42,7 @@ public class TypeExceptionUsageAnalyzer : AbstractAnalyzerEx<INamedTypeSymbol>
         {
             if (CheckИсключения(projectData, type, Исключения) || UsedAsException(projectData, type, ИсключенияCommon))
             {
-                projectData.AddUsed(type);
+                projectData.Data.AddUsed(type);
             }
         }
     }
@@ -144,7 +144,7 @@ public class TypeExceptionUsageAnalyzer : AbstractAnalyzerEx<INamedTypeSymbol>
         {
             if (CheckИсключения(projectData, bt, exceptional))
             {
-                projectData.AddUsed(type);
+                projectData.Data.AddUsed(type);
                 return true;
             }
         }

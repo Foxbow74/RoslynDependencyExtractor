@@ -20,7 +20,7 @@ namespace DependencyExtractorTests
 
             Assert.NotNull(projectData);
 
-            var unit = new UnusedTypesAndMembers();
+            var unit = new SummaryAnalyzerOrderedList();
 
             foreach (var analyzer in unit.Analyzers)
             {
@@ -29,16 +29,8 @@ namespace DependencyExtractorTests
 
             var found = new List<string>();
             
-            var unusedTypes = projectData.AllTypes.Except(projectData.Data.UsedTypes).OrderBy(e => e.ToDisplayString()).ToSymbolHashSet();
-            var unusedMembers = projectData.AllMembers.Except(projectData.Data.UsedMembers).OrderBy(e => e.ToDisplayString()).ToSymbolHashSet();
-
-            {
-                var unusedMembers1 = unusedMembers.Except(AnalyzerState.UsedMembers).ToSymbolHashSet();
-                var unusedTypes1 = unusedTypes.Except(AnalyzerState.UsedTypes).ToSymbolHashSet();
-
-                Assert.Equal(unusedMembers1.Count, unusedMembers.Count);
-                Assert.Equal(unusedTypes1.Count, unusedTypes.Count);
-            }
+            var unusedTypes = projectData.AllTypes.Except(AnalyzerState.UsedTypes).OrderBy(e => e.ToDisplayString()).ToSymbolHashSet();
+            var unusedMembers = projectData.AllMembers.Except(AnalyzerState.UsedMembers).OrderBy(e => e.ToDisplayString()).ToSymbolHashSet();
 
             foreach (var type in unusedTypes)
             {

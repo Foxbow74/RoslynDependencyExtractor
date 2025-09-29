@@ -272,11 +272,11 @@ public class DocumentUsageAnalyzer : AbstractAnalyzerEx<Document>
                 return false;
             }
 
-            _projectData.AddUsed(namedType);
+            _projectData.Data.AddUsed(namedType);
 
             if (!SymbolEqualityComparer.Default.Equals(namedType, namedType.OriginalDefinition))
             {
-                _projectData.AddUsed(namedType.OriginalDefinition);
+                _projectData.Data.AddUsed(namedType.OriginalDefinition);
             }
 
             foreach (var typeArgument in namedType.TypeArguments)

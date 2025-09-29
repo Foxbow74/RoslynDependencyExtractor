@@ -4,8 +4,6 @@ using SolutionHelper.Tabs;
 using System.Collections.Concurrent;
 using System.Collections.Immutable;
 using System.Diagnostics;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace SolutionHelper.Infrastructure;
 
@@ -30,11 +28,6 @@ public class AnalyzerProjectData : NotifierBase
 
         Compilations = arr.Select(data.GetCompilation).ToList();
    }
-
-    public void AddUsed(ISymbol symbol)
-    {
-        Data.AddUsed(symbol);
-    }
 
     public Task<ImmutableArray<ReferencedSymbol>> GetReferencesAsync(ISymbol symbol, CancellationToken cancellationToken)
     {

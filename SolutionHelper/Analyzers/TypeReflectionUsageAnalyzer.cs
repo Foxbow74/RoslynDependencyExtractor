@@ -36,7 +36,7 @@ public class TypeReflectionUsageAnalyzer : AbstractAnalyzerEx<INamedTypeSymbol>
 
             if (MatchesAnyRule(type))
             {
-                projectData.AddUsed(type);
+                projectData.Data.AddUsed(type);
             }
         }
 

@@ -35,7 +35,7 @@ public class DependencyPropertyAnalyzer : AbstractAnalyzerEx<IFieldSymbol>
 
                     foreach (var symbol in lst)
                     {
-                        data.AddUsed(symbol);
+                        data.Data.AddUsed(symbol);
                     }
                 }
                 else 
@@ -47,7 +47,7 @@ public class DependencyPropertyAnalyzer : AbstractAnalyzerEx<IFieldSymbol>
 
                     foreach (var symbol in lst)
                     {
-                        data.AddUsed(symbol);
+                        data.Data.AddUsed(symbol);
                     }
                 }
             }

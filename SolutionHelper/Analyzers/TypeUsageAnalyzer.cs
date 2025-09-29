@@ -26,7 +26,7 @@ public class TypeUsageAnalyzer : AbstractAnalyzerEx<INamedTypeSymbol>
             {
                 if (await IsUsed(projectData, type, token).ConfigureAwait(false))
                 {
-                    projectData.AddUsed(type);
+                    projectData.Data.AddUsed(type);
                 }
             }
         }
@@ -36,11 +36,6 @@ public class TypeUsageAnalyzer : AbstractAnalyzerEx<INamedTypeSymbol>
 
     private async Task<bool> IsUsed(AnalyzerProjectData projectData, INamedTypeSymbol type, CancellationToken token)
     {
-        if (type.IsName("NopAction"))
-        {
-
-        }
-
         var used = false;
         var solution = projectData.Solution;
 

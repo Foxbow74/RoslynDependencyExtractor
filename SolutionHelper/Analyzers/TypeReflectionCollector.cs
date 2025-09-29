@@ -35,7 +35,7 @@ public class TypeReflectionCollector : AbstractAnalyzerEx<Document>
         await ReflectionInvocationSearch.CollectTypesAsync(documents, _methodName, _target, token);
         foreach (var symbol in _target)
         {
-            projectData.AddUsed(symbol);
+            projectData.Data.AddUsed(symbol);
         }
     }
 }

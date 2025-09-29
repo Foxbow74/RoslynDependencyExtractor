@@ -44,7 +44,7 @@ public class XamlTypeUsageCollector : AbstractAnalyzerEx<CachedXamlDocument>
                         var typeSymbol = compilation.GetTypeByMetadataName(metadata);
                         if (typeSymbol != null)
                         {
-                            projectData.AddUsed(typeSymbol);
+                            projectData.Data.AddUsed(typeSymbol);
                         }
                     }
                 }
@@ -66,7 +66,7 @@ public class XamlTypeUsageCollector : AbstractAnalyzerEx<CachedXamlDocument>
                         var typeSymbol = compilation.GetTypeByMetadataName(metadata);
                         if (typeSymbol != null)
                         {
-                            projectData.AddUsed(typeSymbol);
+                            projectData.Data.AddUsed(typeSymbol);
                         }
                     }
                 }
@@ -84,7 +84,7 @@ public class XamlTypeUsageCollector : AbstractAnalyzerEx<CachedXamlDocument>
                 var type = analyzedProject.AllTypes.FirstOrDefault(t => t.Name == typeName);
                 if (type != null)
                 {
-                    projectData.AddUsed(type);
+                    projectData.Data.AddUsed(type);
                 }
             }
         }

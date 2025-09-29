@@ -17,6 +17,8 @@ public class XamlMemberUsageCollector : AbstractAnalyzerEx<CachedXamlDocument>
         foreach (var xaml in xamls)
         {
             if (token.IsCancellationRequested) return;
+            
+            Thread.Yield();
 
             var result = projectData.Compilations.SelectMany(c => XamlDataContextUsage.GetUsedDataContextProperties(c, xaml)).ToHashSet();
 
@@ -49,7 +51,7 @@ public class XamlMemberUsageCollector : AbstractAnalyzerEx<CachedXamlDocument>
                     var symbol = projectData.AllMembers.FirstOrDefault(e => e.ToDisplayString().Contains(member));
                     if (symbol is IFieldSymbol)
                     {
-                        projectData.AddUsed(symbol);
+                        projectData.Data.AddUsed(symbol);
                     }
                     else if(symbol is IPropertySymbol ps)
                     {
@@ -59,7 +61,7 @@ public class XamlMemberUsageCollector : AbstractAnalyzerEx<CachedXamlDocument>
 
                 foreach (var symbol in symbols.SelectMany(p=>RoslynExtensions.GetOriginalSymbols(p, projectData.Data)))
                 {
-                    projectData.AddUsed(symbol);
+                    projectData.Data.AddUsed(symbol);
                 }
             }
 
@@ -81,7 +83,7 @@ public class XamlMemberUsageCollector : AbstractAnalyzerEx<CachedXamlDocument>
 
             if (methodSymbol != null)
             {
-                projectData.AddUsed(methodSymbol);
+                projectData.Data.AddUsed(methodSymbol);
             }
         }
     }
