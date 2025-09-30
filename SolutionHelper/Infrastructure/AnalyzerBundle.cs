@@ -11,7 +11,7 @@ public class AnalyzerBundle : NotifierBase
 
     static AnalyzerBundle()
     {
-        Degree = Math.Max(2, Environment.ProcessorCount / 2);
+        Degree = Math.Max(2, Environment.ProcessorCount / 3 * 2);
     }
 
     public List<AnalyzerWorkspaceData> AnalyzerWorkspaceDatas { get; }

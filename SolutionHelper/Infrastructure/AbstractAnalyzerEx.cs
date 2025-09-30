@@ -6,7 +6,7 @@ public abstract class AbstractAnalyzerEx<T>: IAnalyzerEx
 {
 
 
-    public const int ChunkSize = 50;
+    public const int ChunkSize = 5;
 
     private readonly ConcurrentDictionary<AnalyzerProjectData, float> _total = [];
 

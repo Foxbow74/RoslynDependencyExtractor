@@ -116,7 +116,7 @@ public class SummaryTabViewModel : AbstractTabViewModel, IHasTick
 
     }
 
-    private void Run()
+    private async Task Run()
     {
         if (AnalyzerBundle.IsReady && !_ran)
         {
@@ -132,38 +132,32 @@ public class SummaryTabViewModel : AbstractTabViewModel, IHasTick
                 HeaderedDatas.Add(hd);
             }
 
-            Task.Run(ExecuteAsync).ContinueWith(task =>
+            try
+            {
+                await ExecuteAsync();
+
+                _done = true;
+                var empties = HeaderedDatas.Where(e => e.IsEmpty).ToList();
+                foreach (var data in empties)
+                {
+                    HeaderedDatas.Remove(data);
+                }
+
+                ExportToWikiCommand.Execute(null);
+            }
+            catch (Exception ex)
+            {
+                System.Windows.MessageBox.Show(
+                    ex?.GetBaseException().Message ?? "Unknown error",
+                    "Error",
+                    System.Windows.MessageBoxButton.OK,
+                    System.Windows.MessageBoxImage.Error
+                );
+            }
+            finally
             {
                 _ran = false;
-                RunCommand.RaiseCanExecuteChanged();
-
-                if (task.Exception != null)
-                {
-                    System.Windows.Application.Current.Dispatcher.BeginInvoke(() =>
-                    {
-                        System.Windows.MessageBox.Show(
-                            task.Exception?.GetBaseException().Message ?? "Unknown error",
-                            "Error",
-                            System.Windows.MessageBoxButton.OK,
-                            System.Windows.MessageBoxImage.Error
-                        );
-                    });
-                }
-                else
-                {
-                    _done = true;
-                    Dispatcher.BeginInvoke(() =>
-                    {
-                        var empties = HeaderedDatas.Where(e => e.IsEmpty).ToList();
-                        foreach (var data in empties)
-                        {
-                            HeaderedDatas.Remove(data);
-                        }
-
-                        ExportToWikiCommand.Execute(null);
-                    });
-                }
-            });
+            }
         }
     }
 
