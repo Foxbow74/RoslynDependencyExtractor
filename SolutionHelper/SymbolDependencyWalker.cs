@@ -42,8 +42,6 @@ class SymbolDependencyWalker : CSharpSyntaxWalker
 
     public override void VisitIdentifierName(IdentifierNameSyntax node)
     {
-        _progress.Report($"Анализ {node.ToFullString()}");
-
         var symbol = _model.GetSymbolInfo(node).Symbol;
         HandleSymbol(symbol);
         base.VisitIdentifierName(node);

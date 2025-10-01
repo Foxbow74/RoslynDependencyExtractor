@@ -97,10 +97,10 @@ public class AnalyzerBundle : NotifierBase
 
         var lst = workspaceData.AnalyzedProjects.Where(e => !e.IsAnalyzerDone(analyzer)).ToList();
 
-        foreach (var projectData in lst)
-        {
-            projectData.HeaderedData?.Progress.Report("(wait...)");
-        }
+        //foreach (var projectData in lst)
+        //{
+        //    projectData.HeaderedData?.Progress.Report($"(wait {analyzer.Name})");
+        //}
 
         analyzer.Init(lst, token);
 
@@ -122,6 +122,14 @@ public class AnalyzerBundle : NotifierBase
 
     private static async Task ProcessAnalyzerExAsync(IAnalyzerEx analyzer, CancellationToken token, int i)
     {
-        await analyzer.Process(i, token);
+        try
+        {
+            await analyzer.Process(i, token);
+        }
+        catch (Exception e)
+        {
+            Trace.WriteLine(e);
+            throw;
+        }
     }
 }

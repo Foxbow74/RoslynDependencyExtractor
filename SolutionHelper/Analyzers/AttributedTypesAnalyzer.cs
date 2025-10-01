@@ -5,7 +5,7 @@ namespace SolutionHelper.Analyzers;
 
 public class AttributedTypesAnalyzer : AbstractAnalyzerEx<ISymbol>
 {
-    public override string Name => "Attributed Types";
+    public override string Name => "Attributed 1 Types";
 
     protected override IEnumerable<(AnalyzerProjectData, ISymbol[])> SlicePortions(IEnumerable<AnalyzerProjectData> projectDatas)
     {

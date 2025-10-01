@@ -1,4 +1,5 @@
 ﻿using System.Collections.Concurrent;
+using System.Diagnostics;
 
 namespace SolutionHelper.Infrastructure;
 
@@ -6,7 +7,7 @@ public abstract class AbstractAnalyzerEx<T>: IAnalyzerEx
 {
 
 
-    public const int ChunkSize = 5;
+    public const int ChunkSize = 100;
 
     private readonly ConcurrentDictionary<AnalyzerProjectData, float> _total = [];
 
@@ -55,18 +56,26 @@ public abstract class AbstractAnalyzerEx<T>: IAnalyzerEx
 
     protected List<(AnalyzerProjectData, T[])> Portions { get; private set; }
 
+    private static Stopwatch _sw = Stopwatch.StartNew();
+
     public bool AddProgress(int add, AnalyzerProjectData projectData)
     {
         _current[projectData] += add;
         
+        if(_sw.ElapsedMilliseconds > 1000*2)
+        {
+            _sw.Restart();
+            Trace.WriteLine(Name + " " + projectData.Name + " " + _current[projectData] + "/" + _total[projectData]);
+        }
+
         if (_current[projectData] < _total[projectData])
         {
-            projectData.HeaderedData?.Progress.Report($"({_current[projectData] / _total[projectData]:P1})");
+        //    //projectData.HeaderedData?.Progress.Report($"({_current[projectData] / _total[projectData]:P1})");
             return false;
         }
         else
         {
-            projectData.HeaderedData?.Progress.Report("");
+        //    projectData.HeaderedData?.Progress.Report("");
             return true;
         }
     }

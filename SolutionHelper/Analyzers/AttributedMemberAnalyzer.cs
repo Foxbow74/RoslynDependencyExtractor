@@ -10,7 +10,7 @@ namespace SolutionHelper.Analyzers;
 /// </summary>
 public class AttributedMemberAnalyzer : AbstractAnalyzerEx<ISymbol>
 {
-    public override string Name => "Attributed Members";
+    public override string Name => "Attributed 3 Members";
     protected override IEnumerable<(AnalyzerProjectData, ISymbol[])> SlicePortions(IEnumerable<AnalyzerProjectData> projectDatas)
     {
         return SliceBy(projectDatas, d => d.AllMembers);
