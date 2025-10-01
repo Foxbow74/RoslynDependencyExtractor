@@ -73,7 +73,7 @@ public class AnalyzerBundle : NotifierBase
         }
     }
 
-    public async Task RunAnalyzerAsync(IAnalyzerEx analyzer, IProgress<(IAnalyzerEx, string)> progress, CancellationToken token)
+    public async Task RunAnalyzerAsync(IAnalyzerEx analyzer, CancellationToken token)
     {
         List<AnalyzerWorkspaceData> datas = [CurrentData];
 

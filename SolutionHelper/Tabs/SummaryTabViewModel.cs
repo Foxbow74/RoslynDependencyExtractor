@@ -2,40 +2,37 @@
 using Microsoft.Win32;
 using SolutionHelper.Infrastructure;
 using SolutionHelper.Units;
-using System.Collections.Concurrent;
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.IO;
 using System.Text;
 
 namespace SolutionHelper.Tabs;
 
-public class SummaryTabViewModel : AbstractTabViewModel, IHasTick
+public class SummaryTabViewModel : AbstractTabViewModel
 {
-    readonly ConcurrentDictionary<IAnalyzerEx, string> _analyzerStatuses = new();
-
     private bool _ran;
     private bool _done;
 
     private readonly SummaryAnalyzerOrderedList _unit = new();
-    private readonly Dictionary<IAnalyzerEx, int> _order;
-
+    
     public AnalyzerBundle AnalyzerBundle { get; }
 
     public SummaryTabViewModel(IEnumerable<WorkspaceViewModel> workspaceViewModels)
     {
-        _order = _unit.Analyzers.Select((ex, i) => (ex, i)).ToDictionary(p => p.ex, p => p.i);
         AnalyzerBundle = new AnalyzerBundle(workspaceViewModels.Select(AnalyzerState.GetData));
         AnalyzerBundle.PropertyChanged += OnBundlePropertyChanged;
-        RunCommand = new AsyncCommand(_ => Run(), _ => _ran == false);
+        RunCommand = new AsyncCommand(_ => ExecuteRun(), _ => _ran == false);
         ExportToWikiCommand = new AsyncCommand(_ => ExecuteExportToWiki(), _ => _done);
         ExportToMdCommand = new AsyncCommand(_ => ExecuteExportToMd(), _ => _done);
         ClearCommand = new DelegateCommand(_ => Clear(), _ => _ran == false);
-
     }
 
     public SummaryTabViewModel This => this;
 
     public AsyncCommand ExportToMdCommand { get; }
+
+    public string SaveTo { get; set; }
 
     public DelegateCommand ClearCommand { get; }
 
@@ -45,64 +42,39 @@ public class SummaryTabViewModel : AbstractTabViewModel, IHasTick
 
     private async Task ExecuteExportToWiki()
     {
-        var s = ExportToWiki().ToString();
-
-        // Save to file with dialog
-        var dialog = new SaveFileDialog
+        try
         {
-            Title = "Save Wiki Text",
-            Filter = "Text Files (*.txt)|*.txt|All Files (*.*)|*.*",
-            FileName = AnalyzerBundle.CurrentData.WorkspaceViewModel.FileNameWithoutExtension + ".txt",
-            DefaultExt = ".txt"
-        };
+            var s = ExportToWiki().ToString();
 
-        var dialogResult = await Dispatcher.InvokeAsync(() => dialog.ShowDialog());
-        if (dialogResult != true)
-        {
-            return;
+            var fileName = Path.Combine(SaveTo, AnalyzerBundle.CurrentData.WorkspaceViewModel.FileNameWithoutExtension + ".txt");
+            await File.WriteAllTextAsync(fileName, s, Encoding.UTF8);
+            Trace.WriteLine("Exported to " + fileName);
         }
-
-        //if (dialog.ShowDialog() == true)
+        catch (Exception ex)
         {
-            try
-            {
-                await File.WriteAllTextAsync(dialog.FileName, s, Encoding.UTF8);
-            }
-            catch (Exception ex)
-            {
-                System.Windows.MessageBox.Show(
-                    "Failed to save file: " + ex.Message,
-                    "Error",
-                    System.Windows.MessageBoxButton.OK,
-                    System.Windows.MessageBoxImage.Error
-                );
-            }
+            System.Windows.MessageBox.Show(
+                "Failed to save file: " + ex.Message,
+                "Error",
+                System.Windows.MessageBoxButton.OK,
+                System.Windows.MessageBoxImage.Error
+            );
         }
     }
-
 
     private async Task ExecuteExportToMd()
     {
         var s = ExportToMd().ToString();
 
-        // Save to file with dialog
-        var dialog = new SaveFileDialog
-        {
-            Title = "Save markdown Text",
-            Filter = "Markdown Files (*.md)|*.md|All Files (*.*)|*.*",
-            FileName = AnalyzerBundle.CurrentData.WorkspaceViewModel.FileNameWithoutExtension + ".md",
-            DefaultExt = ".md"
-        };
+        var fileName = Path.Combine(SaveTo, AnalyzerBundle.CurrentData.WorkspaceViewModel.FileNameWithoutExtension + ".md");
+        
+        await File.WriteAllTextAsync(fileName, s, Encoding.UTF8);
 
-        if (dialog.ShowDialog() == true)
-        {
-            await File.WriteAllTextAsync(dialog.FileName, s, Encoding.UTF8);
-        }
+        Trace.WriteLine("Exported to " + fileName);
     }
 
     private void OnBundlePropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        Dispatcher.BeginInvoke(Run);
+        Dispatcher.BeginInvoke(ExecuteRun);
     }
 
     public ObservableCollection<HeaderedData> HeaderedDatas { get; } = [];
@@ -115,14 +87,32 @@ public class SummaryTabViewModel : AbstractTabViewModel, IHasTick
         }
 
         Report("");
-
     }
 
-    private async Task Run()
+    private async Task ExecuteRun()
     {
         if (AnalyzerBundle.IsReady && !_ran)
         {
             _ran = true;
+
+            if (string.IsNullOrEmpty(SaveTo))
+            {
+
+                var dialog = new SaveFileDialog
+                {
+                    Title = "Save Wiki Text",
+                    Filter = "Text Files (*.txt)|*.txt|All Files (*.*)|*.*",
+                    FileName = AnalyzerBundle.CurrentData.WorkspaceViewModel.FileNameWithoutExtension + ".txt",
+                    DefaultExt = ".txt"
+                };
+
+                if (dialog.ShowDialog() != true)
+                {
+                    return;
+                }
+
+                SaveTo = Path.GetDirectoryName(dialog.FileName)!;
+            }
 
             AnalyzerBundle.Prepare();
 
@@ -136,7 +126,11 @@ public class SummaryTabViewModel : AbstractTabViewModel, IHasTick
 
             try
             {
-                await ExecuteAsync();
+                foreach (var analyzer in _unit.Analyzers)
+                {
+                    if (_unit.CancelationTokenSource.Token.IsCancellationRequested) return;
+                    await AnalyzerBundle.RunAnalyzerAsync(analyzer, _unit.CancelationTokenSource.Token);
+                }
 
                 _done = true;
                 var empties = HeaderedDatas.Where(e => e.IsEmpty).ToList();
@@ -466,32 +460,9 @@ public class SummaryTabViewModel : AbstractTabViewModel, IHasTick
         AnalyzerBundle.Dispose();
     }
 
-    private async Task ExecuteAsync()
-    {
-        var progress = (IProgress<(IAnalyzerEx, string)>)new Progress<(IAnalyzerEx, string)>(EnqueueTick);
-
-        foreach (var analyzer in _unit.Analyzers)
-        {
-            if (_unit.CancelationTokenSource.Token.IsCancellationRequested) return;
-            await AnalyzerBundle.RunAnalyzerAsync(analyzer, progress, _unit.CancelationTokenSource.Token);
-        }
-    }
-
-    private void EnqueueTick((IAnalyzerEx, string) pair)
-    {
-        _analyzerStatuses[pair.Item1] = pair.Item2;
-        AnalyzerState.EnqueueTick(this);
-    }
-
     public override void OnClose()
     {
         base.OnClose();
         _unit.CancelationTokenSource.Cancel();
-    }
-
-    public void Tick()
-    {
-        var lst = _analyzerStatuses.OrderByDescending(a=> _order[a.Key]).Select(p => p.Key.GetType().Name + ": " + p.Value).ToList();
-        Report(string.Join(Environment.NewLine, lst));
     }
 }
