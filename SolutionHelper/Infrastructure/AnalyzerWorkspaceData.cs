@@ -94,7 +94,8 @@ public class AnalyzerWorkspaceData : NotifierBase
             }
             else
             {
-                Debugger.Break();
+                Trace.TraceWarning(
+                    $"AnalyzerWorkspaceData.Prepare: Project '{group.Key}' with path '{projects[0].FilePath}' was not found in solution '{slnPath}'. The project will be skipped.");
             }
         }
     }
