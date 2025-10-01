@@ -48,7 +48,9 @@ public class HeaderedData : NotifierBase, IHasTick
 
         if (unusedMembersCount != unusedMembersCount1)
         {
-            Debugger.Break();
+            Trace.TraceWarning(
+                $"HeaderedData.UpdateState: Non-deterministic unused member counts detected for project '{ProjectData.Name}'. " +
+                $"First pass={unusedMembersCount}, second pass={unusedMembersCount1}. Using the first computed value.");
         }
         
         var unusedTypesCount = ProjectData.AllTypes.Except(AnalyzerState.UsedTypes).Count();
