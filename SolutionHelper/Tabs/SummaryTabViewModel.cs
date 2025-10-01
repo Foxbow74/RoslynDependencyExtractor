@@ -18,7 +18,6 @@ public class SummaryTabViewModel : AbstractTabViewModel, IHasTick
 
     private readonly SummaryAnalyzerOrderedList _unit = new();
     private readonly Dictionary<IAnalyzerEx, int> _order;
-    private readonly DelegateCommand _clearCommand;
 
     public AnalyzerBundle AnalyzerBundle { get; }
 
@@ -27,21 +26,27 @@ public class SummaryTabViewModel : AbstractTabViewModel, IHasTick
         _order = _unit.Analyzers.Select((ex, i) => (ex, i)).ToDictionary(p => p.ex, p => p.i);
         AnalyzerBundle = new AnalyzerBundle(workspaceViewModels.Select(AnalyzerState.GetData));
         AnalyzerBundle.PropertyChanged += OnBundlePropertyChanged;
-        RunCommand = new DelegateCommand(_ => Run(), _ => _ran == false);
-        ExportToWikiCommand = new DelegateCommand(_ => ExecuteExportToWiki(), _ => _done == true);
-        ExportToMdCommand = new DelegateCommand(_ => ExecuteExportToMd(), _ => _done == true);
-        _clearCommand = new DelegateCommand(_ => Clear(), _ => _ran == false);
+        RunCommand = new AsyncCommand(_ => Run(), _ => _ran == false);
+        ExportToWikiCommand = new AsyncCommand(_ => ExecuteExportToWiki(), _ => _done);
+        ExportToMdCommand = new AsyncCommand(_ => ExecuteExportToMd(), _ => _done);
+        ClearCommand = new DelegateCommand(_ => Clear(), _ => _ran == false);
 
     }
 
     public SummaryTabViewModel This => this;
 
-    public DelegateCommand RunCommand { get; }
+    public AsyncCommand ExportToMdCommand { get; }
 
-    public DelegateCommand ExportToWikiCommand { get; }
+    public DelegateCommand ClearCommand { get; }
 
-    private void ExecuteExportToWiki()
+    public AsyncCommand RunCommand { get; }
+
+    public AsyncCommand ExportToWikiCommand { get; }
+
+    private async Task ExecuteExportToWiki()
     {
+        var s = ExportToWiki().ToString();
+
         // Save to file with dialog
         var dialog = new SaveFileDialog
         {
@@ -51,17 +56,17 @@ public class SummaryTabViewModel : AbstractTabViewModel, IHasTick
             DefaultExt = ".txt"
         };
 
-        if (dialog.ShowDialog() == true)
+        var dialogResult = await Dispatcher.InvokeAsync(() => dialog.ShowDialog());
+        if (dialogResult != true)
+        {
+            return;
+        }
+
+        //if (dialog.ShowDialog() == true)
         {
             try
             {
-                var s = ExportToWiki().ToString();
-                if (s.Length > 1024 * 2048)
-                {
-                    var add = "=That's not all, Folks=";
-                    s = s.Substring(0, 1024 * 2048 - add.Length) + add.Length;
-                }
-                File.WriteAllText(dialog.FileName, s, Encoding.UTF8);
+                await File.WriteAllTextAsync(dialog.FileName, s, Encoding.UTF8);
             }
             catch (Exception ex)
             {
@@ -76,8 +81,10 @@ public class SummaryTabViewModel : AbstractTabViewModel, IHasTick
     }
 
 
-    private void ExecuteExportToMd()
+    private async Task ExecuteExportToMd()
     {
+        var s = ExportToMd().ToString();
+
         // Save to file with dialog
         var dialog = new SaveFileDialog
         {
@@ -89,14 +96,9 @@ public class SummaryTabViewModel : AbstractTabViewModel, IHasTick
 
         if (dialog.ShowDialog() == true)
         {
-            var s = ExportToMd().ToString();
-            File.WriteAllText(dialog.FileName, s, Encoding.UTF8);
+            await File.WriteAllTextAsync(dialog.FileName, s, Encoding.UTF8);
         }
     }
-
-    public DelegateCommand ExportToMdCommand { get; }
-
-    public DelegateCommand ClearCommand => _clearCommand;
 
     private void OnBundlePropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
@@ -143,12 +145,12 @@ public class SummaryTabViewModel : AbstractTabViewModel, IHasTick
                     HeaderedDatas.Remove(data);
                 }
 
-                ExportToWikiCommand.Execute(null);
+                await ExecuteExportToWiki();
             }
             catch (Exception ex)
             {
                 System.Windows.MessageBox.Show(
-                    ex?.GetBaseException().Message ?? "Unknown error",
+                    ex.GetBaseException().Message,
                     "Error",
                     System.Windows.MessageBoxButton.OK,
                     System.Windows.MessageBoxImage.Error
@@ -437,21 +439,6 @@ public class SummaryTabViewModel : AbstractTabViewModel, IHasTick
 
             unusedMembers = unusedMembers.Except(AnalyzerState.UsedMembers).ToSymbolHashSet();
             unusedTypes = unusedTypes.Except(AnalyzerState.UsedTypes).ToSymbolHashSet();
-
-            foreach (var symbol in unusedTypes)
-            {
-                if (symbol.Name.Contains("CheckОсновнаяПричинаОтказаInterceptor"))
-                {
-                    if (AnalyzerState.UsedMembers.Contains(symbol))
-                    {
-
-                    }
-                    else
-                    {
-
-                    }
-                }
-            }
             
             Print(unusedTypes);
             PrintMembers(unusedMembers);

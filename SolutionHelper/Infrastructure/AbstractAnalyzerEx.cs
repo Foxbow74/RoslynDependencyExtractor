@@ -11,9 +11,9 @@ public abstract class AbstractAnalyzerEx<T>: IAnalyzerEx
 
     public const int ChunkSize = 100;
 
-    private readonly ConcurrentDictionary<AnalyzerProjectData, float> _total = [];
+    private float _total = 0;
 
-    private readonly ConcurrentDictionary<AnalyzerProjectData, int> _current = [];
+    private int _current = 0;
 
     public int Pages { get; protected set; }
 
@@ -22,16 +22,14 @@ public abstract class AbstractAnalyzerEx<T>: IAnalyzerEx
     public void Init(IEnumerable<AnalyzerProjectData> projectDatas, CancellationToken token)
     {
         var lst = projectDatas.ToList();
-        foreach (var data in lst)
-        {
-            _current[data] = 0;
-        }
+        _current = 0;
+        _total = 0;
 
         _portions = SlicePortions(lst).ToList();
         Pages = _portions.Count;
         foreach (var data in lst)
         {
-            _total[data] = _portions.Where(e=>e.Item1==data).Sum(e => e.Item2.Length);
+            _total += _portions.Where(e=>e.Item1==data).Sum(e => e.Item2.Length);
         }
     }
 
@@ -52,12 +50,12 @@ public abstract class AbstractAnalyzerEx<T>: IAnalyzerEx
     {
         var (projectData, slice)= _portions![page];
         await Process(projectData, slice, token);
-        _current[projectData] += slice.Length;
+        _current += slice.Length;
 
         if (_sw.ElapsedMilliseconds > 1000 * 2)
         {
             _sw.Restart();
-            Trace.WriteLine(Name + " " + projectData.Name + " " + _current[projectData] + "/" + _total[projectData]);
+            Trace.WriteLine($"{Name} {_current}/{_total}");
         }
     }
 

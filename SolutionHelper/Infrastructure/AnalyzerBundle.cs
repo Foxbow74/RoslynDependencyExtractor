@@ -11,7 +11,7 @@ public class AnalyzerBundle : NotifierBase
 
     static AnalyzerBundle()
     {
-        Degree = Math.Max(2, Environment.ProcessorCount / 3 * 2);
+        Degree = Math.Max(2, Environment.ProcessorCount / 4 * 3);
     }
 
     public List<AnalyzerWorkspaceData> AnalyzerWorkspaceDatas { get; }
@@ -101,7 +101,7 @@ public class AnalyzerBundle : NotifierBase
 
         await Parallel.ForEachAsync(Enumerable.Range(0, analyzer.Pages), new ParallelOptions { MaxDegreeOfParallelism = Degree, CancellationToken = token }, async (i, ct) =>
         {
-            await ProcessAnalyzerExAsync(analyzer, ct, i);
+            await analyzer.Process(i, ct);
         });
 
         lst.ForEach(p=>p.SetAnalyzerDone(analyzer));
@@ -112,19 +112,6 @@ public class AnalyzerBundle : NotifierBase
         if (sw.Elapsed.TotalSeconds >= 1 || usedMembersFound>0 || usedTypesCount>0)
         {
             Trace.WriteLine($"{analyzer.Name}, {workspaceData.WorkspaceViewModel.Title}, takes {sw.Elapsed.TotalHours:00}:{sw.Elapsed.Minutes:00}:{sw.Elapsed.Seconds:00}, found {usedTypesFound} types, {usedMembersFound} members");
-        }
-    }
-
-    private static async Task ProcessAnalyzerExAsync(IAnalyzerEx analyzer, CancellationToken token, int i)
-    {
-        try
-        {
-            await analyzer.Process(i, token);
-        }
-        catch (Exception e)
-        {
-            Trace.WriteLine(e);
-            throw;
         }
     }
 }
