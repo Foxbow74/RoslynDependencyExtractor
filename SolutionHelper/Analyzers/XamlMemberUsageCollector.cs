@@ -34,7 +34,9 @@ public class XamlMemberUsageCollector : AbstractAnalyzerEx<CachedXamlDocument>
 
                     if (symbols.Count != 0)
                     {
-                        Debugger.Break();
+                        Trace.TraceWarning(
+                            $"XamlMemberUsageCollector: Symbol lookup inconsistency for member '{member}' in project '{projectData.Name}'. " +
+                            "Member was missing from the primary compilation but discovered in a secondary compilation.");
                     }
 
                 }
