@@ -30,8 +30,6 @@ public class TypeUsageAnalyzer : AbstractAnalyzerEx<INamedTypeSymbol>
                 }
             }
         }
-
-        AddProgress(symbols.Length, projectData);
     }
 
     private async Task<bool> IsUsed(AnalyzerProjectData projectData, INamedTypeSymbol type, CancellationToken token)

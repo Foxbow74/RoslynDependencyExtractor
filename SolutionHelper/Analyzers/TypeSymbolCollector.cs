@@ -98,8 +98,6 @@ public class TypeSymbolCollector : AbstractAnalyzerEx<INamedTypeSymbol>
 
             projectData.AllTypes.Add(type);
         }
-
-        AddProgress(symbols.Length, projectData);
     }
 
     static TypeSymbolCollector()

@@ -5,7 +5,9 @@ namespace SolutionHelper.Infrastructure;
 
 public abstract class AbstractAnalyzerEx<T>: IAnalyzerEx
 {
+    private List<(AnalyzerProjectData, T[])>? _portions;
 
+    private readonly Stopwatch _sw = Stopwatch.StartNew();
 
     public const int ChunkSize = 100;
 
@@ -25,11 +27,11 @@ public abstract class AbstractAnalyzerEx<T>: IAnalyzerEx
             _current[data] = 0;
         }
 
-        Portions = SlicePortions(lst).ToList();
-        Pages = Portions.Count;
+        _portions = SlicePortions(lst).ToList();
+        Pages = _portions.Count;
         foreach (var data in lst)
         {
-            _total[data] = Portions.Where(e=>e.Item1==data).Sum(e => e.Item2.Length);
+            _total[data] = _portions.Where(e=>e.Item1==data).Sum(e => e.Item2.Length);
         }
     }
 
@@ -46,37 +48,18 @@ public abstract class AbstractAnalyzerEx<T>: IAnalyzerEx
         }
     }
 
-    public Task Process(int page, CancellationToken token)
+    public async Task Process(int page, CancellationToken token)
     {
-        var tuple = Portions[page];
-        return Process(tuple.Item1, tuple.Item2, token);
-    }
+        var (projectData, slice)= _portions![page];
+        await Process(projectData, slice, token);
+        _current[projectData] += slice.Length;
 
-    protected abstract Task Process(AnalyzerProjectData data, T[] items, CancellationToken token);
-
-    protected List<(AnalyzerProjectData, T[])> Portions { get; private set; }
-
-    private static Stopwatch _sw = Stopwatch.StartNew();
-
-    public bool AddProgress(int add, AnalyzerProjectData projectData)
-    {
-        _current[projectData] += add;
-        
-        if(_sw.ElapsedMilliseconds > 1000*2)
+        if (_sw.ElapsedMilliseconds > 1000 * 2)
         {
             _sw.Restart();
             Trace.WriteLine(Name + " " + projectData.Name + " " + _current[projectData] + "/" + _total[projectData]);
         }
-
-        if (_current[projectData] < _total[projectData])
-        {
-        //    //projectData.HeaderedData?.Progress.Report($"({_current[projectData] / _total[projectData]:P1})");
-            return false;
-        }
-        else
-        {
-        //    projectData.HeaderedData?.Progress.Report("");
-            return true;
-        }
     }
+
+    protected abstract Task Process(AnalyzerProjectData data, T[] items, CancellationToken token);
 }

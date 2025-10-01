@@ -64,7 +64,5 @@ public class AttributeReflectionUsageAnalyzer : AbstractAnalyzerEx<Document>
                 }
             }
         }
-
-        AddProgress(documents.Length, projectData);
     }
 }

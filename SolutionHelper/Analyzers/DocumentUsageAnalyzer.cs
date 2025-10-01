@@ -38,8 +38,6 @@ public class DocumentUsageAnalyzer : AbstractAnalyzerEx<Document>
             var walker = new DocumentUsageWalker(projectData, semanticModel, token);
             walker.Visit(root);
         }
-
-        AddProgress(documents.Length, projectData);
     }
 
     private sealed class DocumentUsageWalker : CSharpSyntaxWalker

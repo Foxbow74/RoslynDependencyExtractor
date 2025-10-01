@@ -97,11 +97,6 @@ public class AnalyzerBundle : NotifierBase
 
         var lst = workspaceData.AnalyzedProjects.Where(e => !e.IsAnalyzerDone(analyzer)).ToList();
 
-        //foreach (var projectData in lst)
-        //{
-        //    projectData.HeaderedData?.Progress.Report($"(wait {analyzer.Name})");
-        //}
-
         analyzer.Init(lst, token);
 
         await Parallel.ForEachAsync(Enumerable.Range(0, analyzer.Pages), new ParallelOptions { MaxDegreeOfParallelism = Degree, CancellationToken = token }, async (i, ct) =>

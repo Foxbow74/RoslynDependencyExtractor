@@ -40,8 +40,6 @@ public class TypeReflectionUsageAnalyzer : AbstractAnalyzerEx<INamedTypeSymbol>
             }
         }
 
-        AddProgress(chunk.Length, projectData);
-
         return Task.CompletedTask;
     }
 

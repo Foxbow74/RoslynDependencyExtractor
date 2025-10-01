@@ -30,7 +30,6 @@ public class AspNetControllerAnalyzer : AbstractAnalyzerEx<INamedTypeSymbol>
             }
         }
 
-        AddProgress(items.Length, projectData);
         return Task.CompletedTask;
     }
 

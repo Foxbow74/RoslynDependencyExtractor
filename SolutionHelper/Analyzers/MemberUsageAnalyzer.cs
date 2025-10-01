@@ -32,8 +32,6 @@ public class MemberUsageAnalyzer : AbstractAnalyzerEx<Document>
             var walker = new MemberUsageWalker(projectData, semanticModel, token);
             walker.Visit(root);
         }
-
-        AddProgress(documents.Length, projectData);
     }
 
     private sealed class MemberUsageWalker : CSharpSyntaxWalker
