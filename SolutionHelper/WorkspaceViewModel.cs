@@ -4,6 +4,7 @@ using SolutionHelper.Infrastructure;
 using SolutionHelper.Tabs;
 using System.Diagnostics;
 using System.IO;
+using Microsoft.Build.Framework;
 using Project = Microsoft.CodeAnalysis.Project;
 
 namespace SolutionHelper;
@@ -12,6 +13,11 @@ public class WorkspaceViewModel : NotifierBase
 {
     readonly Dictionary<Project, Compilation> _compilations = new();
     private readonly LoadedTabViewModel? _loadedTab;
+    private bool _isMarked = true;
+    private bool _enabled;
+    private bool _deleted;
+    private int _projectPercent = -1;
+    private bool _loading;
 
     public int ProjectPercent
     {
@@ -26,15 +32,11 @@ public class WorkspaceViewModel : NotifierBase
         }
     }
 
-    private bool _isMarked = true;
-    private bool _enabled;
-    private bool _deleted;
-    private int _projectPercent = -1;
-
     public WorkspaceViewModel(LoadedTabViewModel? loaded, MSBuildWorkspace workspace, string fileName, MainWindow? mainWindow)
     {
         _loadedTab = loaded;
 
+        LoadCommand = new AsyncCommand(_ => ExecuteLoadCommand(), _ => !Enabled);
         DeleteCommand = new DelegateCommand(_ => ExecuteDeleteCommand(), _ => MainWindow != null && _loadedTab != null);
         СлепокCommand = new DelegateCommand(_ => ExecuteСлепокCommand(), _ => MainWindow!=null && Enabled);
 
@@ -44,10 +46,19 @@ public class WorkspaceViewModel : NotifierBase
         MainWindow = mainWindow;
     }
 
+    private Task ExecuteLoadCommand()
+    {
+        return OpenSolutionAsync();
+    }
+
+    public AsyncCommand LoadCommand { get; set; }
+
     public List<Project> Projects { get; } = [];
 
     public async Task OpenSolutionAsync()
     {
+        _loading = true;
+
         if (Projects.Count > 0)
         {
             throw new InvalidOperationException("Solution is already opened.");
@@ -87,19 +98,26 @@ public class WorkspaceViewModel : NotifierBase
     {
         get
         {
-            if (ProjectPercent<0)
-            {
-                return $"{FileNameWithoutExtension} (загрузка...)";
-            }
-            else if (IsReady)
+            if (!_loading)
             {
                 return FileNameWithoutExtension;
             }
-            else if (ProjectPercent == 0)
+
+            if (ProjectPercent<0)
             {
-                return $"{FileNameWithoutExtension} (компиляция...)";
+                return $"{FileNameWithoutExtension} (load...)";
             }
-            return $"{FileNameWithoutExtension} (компиляция {ProjectPercent}%)";
+
+            if (IsReady)
+            {
+                return FileNameWithoutExtension;
+            }
+
+            if (ProjectPercent == 0)
+            {
+                return $"{FileNameWithoutExtension} (compilation...)";
+            }
+            return $"{FileNameWithoutExtension} (compilation {ProjectPercent}%)";
         }
     }
 

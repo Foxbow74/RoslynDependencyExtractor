@@ -26,6 +26,14 @@ public class SummaryTabViewModel : AbstractTabViewModel
         ExportToWikiCommand = new AsyncCommand(_ => ExecuteExportToWiki(), _ => _done);
         ExportToMdCommand = new AsyncCommand(_ => ExecuteExportToMd(), _ => _done);
         ClearCommand = new DelegateCommand(_ => Clear(), _ => _ran == false);
+
+        foreach (var model in workspaceViewModels)
+        {
+            if (!model.Enabled)
+            { 
+                model.LoadCommand.Execute(null);
+            }
+        }
     }
 
     public SummaryTabViewModel This => this;
@@ -139,7 +147,11 @@ public class SummaryTabViewModel : AbstractTabViewModel
                     HeaderedDatas.Remove(data);
                 }
 
-                await ExecuteExportToWiki();
+                foreach (var data in AnalyzerBundle.AnalyzerWorkspaceDatas)
+                {
+                    AnalyzerBundle.CurrentData = data;
+                    await ExecuteExportToWiki();
+                }
             }
             catch (Exception ex)
             {

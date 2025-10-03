@@ -1,5 +1,4 @@
 ﻿using Microsoft.CodeAnalysis;
-using Newtonsoft.Json.Linq;
 using SolutionHelper.Tabs;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
@@ -12,7 +11,6 @@ namespace SolutionHelper.Infrastructure;
 public class AnalyzerWorkspaceData : NotifierBase
 {
     private bool _isPrepared;
-    private bool _selected;
 
     public WorkspaceViewModel WorkspaceViewModel { get; }
 
@@ -27,12 +25,6 @@ public class AnalyzerWorkspaceData : NotifierBase
     public bool Enabled => WorkspaceViewModel.Enabled;
 
     public ObservableCollection<AnalyzerProjectData> AnalyzedProjects { get; } = [];
-
-    public bool Selected
-    {
-        get => _selected;
-        set => SetValue(ref _selected, value);
-    }
 
     public AnalyzerWorkspaceData(WorkspaceViewModel workspaceViewModel)
     {
@@ -103,11 +95,6 @@ public class AnalyzerWorkspaceData : NotifierBase
     public void AddUsed(ISymbol symbol)
     {
         if (symbol == null) throw new ArgumentNullException(nameof(symbol));
-
-        if (symbol.IsName("UnusedStaticClass"))
-        {
-
-        }
 
         if (symbol is INamedTypeSymbol nt)
         {

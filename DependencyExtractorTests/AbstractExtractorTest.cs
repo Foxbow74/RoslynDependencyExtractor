@@ -9,7 +9,6 @@ public abstract class AbstractExtractorTest
     protected AbstractExtractorTest()
     {
         Workspace = MSBuildWorkspace.Create();
-        Progress = new Progress<(IAnalyzerEx,string)>(UpdateTestProgress);
 
         string? slnFileName = null;
         for (var dir = Environment.CurrentDirectory;dir!=Directory.GetDirectoryRoot(dir); dir = Directory.GetParent(dir)!.FullName)
@@ -41,8 +40,6 @@ public abstract class AbstractExtractorTest
     protected virtual void UpdateTestProgress((IAnalyzerEx, string) tuple)
     {
     }
-
-    public IProgress<(IAnalyzerEx, string)> Progress { get; }
 
     public MSBuildWorkspace Workspace { get; }
 }

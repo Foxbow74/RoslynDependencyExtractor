@@ -1,15 +1,17 @@
-﻿using System.Collections.ObjectModel;
-using System.IO;
-using System.Windows;
-using Microsoft.CodeAnalysis.MSBuild;
+﻿using Microsoft.CodeAnalysis.MSBuild;
 using Microsoft.Win32;
 using SolutionHelper.Infrastructure;
+using System.Collections.ObjectModel;
+using System.IO;
+using System.Windows;
 
 namespace SolutionHelper.Tabs;
 
 public class LoadedTabViewModel : AbstractTabViewModel
 {
-    private const string SlnHistoryFile = "sln_history.txt";
+    private const string WorkspacesFile = "sln_history.txt";
+
+    public WorkspaceViewModel SelectedWorkspace { get; set; }
 
     public LoadedTabViewModel(MainWindow mainWindow)
     {
@@ -38,13 +40,10 @@ public class LoadedTabViewModel : AbstractTabViewModel
 
     public DelegateCommand SelectSolutionCommand => new(_ => SelectSolution(), _ => true);
 
-    public DelegateCommand LoadSolutionCommand => new(_ => LoadSolution(), _ => !string.IsNullOrEmpty(SlnPath));
-
-    public string SlnPath { get; set; }
-
     public void Remove(WorkspaceViewModel workspaceViewModel)
     {
         Workspaces.Remove(workspaceViewModel);
+        SaveWorkspaces();
     }
 
     private void OpenStylesTab()
@@ -55,27 +54,21 @@ public class LoadedTabViewModel : AbstractTabViewModel
 
     private void LoadSlnHistory()
     {
-        if (File.Exists(SlnHistoryFile))
+        if (File.Exists(WorkspacesFile))
         {
-            SlnPaths.Clear();
-            foreach (var s in File.ReadAllLines(SlnHistoryFile).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct().OrderBy(s => s))
+            foreach (var fileName in File.ReadAllLines(WorkspacesFile).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct().OrderBy(s => s))
             {
-                if (File.Exists(s))
+                if (File.Exists(fileName))
                 {
-                    SlnPaths.Add(s);
+                    AddWorkspace(fileName);
                 }
             }
-            SlnPath = SlnPaths.FirstOrDefault();
         }
     }
 
-    public ObservableCollection<string> SlnPaths { get; } = [];
-    
-    public WorkspaceViewModel SelectedWorkspace { get; set; }
-
-    private void SaveSlnHistory()
+    private void SaveWorkspaces()
     {
-        File.WriteAllLines(SlnHistoryFile, SlnPaths);
+        File.WriteAllLines(WorkspacesFile, Workspaces.Select(e=>e.FileName));
     }
 
     private void SelectSolution()
@@ -91,33 +84,23 @@ public class LoadedTabViewModel : AbstractTabViewModel
         if (dialog.ShowDialog() == true)
         {
             var selectedPath = dialog.FileName;
-            if (!SlnPaths.Contains(selectedPath))
-            {
-                SlnPaths.Add(selectedPath);
-                SaveSlnHistory();
-            }
-
-            SlnPath = selectedPath;
-            OnPropertyChanged(nameof(SlnPath));
+            AddWorkspace(selectedPath);
+            SaveWorkspaces();
         }
     }
 
-    private async void LoadSolution()
+    private WorkspaceViewModel? AddWorkspace(string fileName)
     {
-        var fileName = SlnPath;
-        if (Workspaces.Any(w => w.FileName == fileName)) return;
-
         using var workspace = MSBuildWorkspace.Create();
 
         if (string.IsNullOrWhiteSpace(fileName) || !File.Exists(fileName))
         {
             MessageBox.Show("Пожалуйста, выберите корректный файл решения.", "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
-            return;
+            return null;
         }
 
         var workspaceViewModel = new WorkspaceViewModel(this, workspace, fileName, MainWindow);
         Workspaces.Add(workspaceViewModel);
-
-        await workspaceViewModel.OpenSolutionAsync();
+        return workspaceViewModel;
     }
 }

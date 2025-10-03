@@ -28,8 +28,7 @@ public class AnalyzerBundle : NotifierBase
     {
         AnalyzerWorkspaceDatas = datas.ToList();
         CurrentData = AnalyzerWorkspaceDatas.First();
-        CurrentData.Selected = true;
-
+        
         foreach (var analyzerData in AnalyzerWorkspaceDatas)
         {
             analyzerData.PropertyChanged += OnWorkspaceViewModelOnPropertyChanged;
@@ -48,11 +47,6 @@ public class AnalyzerBundle : NotifierBase
             if (e.PropertyName == nameof(IsReady))
             {
                 OnPropertyChanged(nameof(IsReady));
-            }
-
-            if (e.PropertyName == nameof(AnalyzerWorkspaceData.Selected) && wsd.Selected)
-            {
-                CurrentData = wsd;
             }
         }
     }

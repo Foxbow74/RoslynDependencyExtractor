@@ -79,9 +79,7 @@
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
                 <StackPanel Orientation="Horizontal" Margin="10">
-                    <ComboBox Width="400" IsEditable="True" VerticalAlignment="Center" ItemsSource="{Binding SlnPaths}" SelectedValue="{Binding SlnPath}"/>
-                    <Button Content="…" Command="{Binding SelectSolutionCommand }" Margin="10,0" Padding="5,0"/>
-                    <Button Content="Load" Command="{Binding LoadSolutionCommand}" Padding="5,0"/>
+                    <Button Content="Add solution" Command="{Binding SelectSolutionCommand }" Margin="10,0" Padding="5,0"/>
                 </StackPanel>
                 <ToolBar Grid.Row="1">
                     <Button Content="Styles" Command="{Binding StylesCommand}"/>
@@ -93,8 +91,9 @@
                             <StackPanel Orientation="Horizontal">
                                 <CheckBox IsChecked="{Binding IsMarked}" VerticalAlignment="Center"/>
                                 <TextBlock Margin="10,0" Style="{StaticResource WorkspaceViewModelStyle}"/>
-                                <Button Content="🗑" ToolTip="Удалить" Padding="5,0" Command="{Binding DeleteCommand}" Margin="5,0"  VerticalAlignment="Center"/>
-                                <Button Content="👣" ToolTip="Сделать слепок" Padding="5,0" Command="{Binding СлепокCommand}" Margin="5,0"  VerticalAlignment="Center"/>
+                                <Button Content="Load" ToolTip="Load" Padding="5,0" Command="{Binding LoadCommand}" Margin="5,0"  VerticalAlignment="Center"/>
+                                <Button Content="🗑" ToolTip="Delete" Padding="5,0" Command="{Binding DeleteCommand}" Margin="5,0"  VerticalAlignment="Center"/>
+                                <Button Content="👣" ToolTip="Gather a bundle" Padding="5,0" Command="{Binding СлепокCommand}" Margin="5,0"  VerticalAlignment="Center"/>
                             </StackPanel>
                         </DataTemplate>
                     </ListBox.ItemTemplate>
@@ -125,9 +124,7 @@
                 <ItemsControl Grid.Row="1" ItemsSource="{Binding AnalyzerBundle.AnalyzerWorkspaceDatas}" Margin="2">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <RadioButton VerticalAlignment="Center" VerticalContentAlignment="Center" IsChecked="{Binding Selected}" GroupName="A">
-                                <TextBlock DataContext="{Binding WorkspaceViewModel}" Style="{StaticResource WorkspaceViewModelStyle}"/>
-                            </RadioButton>
+                            <TextBlock DataContext="{Binding WorkspaceViewModel}" Style="{StaticResource WorkspaceViewModelStyle}"/>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>

@@ -24,7 +24,7 @@ namespace DependencyExtractorTests
 
             foreach (var analyzer in unit.Analyzers)
             {
-                AnalyzerBundle.RunAnalyzerAsync(analyzer, Progress, unit.CancelationTokenSource.Token).Wait();
+                AnalyzerBundle.RunAnalyzerAsync(analyzer,  unit.CancelationTokenSource.Token).Wait();
             }
 
             var found = new List<string>();
