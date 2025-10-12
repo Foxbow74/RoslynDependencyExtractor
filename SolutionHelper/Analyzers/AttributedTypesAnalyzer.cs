@@ -1,5 +1,6 @@
 ﻿using Microsoft.CodeAnalysis;
 using SolutionHelper.Infrastructure;
+using SolutionHelper.Tabs;
 
 namespace SolutionHelper.Analyzers;
 
@@ -14,14 +15,24 @@ public class AttributedTypesAnalyzer : AbstractAnalyzerEx<ISymbol>
 
     protected override Task Process(AnalyzerProjectData projectData, ISymbol[] symbols, CancellationToken token)
     {
+        var usedImplicitly = """
+                             UsedImplicitlyAttribute,
+                             """.Split([',', ' ', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries).ToHashSet();
+
         foreach (var symbol in symbols)
         {
             if (token.IsCancellationRequested) break;
 
-            var attrs = symbol.GetAttributes().Select(e => e.AttributeClass!).ToSymbolHashSet();
-            
-            foreach (var attr in attrs)
+            foreach (var attr in symbol.GetAttributes().Select(e => e.AttributeClass!))
             {
+                foreach (var attrBaseType in attr.SelfAndBaseTypes())
+                {
+                    if (usedImplicitly.Contains(attrBaseType.Name))
+                    {
+                        projectData.Data.AddUsed(symbol);
+                    }
+                }
+
                 projectData.Data.AddUsed(attr);
             }
         }

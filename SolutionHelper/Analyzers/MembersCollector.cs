@@ -29,11 +29,6 @@ public class MembersCollector : AbstractAnalyzerEx<INamedTypeSymbol>
 
         foreach (var type in items)
         {
-            if (type.IsName("SymbolStringComparer"))
-            {
-
-            }
-
             if (token.IsCancellationRequested) return;
 
             var membersOfType = type.GetMembers();
@@ -92,12 +87,6 @@ public class MembersCollector : AbstractAnalyzerEx<INamedTypeSymbol>
             // публичные свойства
             foreach (var propertyTemp in membersOfType.OfType<IPropertySymbol>())
             {
-                if (propertyTemp.IsName("UnusedInstance"))
-                {
-
-                }
-
-
                 if (propertyTemp.OverriddenProperty != null)
                 {
                     continue;

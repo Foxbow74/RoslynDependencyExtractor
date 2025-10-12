@@ -1,7 +1,6 @@
 ﻿using Microsoft.CodeAnalysis;
 using SolutionHelper.Infrastructure;
 using SolutionHelper.Tabs;
-using System.Linq;
 
 namespace SolutionHelper.Analyzers;
 
@@ -39,12 +38,7 @@ public class AttributedMemberAnalyzer : AbstractAnalyzerEx<ISymbol>
             {
                 projectData.Data.AddUsed(attr);
 
-                if (usedImplicitly.Contains(attr.Name))
-                {
-                    projectData.Data.AddUsed(symbol);
-                }
-
-                foreach (var attrBaseType in attr.BaseTypes())
+                foreach (var attrBaseType in attr.SelfAndBaseTypes())
                 {
                     if (usedImplicitly.Contains(attrBaseType.Name))
                     {
