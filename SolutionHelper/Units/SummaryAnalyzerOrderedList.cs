@@ -18,7 +18,6 @@ namespace SolutionHelper.Units
                 new MembersCollector(),
 
                 new DocumentUsageAnalyzer(),
-                
 
                 new AppConfigTypeUsageCollector(),
                 new XamlTypeUsageCollector(),
@@ -39,6 +38,7 @@ namespace SolutionHelper.Units
                 new DependencyPropertyAnalyzer(),
                 
                 new PrepareDataAnalyzer(),
+                new CheckMethodsUsedByInterface(),
                 new FinalReportGenerator()
             ];
         }

@@ -228,7 +228,7 @@ public class DocumentUsageAnalyzer : AbstractAnalyzerEx<Document>
                     return AddTypeSymbol(typeSymbol);
             }
 
-            if (_projectData.AddMember(symbol, _projectData.Data.AllMembers))
+            if (_projectData.AddUsedMember(symbol, _projectData.Data.AllMembers))
             {
                 return true;
             }

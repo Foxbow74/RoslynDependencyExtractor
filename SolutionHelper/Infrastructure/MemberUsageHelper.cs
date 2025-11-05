@@ -5,19 +5,19 @@ namespace SolutionHelper.Infrastructure;
 
 public static class MemberUsageHelper
 {
-    public static bool AddMember(this AnalyzerProjectData projectData, ISymbol? symbol, ConcurrentSymbolHashSet<ISymbol> allMembers)
+    public static bool AddUsedMember(this AnalyzerProjectData projectData, ISymbol? symbol, ConcurrentSymbolHashSet<ISymbol> allMembers)
     {
         return symbol switch
         {
             null => false,
-            IMethodSymbol method => projectData.AddMethod(method, allMembers),
-            IPropertySymbol property => projectData.AddProperty(property, allMembers),
-            IFieldSymbol field => projectData.AddField(field, allMembers),
+            IMethodSymbol method => projectData.AddUsedMethod(method, allMembers),
+            IPropertySymbol property => projectData.AddUsedProperty(property, allMembers),
+            IFieldSymbol field => projectData.AddUsedField(field, allMembers),
             _ => false
         };
     }
 
-    public static bool AddField(this AnalyzerProjectData projectData, IFieldSymbol symbol, ConcurrentSymbolHashSet<ISymbol> allMembers)
+    public static bool AddUsedField(this AnalyzerProjectData projectData, IFieldSymbol symbol, ConcurrentSymbolHashSet<ISymbol> allMembers)
     {
         if (AnalyzerState.UsedMembers.Contains(symbol))
             return true;
@@ -30,7 +30,7 @@ public static class MemberUsageHelper
 
         if (symbol.OriginalDefinition is { } od && od != symbol)
         {
-            if (projectData.AddField(od, allMembers))
+            if (projectData.AddUsedField(od, allMembers))
             {
                 projectData.Data.AddUsed(symbol);
                 return true;
@@ -40,7 +40,7 @@ public static class MemberUsageHelper
         return false;
     }
 
-    public static bool AddMethod(this AnalyzerProjectData projectData, IMethodSymbol item, ConcurrentSymbolHashSet<ISymbol> allMembers)
+    public static bool AddUsedMethod(this AnalyzerProjectData projectData, IMethodSymbol item, ConcurrentSymbolHashSet<ISymbol> allMembers)
     {
         foreach (IMethodSymbol symbol in RoslynExtensions.GetOriginalSymbols(item, projectData.Data))
         {
@@ -56,25 +56,25 @@ public static class MemberUsageHelper
                 return true;
             }
 
-            if (symbol.OverriddenMethod is { } om && projectData.AddMethod(om, allMembers))
+            if (symbol.OverriddenMethod is { } om && projectData.AddUsedMethod(om, allMembers))
             {
                 projectData.Data.AddUsed(symbol);
                 return true;
             }
 
-            if (symbol.OriginalDefinition is { } od && od != symbol && projectData.AddMethod(od, allMembers))
+            if (symbol.OriginalDefinition is { } od && od != symbol && projectData.AddUsedMethod(od, allMembers))
             {
                 projectData.Data.AddUsed(symbol);
                 return true;
             }
 
-            if (symbol.ReducedFrom is { } red && projectData.AddMethod(red, allMembers))
+            if (symbol.ReducedFrom is { } red && projectData.AddUsedMethod(red, allMembers))
             {
                 projectData.Data.AddUsed(symbol);
                 return true;
             }
 
-            if (symbol.ConstructedFrom is { } cf && cf != symbol && projectData.AddMethod(cf, allMembers))
+            if (symbol.ConstructedFrom is { } cf && cf != symbol && projectData.AddUsedMethod(cf, allMembers))
             {
                 projectData.Data.AddUsed(symbol);
                 return true;
@@ -89,14 +89,14 @@ public static class MemberUsageHelper
         return false;
     }
 
-    public static bool AddProperty(this AnalyzerProjectData projectData, IPropertySymbol item, ConcurrentSymbolHashSet<ISymbol> allMembers)
+    public static bool AddUsedProperty(this AnalyzerProjectData projectData, IPropertySymbol item, ConcurrentSymbolHashSet<ISymbol> allMembers)
     {
         foreach (IPropertySymbol symbol in RoslynExtensions.GetOriginalSymbols(item, projectData.Data))
         {
             if (AnalyzerState.UsedMembers.Contains(symbol))
                 return true;
 
-            if (symbol.OverriddenProperty is { } op && projectData.AddProperty(op, allMembers))
+            if (symbol.OverriddenProperty is { } op && projectData.AddUsedProperty(op, allMembers))
             {
                 projectData.Data.AddUsed(symbol);
                 return true;
@@ -111,7 +111,7 @@ public static class MemberUsageHelper
                 return true;
             }
 
-            if (symbol.OriginalDefinition is { } od && od != symbol && projectData.AddProperty(od, allMembers))
+            if (symbol.OriginalDefinition is { } od && od != symbol && projectData.AddUsedProperty(od, allMembers))
             {
                 projectData.Data.AddUsed(symbol);
                 return true;
