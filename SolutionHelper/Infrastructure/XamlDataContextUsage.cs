@@ -456,6 +456,11 @@ public static class XamlDataContextUsage
             var value = a.Value;
             var binding = ParseBinding(value);
 
+            if (value.Contains("ReferencedObject.SelectКоэффициентCommand"))
+            {
+
+            }
+
             if (binding is { HasElementName: false, HasRelativeSource: false })
             {
                 var metaName = localCtx?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)
@@ -477,11 +482,6 @@ public static class XamlDataContextUsage
 
                 if (a.Name == "ItemsSource")
                 {
-                    if (value.Contains("СоставУчастниковTypeSource"))
-                    {
-
-                    }
-
                     var sourcePropType = ResolvePropertyType(compilation, localCtx, binding.Path);
                     var elemDataContext = sourcePropType != null ? XamlCollectionHelpers.GetElementType(sourcePropType, compilation) : null;
                     if (elemDataContext != null)
