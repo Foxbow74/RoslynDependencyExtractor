@@ -1,5 +1,7 @@
-﻿using Microsoft.CodeAnalysis;
+﻿using System.Windows;
+using Microsoft.CodeAnalysis;
 using SolutionHelper.Infrastructure;
+using SolutionHelper.Tabs;
 using static SolutionHelper.Infrastructure.NamedTypeSymbolDisplayStringComparer;
 
 namespace SolutionHelper.Analyzers;
@@ -30,9 +32,7 @@ public class MembersCollector : AbstractAnalyzerEx<INamedTypeSymbol>
             if (token.IsCancellationRequested) return;
 
             var membersOfType = type.GetMembers();
-            var hasAttributedMembers = membersOfType.Any(m => m.GetAttributes().Length > 0);
-
-            //if (!AnalyzerState.UsedTypes.Contains(type) && !hasAttributedMembers) continue;
+            //var hasAttributedMembers = membersOfType.Any(m => m.GetAttributes().Length > 0);
 
             var baseAndInterfaces = new HashSet<ISymbol>(RoslynExtensions.GetBaseMembers(type).Concat(RoslynExtensions.GetInterfacesMembers(type)), SymbolStringComparer<ISymbol>.Instance);
 
@@ -79,6 +79,12 @@ public class MembersCollector : AbstractAnalyzerEx<INamedTypeSymbol>
                 if (fs.DeclaredAccessibility != Microsoft.CodeAnalysis.Accessibility.Public
                     && fs.DeclaredAccessibility != Microsoft.CodeAnalysis.Accessibility.Internal) continue;
 
+
+                if (type.BaseTypes().Any(e => e.ToDisplayString() == typeof(UIElement).FullName))
+                {
+                    continue;
+                }
+
                 add.Add(fs);
             }
 
@@ -99,14 +105,7 @@ public class MembersCollector : AbstractAnalyzerEx<INamedTypeSymbol>
                 {
                     continue;
                 }
-
-                if (prop.ToDisplayString() ==
-                    "Katharsis.SocialProtect.Administration.НастройкаУведомлений.Views.НастройкаАвтоматическихУведомленийView.HotKeyBindings")
-                {
-
-                }
-
-               
+                
                 var ifaceMethods = GetImplementedInterfaceProperties(prop).ToArray();
                 if (ifaceMethods.Length > 0)
                 {

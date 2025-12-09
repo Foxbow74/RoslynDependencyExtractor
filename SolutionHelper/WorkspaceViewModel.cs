@@ -4,7 +4,6 @@ using SolutionHelper.Infrastructure;
 using SolutionHelper.Tabs;
 using System.Diagnostics;
 using System.IO;
-using Microsoft.Build.Framework;
 using Project = Microsoft.CodeAnalysis.Project;
 
 namespace SolutionHelper;
@@ -13,7 +12,7 @@ public class WorkspaceViewModel : NotifierBase
 {
     readonly Dictionary<Project, Compilation> _compilations = new();
     private readonly LoadedTabViewModel? _loadedTab;
-    private bool _isMarked = true;
+    private bool _isMarked = false;
     private bool _enabled;
     private bool _deleted;
     private int _projectPercent = -1;

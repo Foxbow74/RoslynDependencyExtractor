@@ -7,6 +7,7 @@ namespace SolutionHelper.Analyzers;
 public class XamlMemberUsageCollector : AbstractAnalyzerEx<CachedXamlDocument>
 {
     public override string Name => "XAML Member Usage";
+
     protected override IEnumerable<(AnalyzerProjectData, CachedXamlDocument[])> SlicePortions(IEnumerable<AnalyzerProjectData> projectDatas)
     {
         return SliceBy(projectDatas, d => XamlAnalyzerHelper.EnumerateXamlDocuments(d), 10);

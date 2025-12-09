@@ -178,7 +178,7 @@
                           IsTextSearchEnabled="True"/>
 
                 <ComboBox VerticalAlignment="Center" Grid.Row="2" Margin="0,10" HorizontalAlignment="Stretch"
-                          IsEditable="True"
+                          IsEditable="True" x:Name="cmb"
                           Text="{Binding TypeName, UpdateSourceTrigger=PropertyChanged}"
                           ItemsSource="{Binding TypeNameSuggestions}"
                           StaysOpenOnEdit="True"

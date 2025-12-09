@@ -21,6 +21,7 @@ namespace SolutionHelper.Units
 
                 new AppConfigTypeUsageCollector(),
                 new XamlTypeUsageCollector(),
+
                 new TypeExceptionUsageAnalyzer(),
                 new AspNetControllerAnalyzer(),
                 new TypeReflectionUsageAnalyzer(),
