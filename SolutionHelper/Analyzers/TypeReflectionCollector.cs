@@ -33,9 +33,9 @@ public class TypeReflectionCollector : AbstractAnalyzerEx<Document>
         CancellationToken token)
     {
         await ReflectionInvocationSearch.CollectTypesAsync(documents, _methodName, _target, token);
-        foreach (var symbol in _target)
-        {
-            projectData.Data.AddUsed(symbol);
-        }
+        //foreach (var symbol in _target)
+        //{
+        //    projectData.Data.AddUsed(symbol);
+        //}
     }
 }

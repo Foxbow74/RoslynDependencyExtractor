@@ -8,10 +8,8 @@ public class TypeReflectionUsageAnalyzer : AbstractAnalyzerEx<INamedTypeSymbol>
 {
     private readonly ReflectionUsageRule[] _rules =
     {
-        new(AnalyzerState.UsedAsAssignableFrom, static (type, baseSymbol) =>
-            type.AllInterfaces.Any(e => e.EqualsTo(baseSymbol)) || type.InheritsFromOrEquals(baseSymbol)),
-        new(AnalyzerState.UsedAsSubclassOf, static (type, baseSymbol) =>
-            type.InheritsFromOrEquals(baseSymbol))
+        new(AnalyzerState.UsedAsAssignableFrom, static (type, baseSymbol) => type.AllInterfaces.Any(e => e.EqualsTo(baseSymbol)) || type.InheritsFromOrEquals(baseSymbol)),
+        new(AnalyzerState.UsedAsSubclassOf, static (type, baseSymbol) => type.InheritsFromOrEquals(baseSymbol))
     };
 
     public override string Name => "Type Reflection Usage Analyzer";

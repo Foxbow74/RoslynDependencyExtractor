@@ -24,12 +24,14 @@ namespace SolutionHelper.Units
 
                 new TypeExceptionUsageAnalyzer(),
                 new AspNetControllerAnalyzer(),
-                new TypeReflectionUsageAnalyzer(),
+                //new TypeReflectionUsageAnalyzer(),
                 new PrepareDataAnalyzer(),
 
                 new AttributedTypesAnalyzer(),
                 new TypeReflectionCollector("Assignable From Collector", nameof(Type.IsAssignableFrom), AnalyzerState.UsedAsAssignableFrom),
                 new TypeReflectionCollector("Subclass Of Collector", nameof(Type.IsSubclassOf), AnalyzerState.UsedAsSubclassOf),
+                
+                new TypeReflectionUsageAnalyzer(),
 
                 new TypeUsageAnalyzer(),
 

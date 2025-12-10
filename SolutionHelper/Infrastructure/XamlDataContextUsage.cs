@@ -456,9 +456,12 @@ public static class XamlDataContextUsage
             var value = a.Value;
             var binding = ParseBinding(value);
 
-            if (value.Contains("ReferencedObject.SelectКоэффициентCommand"))
+            if (binding?.Path!=null && binding.Path.Contains("ReferencedObject."))
             {
-
+                foreach (var symbol in types)
+                {
+                    result.Add(symbol.ToDisplayString() + "." + binding.Path.Replace("ReferencedObject.",""));
+                }
             }
 
             if (binding is { HasElementName: false, HasRelativeSource: false })
