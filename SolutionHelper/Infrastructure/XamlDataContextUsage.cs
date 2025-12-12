@@ -455,12 +455,12 @@ public static class XamlDataContextUsage
         {
             var value = a.Value;
             var binding = ParseBinding(value);
-
-            if (binding?.Path!=null && binding.Path.Contains("ReferencedObject."))
+            
+            if (binding?.Path!=null)
             {
                 foreach (var symbol in types)
                 {
-                    result.Add(symbol.ToDisplayString() + "." + binding.Path.Replace("ReferencedObject.",""));
+                    result.Add(symbol.ToDisplayString() + "." + binding.Path);
                 }
             }
 
@@ -555,6 +555,7 @@ public static class XamlDataContextUsage
                                         Walk(child, dataContext, compilation, xmlnsMap, types, result);
                                     }
 
+                                    continue;
                                     return;
                                 }
                             }
