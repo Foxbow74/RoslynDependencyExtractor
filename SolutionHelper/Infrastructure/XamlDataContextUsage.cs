@@ -206,6 +206,25 @@ public static class XamlDataContextUsage
 
     record BindingInfo(string Path, bool HasElementName, bool HasRelativeSource);
 
+    static BindingInfo? ParseViewModelBinding(string raw)
+    {
+        var s = raw.Trim();
+        if (!s.StartsWith("{kts:ViewModelBinding", StringComparison.OrdinalIgnoreCase)) return null;
+        s = s.Trim('{', '}').Substring("kts:ViewModelBinding".Length).Trim();
+
+        if (string.IsNullOrWhiteSpace(s)) return new BindingInfo("", false, false);
+
+        // грубый разбор параметров
+        var parts = s.Split(',').Select(p => p.Trim()).ToArray();
+        string? path = null;
+        foreach (var p in parts)
+        {
+            var kv = p.Split(new[] { '=' }, 2);
+            if (kv.Length == 1 && path == null) path = kv[0]; // позиционный Path
+        }
+        return new BindingInfo(path ?? "", false, false);
+    }
+
     static BindingInfo? ParseBinding(string raw)
     {
         // Быстрый парсер: {Binding}, {Binding Foo}, {Binding Path=Foo}, {Binding Foo, Mode=OneWay} ...
@@ -454,13 +473,15 @@ public static class XamlDataContextUsage
         foreach (var a in el.Attributes())
         {
             var value = a.Value;
-            var binding = ParseBinding(value);
-            
-            if (binding?.Path!=null)
+            var binding = ParseBinding(value)?? ParseViewModelBinding(value);
+
+            if (binding == null) continue;
+
+            if (binding.Path.Contains("ReferencedObject."))
             {
                 foreach (var symbol in types)
                 {
-                    result.Add(symbol.ToDisplayString() + "." + binding.Path);
+                    result.Add(symbol.ToDisplayString() + "." + binding.Path.Replace("ReferencedObject.",""));
                 }
             }
 
@@ -555,7 +576,6 @@ public static class XamlDataContextUsage
                                         Walk(child, dataContext, compilation, xmlnsMap, types, result);
                                     }
 
-                                    continue;
                                     return;
                                 }
                             }

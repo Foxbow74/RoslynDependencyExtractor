@@ -1,5 +1,4 @@
-﻿using System.Collections.Concurrent;
-using System.Diagnostics;
+﻿using System.Diagnostics;
 
 namespace SolutionHelper.Infrastructure;
 
@@ -37,7 +36,7 @@ public abstract class AbstractAnalyzerEx<T>: IAnalyzerEx
 
     protected IEnumerable<(AnalyzerProjectData, T[])> SliceBy(IEnumerable<AnalyzerProjectData> projectDatas, Func<AnalyzerProjectData, IEnumerable<T>> selector, int size = ChunkSize)
     {
-        foreach (var data in projectDatas)
+        foreach (var data in projectDatas.OrderBy(e => e.Name))
         {
             foreach (var chunk in selector(data).Chunk(size))
             {
