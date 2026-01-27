@@ -15,6 +15,7 @@ public class AnalyzerProjectData : NotifierBase
     public AnalyzerProjectData(AnalyzerWorkspaceData data, string name, IEnumerable<Project> projects)
     {
         var arr = projects.ToArray();
+
         Debug.Assert(arr.Length > 0);
 
         Name = name;

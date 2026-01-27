@@ -1,4 +1,5 @@
-﻿using Microsoft.CodeAnalysis;
+﻿using System.Diagnostics;
+using Microsoft.CodeAnalysis;
 using SolutionHelper.Tabs;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
@@ -255,17 +256,20 @@ public static class XamlDataContextUsage
         return new BindingInfo(path ?? "", hasElementName, hasRelative);
     }
 
-    public static INamedTypeSymbol? ResolveInitialContext(Compilation compilation, XElement root)
+    public static INamedTypeSymbol? ResolveInitialContext(Compilation compilation, XElement root,
+        AnalyzerProjectData projectData)
     {
         if (root == null) return null;
 
         // 1) Пробуем x:DataType (или просто DataType) на корне
         var xDataType = GetAttr(root, "DataType");
+
+        string? metaName = null;
         if (xDataType != null)
         {
             if (TryExtractXamlTypeName(xDataType.Value, root, out var xamlType))
             {
-                var metaName = MapXamlTypeToMetadataName(root, xamlType);
+                metaName = MapXamlTypeToMetadataName(root, xamlType);
                 if (metaName != null)
                 {
                     var t = compilation.GetTypeByMetadataName(metaName);
@@ -281,7 +285,7 @@ public static class XamlDataContextUsage
         {
             if (TryExtractDesignInstanceType(dDataContext.Value, root, out var xamlType))
             {
-                var metaName = MapXamlTypeToMetadataName(root, xamlType);
+                metaName = MapXamlTypeToMetadataName(root, xamlType);
                 if (metaName != null)
                 {
                     var t = compilation.GetTypeByMetadataName(metaName);
@@ -290,8 +294,29 @@ public static class XamlDataContextUsage
             }
         }
 
+        if (metaName != null)
+        {
+            var generic = metaName + "<";
+
+            var candidates = projectData.Data.AnalyzedProjects
+                .SelectMany(e=>e.AllTypes)
+                .Where(e => e.ToDisplayString().Contains(generic))
+                .ToList();
+
+            if (candidates.Count == 1)
+            {
+                return candidates[0];
+            }
+            else
+            {
+                Debug.WriteLine($"Не найден тип {metaName}, упомянутый в xaml");
+                Debugger.Break();
+            }
+        }
+
         // 3) Ничего надёжно не нашли — вернём null. Далее экстрактор сможет
         // определить контекст от ItemsSource в ItemTemplate.
+
         return null;
     }
     
@@ -470,52 +495,60 @@ public static class XamlDataContextUsage
         ConcurrentSymbolHashSet<INamedTypeSymbol> types,
         HashSet<string> result)
     {
+        //if (el.Name.LocalName == "DataTemplate")
+        //{
+        //    var kk = el.Elements().ToList();
+        //}
+
         foreach (var a in el.Attributes())
         {
             var value = a.Value;
             var binding = ParseBinding(value)?? ParseViewModelBinding(value);
 
-            if (binding == null) continue;
-
-            if (binding.Path.Contains("ReferencedObject."))
+            if (binding != null)
             {
-                foreach (var symbol in types)
+                if (binding.Path.Contains("ReferencedObject."))
                 {
-                    result.Add(symbol.ToDisplayString() + "." + binding.Path.Replace("ReferencedObject.",""));
-                }
-            }
-
-            if (binding is { HasElementName: false, HasRelativeSource: false })
-            {
-                var metaName = localCtx?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)
-                    .Replace("global::", "");
-
-                var path = binding.Path;
-                if (string.IsNullOrWhiteSpace(path)) continue;
-
-                var segments = path.Split('.');
-
-                for (var i = 1; i <= segments.Length; i++)
-                {
-                    var segment = string.Join(".", Enumerable.Range(0, i).Select(d => segments[d]));
-                    if (!string.IsNullOrEmpty(metaName) && !string.IsNullOrEmpty(segment))
+                    foreach (var symbol in types)
                     {
-                        result.Add($"{metaName}.{segment}");
+                        result.Add(symbol.ToDisplayString() + "." + binding.Path.Replace("ReferencedObject.", ""));
                     }
                 }
 
-                if (a.Name == "ItemsSource")
+                if (binding is { HasElementName: false, HasRelativeSource: false })
                 {
-                    var sourcePropType = ResolvePropertyType(compilation, localCtx, binding.Path);
-                    var elemDataContext = sourcePropType != null ? XamlCollectionHelpers.GetElementType(sourcePropType, compilation) : null;
-                    if (elemDataContext != null)
+                    var metaName = localCtx?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)
+                        .Replace("global::", "");
+
+                    var path = binding.Path;
+                    if (string.IsNullOrWhiteSpace(path)) continue;
+
+                    var segments = path.Split('.');
+
+                    for (var i = 1; i <= segments.Length; i++)
                     {
-                        var lst = el.Elements().ToList();
-                        if (lst.Count > 0)
+                        var segment = string.Join(".", Enumerable.Range(0, i).Select(d => segments[d]));
+                        if (!string.IsNullOrEmpty(metaName) && !string.IsNullOrEmpty(segment))
                         {
-                            foreach (var child in el.Elements())
+                            result.Add($"{metaName}.{segment}");
+                        }
+                    }
+
+                    if (a.Name == "ItemsSource")
+                    {
+                        var sourcePropType = ResolvePropertyType(compilation, localCtx, binding.Path);
+                        var elemDataContext = sourcePropType != null
+                            ? XamlCollectionHelpers.GetElementType(sourcePropType, compilation)
+                            : null;
+                        if (elemDataContext != null)
+                        {
+                            var lst = el.Elements().ToList();
+                            if (lst.Count > 0)
                             {
-                                Walk(child, elemDataContext, compilation, xmlnsMap, types, result);
+                                foreach (var child in el.Elements())
+                                {
+                                    Walk(child, elemDataContext, compilation, xmlnsMap, types, result);
+                                }
                             }
                         }
                     }
@@ -624,7 +657,8 @@ public static class XamlDataContextUsage
     /// Возвращает строки вида "Full.Type.Name.Property" по ВСЕМ использованным свойствам из DataContext
     /// (учитывая обычный корень, DataTemplate DataType и d:DesignInstance).
     /// </summary>
-    public static IReadOnlyCollection<string> GetUsedDataContextProperties(Compilation compilation, CachedXamlDocument xaml)
+    public static IReadOnlyCollection<string> GetUsedDataContextProperties(Compilation compilation,
+        CachedXamlDocument xaml, AnalyzerProjectData projectData)
     {
         var doc = xaml.Document;
 
@@ -635,11 +669,16 @@ public static class XamlDataContextUsage
         var xmlnsMap = xaml.XmlnsMap;
 
         // 1) начальный контекст (по x:DataType / d:DataContext / DataContext у корня, если удастся вывести)
-        var initialContext = ResolveInitialContext(compilation, doc.Root);
+        var initialContext = ResolveInitialContext(compilation, doc.Root, projectData);
         var types = new ConcurrentSymbolHashSet<INamedTypeSymbol>();
         if (initialContext != null)
         {
             types.Add(initialContext);
+
+            if (initialContext.IsName("ВопросPM"))
+            {
+
+            }
         }
 
         // DFS по элементам
@@ -655,9 +694,9 @@ public static class XamlDataContextUsage
                 if (segs.Length == 0) continue;
 
                 foreach (var step in ResolveChain(dataContextType, segs))
-                    if (result.Add(step))
-                    {
-                    }
+                {
+                    result.Add(step);
+                }
             }
         }
 
@@ -692,6 +731,12 @@ public static class XamlDataContextUsage
                 }
             }
         }
+
+        foreach (var type in types)
+        {
+            projectData.Data.AddUsed(type);
+        }
+
         return result;
     }
 }

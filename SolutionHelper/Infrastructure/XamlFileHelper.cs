@@ -18,7 +18,18 @@ public static class XamlFileHelper
                                     !path.Contains(@"\\bin\\") &&
                                     !IsFullyCommentedFile(path)))
         {
+            //if (DateTime.Today == new DateTime(2026, 1, 27))
+            //{
+            //    if (!path.Contains("ResourceDictionary.xaml")) continue;
+            //}
+
             var content = File.ReadAllText(path);
+
+            //if (DateTime.Today == new DateTime(2026, 1, 27))
+            //{
+            //    if (!content.Contains("анкетированиеConverters:АнкетаОтветTemplateSelector")) continue;
+            //}
+
             yield return (content, path);
         }
 

@@ -1,5 +1,7 @@
+using System.Diagnostics;
 using Microsoft.CodeAnalysis;
 using SolutionHelper.Infrastructure;
+using SolutionHelper.Tabs;
 
 namespace SolutionHelper.Analyzers;
 
@@ -32,10 +34,6 @@ public class TypeReflectionCollector : AbstractAnalyzerEx<Document>
         Document[] documents,
         CancellationToken token)
     {
-        await ReflectionInvocationSearch.CollectTypesAsync(documents, _methodName, _target, token);
-        //foreach (var symbol in _target)
-        //{
-        //    projectData.Data.AddUsed(symbol);
-        //}
+        await ReflectionInvocationSearch.CollectTypesAsync(documents, _methodName, _target, token, projectData);
     }
 }

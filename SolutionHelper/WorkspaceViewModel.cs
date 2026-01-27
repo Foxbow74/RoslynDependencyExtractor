@@ -104,7 +104,7 @@ public class WorkspaceViewModel : NotifierBase
 
             if (ProjectPercent<0)
             {
-                return $"{FileNameWithoutExtension} (load...)";
+                return $"{FileNameWithoutExtension} (loading ...)";
             }
 
             if (IsReady)

@@ -6,14 +6,18 @@ namespace SolutionHelper.Analyzers;
 
 internal static class ReflectionInvocationSearch
 {
-    public static async Task CollectTypesAsync(
-        Document[] documents,
+    public static async Task CollectTypesAsync(Document[] documents,
         string methodName,
         ConcurrentSymbolHashSet<INamedTypeSymbol> target,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, AnalyzerProjectData projectData)
     {
         foreach (var document in documents)
         {
+            if (document.Name.Contains("CommandProvider"))
+            {
+
+            }
+
             if (cancellationToken.IsCancellationRequested)
             {
                 break;
@@ -31,64 +35,110 @@ internal static class ReflectionInvocationSearch
                 continue;
             }
 
-            foreach (var invocation in syntaxRoot.DescendantNodes().OfType<InvocationExpressionSyntax>())
+            List<INamedTypeSymbol> types = [];
+
+            foreach (var node in syntaxRoot.DescendantNodes())
             {
                 if (cancellationToken.IsCancellationRequested)
                 {
                     break;
                 }
 
-                if (!IsTargetInvocation(invocation, methodName))
+                if (node is InvocationExpressionSyntax inv)
                 {
-                    continue;
+                    if (TryGetTargetMethod(inv, semanticModel, methodName, out _))
+                    {
+                        foreach (var t in ExtractTypesFromUse(inv, semanticModel))
+                        {
+                            types.Add(t);
+                        }
+                    }
+                }
+                else if (node is MemberAccessExpressionSyntax ma)
+                {
+                    if (TryGetTargetMethod(ma, semanticModel, methodName, out _))
+                    {
+                        foreach (var t in ExtractTypesFromUse(ma, semanticModel))
+                        {
+                            types.Add(t);
+                        }
+                    }
                 }
 
-                AddTypesFromArguments(invocation.ArgumentList, semanticModel, target);
-                AddTypeFromMemberAccess(invocation.Expression, semanticModel, target);
+                foreach (var namedTypeSymbol in types)
+                {
+                    target.Add(namedTypeSymbol);
+                }
             }
         }
     }
-
-    private static bool IsTargetInvocation(InvocationExpressionSyntax invocation, string methodName)
+    
+    private static IEnumerable<INamedTypeSymbol> ExtractTypesFromUse(
+        ExpressionSyntax expr,
+        SemanticModel semanticModel)
     {
-        return invocation.Expression is MemberAccessExpressionSyntax { Name.Identifier.Text: var identifier }
-               && identifier == methodName;
-    }
-
-    private static void AddTypesFromArguments(
-        ArgumentListSyntax argumentList,
-        SemanticModel semanticModel,
-        ConcurrentSymbolHashSet<INamedTypeSymbol> target)
-    {
-        foreach (var argument in argumentList.Arguments)
+        // case: typeof(X).IsAssignableFrom  (method-group)
+        if (expr is MemberAccessExpressionSyntax { Expression: TypeOfExpressionSyntax toe })
         {
-            if (argument.Expression is not TypeOfExpressionSyntax typeOfExpression)
+            var t = semanticModel.GetTypeInfo(toe.Type).Type as INamedTypeSymbol;
+            if (t is not null) yield return t;
+            yield break;
+        }
+
+        // case: typeof(X).IsAssignableFrom(typeof(Y)) (invocation)
+        if (expr is InvocationExpressionSyntax
             {
-                continue;
-            }
+                Expression: MemberAccessExpressionSyntax { Expression: TypeOfExpressionSyntax toe2 },
+                ArgumentList: { } args
+            })
+        {
+            var left = semanticModel.GetTypeInfo(toe2.Type).Type as INamedTypeSymbol;
+            if (left is not null) yield return left;
 
-            var typeInfo = semanticModel.GetTypeInfo(typeOfExpression.Type);
-            if (typeInfo.Type is INamedTypeSymbol namedType)
+            foreach (var a in args.Arguments)
             {
-                target.Add(namedType);
+                if (a.Expression is TypeOfExpressionSyntax toeArg)
+                {
+                    var right = semanticModel.GetTypeInfo(toeArg.Type).Type as INamedTypeSymbol;
+                    if (right is not null) yield return right;
+                }
             }
         }
     }
 
-    private static void AddTypeFromMemberAccess(
-        ExpressionSyntax expression,
+    private static bool TryGetTargetMethod(
+        ExpressionSyntax expr,
         SemanticModel semanticModel,
-        ConcurrentSymbolHashSet<INamedTypeSymbol> target)
+        string methodName,
+        out IMethodSymbol? method)
     {
-        if (expression is not MemberAccessExpressionSyntax { Expression: TypeOfExpressionSyntax typeOfExpression })
-        {
-            return;
-        }
+        method = null;
 
-        var typeInfo = semanticModel.GetTypeInfo(typeOfExpression.Type);
-        if (typeInfo.Type is INamedTypeSymbol namedType)
-        {
-            target.Add(namedType);
-        }
+        // 1) Вызов: something.IsAssignableFrom(...)
+        if (expr is InvocationExpressionSyntax inv)
+            expr = inv.Expression;
+
+        // 2) И вызов, и method group выглядят как MemberAccess: <left>.<name>
+        if (expr is not MemberAccessExpressionSyntax ma)
+            return false;
+
+        if (ma.Name.Identifier.ValueText != methodName)
+            return false;
+
+        var symbol = semanticModel.GetSymbolInfo(ma).Symbol;
+
+        // Иногда SymbolInfo.Symbol null, но есть CandidateSymbols
+        if (symbol is null && semanticModel.GetSymbolInfo(ma).CandidateSymbols.Length > 0)
+            symbol = semanticModel.GetSymbolInfo(ma).CandidateSymbols[0];
+
+        if (symbol is not IMethodSymbol ms)
+            return false;
+
+        // Опционально (но полезно): отфильтровать именно System.Type.IsAssignableFrom(Type)
+        if (ms.ContainingType?.ToDisplayString() != "System.Type")
+            return false;
+
+        method = ms;
+        return true;
     }
 }

@@ -19,7 +19,7 @@ public class XamlMemberUsageCollector : AbstractAnalyzerEx<CachedXamlDocument>
         {
             if (token.IsCancellationRequested) return;
 
-            var result = projectData.Compilations.SelectMany(c => XamlDataContextUsage.GetUsedDataContextProperties(c, xaml)).ToHashSet();
+            var result = projectData.Compilations.SelectMany(c => XamlDataContextUsage.GetUsedDataContextProperties(c, xaml, projectData)).ToHashSet();
 
             foreach (var member in result)
             {
