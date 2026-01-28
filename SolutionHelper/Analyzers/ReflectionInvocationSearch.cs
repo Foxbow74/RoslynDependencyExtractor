@@ -13,10 +13,10 @@ internal static class ReflectionInvocationSearch
     {
         foreach (var document in documents)
         {
-            if (document.Name.Contains("CommandProvider"))
-            {
-
-            }
+            //if (!document.Name.Contains("CommandProvider"))
+            //{
+            //    continue;
+            //}
 
             if (cancellationToken.IsCancellationRequested)
             {
@@ -72,37 +72,127 @@ internal static class ReflectionInvocationSearch
             }
         }
     }
-    
+
     private static IEnumerable<INamedTypeSymbol> ExtractTypesFromUse(
         ExpressionSyntax expr,
-        SemanticModel semanticModel)
+        SemanticModel semanticModel,
+        CancellationToken ct = default)
     {
-        // case: typeof(X).IsAssignableFrom  (method-group)
-        if (expr is MemberAccessExpressionSyntax { Expression: TypeOfExpressionSyntax toe })
+        // method group / member access: commandInterface.IsAssignableFrom
+        if (expr is MemberAccessExpressionSyntax ma)
         {
-            var t = semanticModel.GetTypeInfo(toe.Type).Type as INamedTypeSymbol;
-            if (t is not null) yield return t;
+            // typeof(X).IsAssignableFrom
+            if (ma.Expression is TypeOfExpressionSyntax toe)
+            {
+                var t = semanticModel.GetTypeInfo(toe.Type, ct).Type as INamedTypeSymbol;
+                if (t is not null) yield return t;
+                yield break;
+            }
+
+            // commandInterface.IsAssignableFrom  -> идЄм в объ€вление commandInterface
+            var resolved = TryResolveTypeFromTypeVariable(ma.Expression, semanticModel, ct);
+            if (resolved is not null) yield return resolved;
+
             yield break;
         }
 
-        // case: typeof(X).IsAssignableFrom(typeof(Y)) (invocation)
-        if (expr is InvocationExpressionSyntax
-            {
-                Expression: MemberAccessExpressionSyntax { Expression: TypeOfExpressionSyntax toe2 },
-                ArgumentList: { } args
-            })
+        // invocation: something.IsAssignableFrom(typeof(Y))
+        if (expr is InvocationExpressionSyntax inv)
         {
-            var left = semanticModel.GetTypeInfo(toe2.Type).Type as INamedTypeSymbol;
-            if (left is not null) yield return left;
-
-            foreach (var a in args.Arguments)
+            // левый тип (если typeof(...) или переменна€ типа Type)
+            if (inv.Expression is MemberAccessExpressionSyntax ma2)
             {
-                if (a.Expression is TypeOfExpressionSyntax toeArg)
+                if (ma2.Expression is TypeOfExpressionSyntax toe2)
                 {
-                    var right = semanticModel.GetTypeInfo(toeArg.Type).Type as INamedTypeSymbol;
+                    var left = semanticModel.GetTypeInfo(toe2.Type, ct).Type as INamedTypeSymbol;
+                    if (left is not null) yield return left;
+                }
+                else
+                {
+                    var left = TryResolveTypeFromTypeVariable(ma2.Expression, semanticModel, ct);
+                    if (left is not null) yield return left;
+                }
+            }
+
+            // правые типы typeof(...)
+            foreach (var arg in inv.ArgumentList.Arguments)
+            {
+                if (arg.Expression is TypeOfExpressionSyntax toeArg)
+                {
+                    var right = semanticModel.GetTypeInfo(toeArg.Type, ct).Type as INamedTypeSymbol;
                     if (right is not null) yield return right;
                 }
             }
+        }
+    }
+
+    private static INamedTypeSymbol? TryResolveTypeFromTypeVariable(
+    ExpressionSyntax expr,
+    SemanticModel semanticModel,
+    CancellationToken ct = default)
+    {
+        // commandInterface
+        if (expr is not IdentifierNameSyntax id)
+            return null;
+
+        var symbol = semanticModel.GetSymbolInfo(id, ct).Symbol;
+
+        // local: var commandInterface = ...
+        if (symbol is ILocalSymbol local)
+            return TryGetNamedTypeFromLocalInitializer(local, ct);
+
+        // field: private readonly Type commandInterface = ...
+        if (symbol is IFieldSymbol field)
+            return TryGetNamedTypeFromFieldInitializer(field, ct);
+
+        // property: Type CommandInterface { get; } = typeof(...)
+        if (symbol is IPropertySymbol prop)
+            return TryGetNamedTypeFromPropertyInitializer(prop, ct);
+
+        return null;
+
+        INamedTypeSymbol? TryGetNamedTypeFromTypeOf(ExpressionSyntax initExpr)
+        {
+            if (initExpr is not TypeOfExpressionSyntax toe)
+                return null;
+
+            return semanticModel.GetTypeInfo(toe.Type, ct).Type as INamedTypeSymbol;
+        }
+
+        INamedTypeSymbol? TryGetNamedTypeFromLocalInitializer(ILocalSymbol s, CancellationToken ct2)
+        {
+            foreach (var declRef in s.DeclaringSyntaxReferences)
+            {
+                var node = declRef.GetSyntax(ct2);
+
+                if (node is VariableDeclaratorSyntax { Initializer.Value: var init })
+                    return TryGetNamedTypeFromTypeOf(init);
+            }
+            return null;
+        }
+
+        INamedTypeSymbol? TryGetNamedTypeFromFieldInitializer(IFieldSymbol s, CancellationToken ct2)
+        {
+            foreach (var declRef in s.DeclaringSyntaxReferences)
+            {
+                var node = declRef.GetSyntax(ct2);
+
+                if (node is VariableDeclaratorSyntax { Initializer.Value: var init })
+                    return TryGetNamedTypeFromTypeOf(init);
+            }
+            return null;
+        }
+
+        INamedTypeSymbol? TryGetNamedTypeFromPropertyInitializer(IPropertySymbol s, CancellationToken ct2)
+        {
+            foreach (var declRef in s.DeclaringSyntaxReferences)
+            {
+                var node = declRef.GetSyntax(ct2);
+
+                if (node is PropertyDeclarationSyntax { Initializer.Value: var init })
+                    return TryGetNamedTypeFromTypeOf(init);
+            }
+            return null;
         }
     }
 

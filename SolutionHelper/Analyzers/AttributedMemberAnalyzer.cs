@@ -25,6 +25,7 @@ public class AttributedMemberAnalyzer : AbstractAnalyzerEx<ISymbol>
                              InsertAttribute,
                              TestMethodAttribute
                              UsedImplicitlyAttribute,
+                             ScriptingVisibleAttribute,
                              """.Split([',', ' ', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries).ToHashSet();
 
         foreach (var symbol in symbols)
