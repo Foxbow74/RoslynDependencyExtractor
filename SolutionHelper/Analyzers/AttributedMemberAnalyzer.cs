@@ -25,6 +25,7 @@ public class AttributedMemberAnalyzer : AbstractAnalyzerEx<ISymbol>
                              InsertAttribute,
                              TestMethodAttribute
                              UsedImplicitlyAttribute,
+                             DictionaryBehaviourAttribute,
                              ScriptingVisibleAttribute,
                              """.Split([',', ' ', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries).ToHashSet();
 

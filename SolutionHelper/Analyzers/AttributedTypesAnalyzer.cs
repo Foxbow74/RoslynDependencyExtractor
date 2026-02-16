@@ -17,6 +17,7 @@ public class AttributedTypesAnalyzer : AbstractAnalyzerEx<ISymbol>
     {
         var usedImplicitly = """
                              UsedImplicitlyAttribute,
+                             DictionaryBehaviourAttribute,
                              ScriptingVisibleAttribute,
                              """.Split([',', ' ', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries).ToHashSet();
 
