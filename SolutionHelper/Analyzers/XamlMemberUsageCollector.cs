@@ -67,6 +67,11 @@ public class XamlMemberUsageCollector : AbstractAnalyzerEx<CachedXamlDocument>
 
     private static void CollectHandlers(AnalyzerProjectData projectData, CachedXamlDocument xaml)
     {
+        if (xaml.Text.Contains("CollectionFilter"))
+        {
+
+        }
+
         var handlers = projectData.Compilations.SelectMany(c => XamlEventUsage.GetUsedEventHandlers(c, xaml, projectData));
 
         foreach (var (className, handler) in handlers)

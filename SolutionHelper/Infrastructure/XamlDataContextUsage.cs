@@ -1,6 +1,7 @@
-﻿using System.Diagnostics;
-using Microsoft.CodeAnalysis;
+﻿using Microsoft.CodeAnalysis;
+using Newtonsoft.Json.Linq;
 using SolutionHelper.Tabs;
+using System.Diagnostics;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
@@ -183,7 +184,7 @@ public static class XamlDataContextUsage
 
     private static IPropertySymbol? GetPropertyIncludingBases(ITypeSymbol type, string name)
     {
-        foreach (var baseType in type.BaseTypes())
+        foreach (var baseType in type.SelfAndBaseTypes())
         {
             var p = baseType.GetMembers(name).OfType<IPropertySymbol>().FirstOrDefault();
             if (p != null) return p;
@@ -195,7 +196,7 @@ public static class XamlDataContextUsage
     {
         if (type is IArrayTypeSymbol arr) return arr.ElementType;
 
-        if (type is INamedTypeSymbol nt && nt.IsGenericType &&
+        if (type is INamedTypeSymbol { IsGenericType: true } nt &&
             nt.ConstructedFrom?.ToDisplayString() == "System.Collections.Generic.IEnumerable<T>")
             return nt.TypeArguments[0];
 
@@ -673,11 +674,11 @@ public static class XamlDataContextUsage
         var result = new HashSet<string>(StringComparer.Ordinal);
 
         var root = doc.Root ?? throw new InvalidOperationException("XAML root not found");
-
+        
         var xmlnsMap = xaml.XmlnsMap;
 
         // 1) начальный контекст (по x:DataType / d:DataContext / DataContext у корня, если удастся вывести)
-        var initialContext = ResolveInitialContext(compilation, doc.Root, projectData);
+        var initialContext = ResolveInitialContext(compilation, root, projectData);
         var types = new ConcurrentSymbolHashSet<INamedTypeSymbol>();
         if (initialContext != null)
         {

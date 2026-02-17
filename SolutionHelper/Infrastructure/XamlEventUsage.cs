@@ -20,6 +20,9 @@ public static class XamlEventUsage
         var className = root.Attribute(xNs + "Class")?.Value;
         if (string.IsNullOrEmpty(className)) yield break;
 
+        var classType = compilation.GetTypeByMetadataName(className);
+        var methods = classType?.GetMembers().OfType<IMethodSymbol>().ToList()??[];
+
         var xmlnsMap = xaml.XmlnsMap;
 
         foreach (var el in doc.Descendants())
@@ -65,6 +68,16 @@ public static class XamlEventUsage
                     }
                 }
             }
+            
+            foreach (var attr in el.Attributes())
+            {
+                if (attr.IsNamespaceDeclaration) continue;
+                
+                if (methods.Any(e => e.Name == attr.Value))
+                {
+                    yield return (className, attr.Value);
+                }
+            }
 
             if (type == null) continue;
             var eventNames = type.GetMembers().OfType<IEventSymbol>().Select(e => e.Name).ToHashSet(StringComparer.Ordinal);
@@ -75,6 +88,7 @@ public static class XamlEventUsage
                     eventNames.Add(eventSymbol);
                 }
             }
+
 
             foreach (var attr in el.Attributes())
             {

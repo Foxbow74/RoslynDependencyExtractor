@@ -80,10 +80,13 @@ public class AnalyzerWorkspaceData : NotifierBase
 
         var allProjects = WorkspaceViewModel.Projects.ToArray();
 
-        if (DateTime.Today == new DateTime(2026, 2, 03))
+        if (DateTime.Today == new DateTime(2026, 2, 17))
         {
             allProjects = allProjects
-                .Where(e => e.Name.Contains("AdministrationModule") || e.Name.Contains("Controls.Common"))
+                .Where(e => e.Name.Contains("AdministrationModule") 
+                            || e.Name.Contains("CitizenModule") 
+                            || e.Name.Contains("Controls")//!! обязательно
+                            )
                 .ToArray();
         }
         
