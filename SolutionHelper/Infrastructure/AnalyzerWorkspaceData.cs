@@ -83,7 +83,7 @@ public class AnalyzerWorkspaceData : NotifierBase
         if (DateTime.Today == new DateTime(2026, 2, 03))
         {
             allProjects = allProjects
-                .Where(e => e.Name.Contains("CitizenModule"))
+                .Where(e => e.Name.Contains("AdministrationModule") || e.Name.Contains("Controls.Common"))
                 .ToArray();
         }
         

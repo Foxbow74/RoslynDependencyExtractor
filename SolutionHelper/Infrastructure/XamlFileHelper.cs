@@ -20,7 +20,7 @@ public static class XamlFileHelper
         {
             //if (DateTime.Today == new DateTime(2026, 2, 03))
             //{
-            //    if (!path.Contains("ResourceDictionary.xaml")) continue;
+            //    if (!path.Contains("∆урналќбмена—ведени€ми√ис≈цпCatalogView")) continue;
             //}
 
             var content = File.ReadAllText(path);
