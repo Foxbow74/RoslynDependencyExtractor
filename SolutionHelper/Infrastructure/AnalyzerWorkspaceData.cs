@@ -79,16 +79,6 @@ public class AnalyzerWorkspaceData : NotifierBase
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         var allProjects = WorkspaceViewModel.Projects.ToArray();
-
-        if (DateTime.Today == new DateTime(2026, 2, 17))
-        {
-            allProjects = allProjects
-                .Where(e => e.Name.Contains("AdministrationModule") 
-                            || e.Name.Contains("CitizenModule") 
-                            || e.Name.Contains("Controls")//!! обязательно
-                            )
-                .ToArray();
-        }
         
         foreach (var group in allProjects.GroupBy(e => Path.GetFileNameWithoutExtension(e.FilePath)))
         {

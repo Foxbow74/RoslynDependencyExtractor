@@ -12,7 +12,7 @@ namespace DependencyExtractorTests
     public class ExtractorTest: AbstractExtractorTest
     {
         [Fact]
-        public void TestUnusedTypesAndMembers()
+        public async Task TestUnusedTypesAndMembers()
         {
             AnalyzerBundle.Degree = 1;
 
@@ -24,7 +24,7 @@ namespace DependencyExtractorTests
 
             foreach (var analyzer in unit.Analyzers)
             {
-                AnalyzerBundle.RunAnalyzerAsync(analyzer,  unit.CancelationTokenSource.Token).Wait();
+                await AnalyzerBundle.RunAnalyzerAsync(analyzer,  unit.CancelationTokenSource.Token);
             }
 
             var found = new List<string>();
@@ -76,6 +76,7 @@ namespace DependencyExtractorTests
                          SolutionHelper.Samples.DummyContainer.CollectByAttribute
                          SolutionHelper.Samples.DummyContainer.DummySampleDelegate
                          SolutionHelper.Infrastructure.XamlDocumentCache.Clear()
+                         SolutionHelper.Infrastructure.RoslynExtensions.IsName(Microsoft.CodeAnalysis.ISymbol?, string)
                          """.Split(Environment.NewLine);
 
             var notfound = new List<string>();
