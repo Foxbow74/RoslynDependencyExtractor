@@ -4,4 +4,5 @@
   &lt;TestAncestor&gt;&#xD;
     &lt;TestId&gt;xUnit::0D7AED6A-37E6-4F0D-A6F0-955CEFC532B4::net9.0-windows::DependencyExtractorTests.ExtractorTest&lt;/TestId&gt;&#xD;
   &lt;/TestAncestor&gt;&#xD;
-&lt;/SessionState&gt;</s:String></wpf:ResourceDictionary>
+&lt;/SessionState&gt;</s:String>
+	<s:Boolean x:Key="/Default/UserDictionary/Words/=datas/@EntryIndexedValue">True</s:Boolean></wpf:ResourceDictionary>

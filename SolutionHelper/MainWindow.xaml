@@ -78,22 +78,26 @@
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
-                <StackPanel Orientation="Horizontal" Margin="10">
-                    <Button Content="Add solution" Command="{Binding SelectSolutionCommand }" Margin="10,0" Padding="5,0"/>
-                </StackPanel>
                 <ToolBar Grid.Row="1">
                     <Button Content="Styles" Command="{Binding StylesCommand}"/>
-                    <Button Content="Summary" Padding="5,0" Command="{Binding SummaryCommand}" Margin="5,0"/>
+                    <Button Content="Add new solution" Padding="5,0" Command="{Binding SelectSolutionCommand}" />
                 </ToolBar>
-                <ListBox  Margin="0,10,0,0" ItemsSource="{Binding Workspaces}" SelectedItem="{Binding SelectedWorkspace}" Grid.Row="2">
+                <ListBox  Margin="0,2,0,6" ItemsSource="{Binding Workspaces}" SelectedItem="{Binding SelectedWorkspace}" Grid.Row="2">
                     <ListBox.ItemTemplate>
                         <DataTemplate>
                             <StackPanel Orientation="Horizontal">
                                 <CheckBox IsChecked="{Binding IsMarked}" VerticalAlignment="Center"/>
                                 <TextBlock Margin="10,0" Style="{StaticResource WorkspaceViewModelStyle}"/>
-                                <Button Content="Load" ToolTip="Load" Padding="5,0" Command="{Binding LoadCommand}" Margin="5,0"  VerticalAlignment="Center"/>
-                                <Button Content="🗑" ToolTip="Delete" Padding="5,0" Command="{Binding DeleteCommand}" Margin="5,0"  VerticalAlignment="Center"/>
-                                <Button Content="👣" ToolTip="Gather a bundle" Padding="5,0" Command="{Binding СлепокCommand}" Margin="5,0"  VerticalAlignment="Center"/>
+                                <Button ToolTip="Собрать неиспользуемый код" Padding="5,0" Command="{Binding SummaryCommand}" Margin="5,0"  VerticalAlignment="Center" BorderThickness="0" Background="Transparent">
+                                    <TextBlock Text="unused code" TextDecorations="Underline" Foreground="DarkBlue"/>
+                                </Button>
+                                <Button ToolTip="Load" Padding="5,0" Command="{Binding LoadCommand}" Margin="5,0"  VerticalAlignment="Center" BorderThickness="0" Background="Transparent">
+                                    <TextBlock Text="load" TextDecorations="Underline" Foreground="DarkBlue"/>
+                                </Button>
+                                <Button ToolTip="Delete" Padding="5,0" Command="{Binding DeleteCommand}" Margin="5,0"  VerticalAlignment="Center" BorderThickness="0" Background="Transparent">
+                                    <TextBlock Text="delete" TextDecorations="Underline" Foreground="DarkBlue"/>
+                                </Button>
+                                <!--<Button Content="👣" ToolTip="Gather a bundle" Padding="5,0" Command="{Binding СлепокCommand}" Margin="5,0"  VerticalAlignment="Center"/>-->
                             </StackPanel>
                         </DataTemplate>
                     </ListBox.ItemTemplate>
@@ -255,7 +259,7 @@
             </Grid>
         </DataTemplate>
     </Window.Resources>
-    <Grid Margin="5" samples:DependencyExtension.StringVal="Вот">
+    <Grid Margin="1" samples:DependencyExtension.StringVal="Вот">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
@@ -266,13 +270,14 @@
             <TabControl.ItemTemplate>
                 <DataTemplate>
                     <StackPanel Orientation="Horizontal" d:DataContext="{d:DesignInstance tabs:AbstractTabViewModel}">
-                        <TextBlock Text="{Binding Path=Title}" VerticalAlignment="Center" Margin="0,0,5,0"/>
-                        <Button Content="×"
+                        <TextBlock Text="{Binding Path=Title}" VerticalAlignment="Center" Margin="0"/>
+                        <Button Content="✖" BorderThickness="0" FontSize="9" HorizontalAlignment="Center" VerticalContentAlignment="Center"
                                 Command="{Binding DataContext.CloseTabCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                 CommandParameter="{Binding}"
                                 Width="20" Height="20"
-                                Padding="1"
-                                Margin="5,0,0,0"
+                                Padding="1" 
+                                Background="Transparent" Cursor="Hand"
+                                Margin="2,0,0,0"
                                 VerticalAlignment="Center"
                                 ToolTip="Закрыть вкладку"
                                 Style="{x:Null}"/>

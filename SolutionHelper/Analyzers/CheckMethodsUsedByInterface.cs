@@ -28,20 +28,6 @@ public class CheckMethodsUsedByInterface : AbstractAnalyzerEx<IMethodSymbol>
                 {
                     if(AnalyzerState.UsedMembers.Contains(methodSymbol)) continue;
                     
-                    //if (methodSymbol.ContainingType.BaseTypes().Any(t => t.ToDisplayString() == bt))
-                    //{
-                    //    var ovm = methodSymbol.OverriddenMethod;
-                    //    while (ovm != null)
-                    //    {
-                    //        if (ovm.ToDisplayString() == usedMethod.ToDisplayString())
-                    //        {
-                    //            AnalyzerState.UsedMembers.Add(methodSymbol);
-                    //        }
-
-                    //        ovm = ovm.OverriddenMethod;
-                    //    }
-                    //}
-
                     if (methodSymbol.ContainingType.Interfaces.Any(t => t.ToDisplayString() == bt))
                     {
                         var implementation = methodSymbol.ContainingType.FindImplementationForInterfaceMember(usedMethod);

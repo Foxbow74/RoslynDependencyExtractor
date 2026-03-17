@@ -17,26 +17,31 @@ public class LoadedTabViewModel : AbstractTabViewModel
     {
         MainWindow = mainWindow;
 
-        StylesCommand = new DelegateCommand(_ => OpenStylesTab(), _ => SelectedWorkspace!=null);
-        SummaryCommand = new DelegateCommand(_ => OpenSummaryTab(), _ => Workspaces.Any(e => e.IsMarked));
-
         LoadSlnHistory();
     }
 
-    public override string Title => "Loaded";
+    public override string Title => "Solutions";
 
     public MainWindow MainWindow { get; }
 
     public ObservableCollection<WorkspaceViewModel> Workspaces { get; } = [];
 
-    private void OpenSummaryTab()
+    public void ExecuteSummaryCommand(WorkspaceViewModel workspaceViewModel)
     {
-        MainWindow.Tabs.Add(new SummaryTabViewModel(Workspaces.Where(e => e.IsMarked)));
+        MainWindow.Tabs.Add(new SummaryTabViewModel(Workspaces.Where(e => e.IsMarked).ToList(), workspaceViewModel));
     }
 
-    public DelegateCommand StylesCommand { get; }
+    #region StylesCommand
+    
+    public DelegateCommand StylesCommand => new(_ => OpenStylesTab(), _ => SelectedWorkspace!=null);
 
-    public DelegateCommand SummaryCommand { get; }
+    private void OpenStylesTab()
+    {
+        var lst = Workspaces.Where(e => e.IsMarked).ToList();
+        MainWindow.Tabs.Add(new StylesTabViewModel(SelectedWorkspace, lst));
+    }
+
+    #endregion
 
     public DelegateCommand SelectSolutionCommand => new(_ => SelectSolution(), _ => true);
 
@@ -44,12 +49,6 @@ public class LoadedTabViewModel : AbstractTabViewModel
     {
         Workspaces.Remove(workspaceViewModel);
         SaveWorkspaces();
-    }
-
-    private void OpenStylesTab()
-    {
-        var lst = Workspaces.Where(e => e.IsMarked).ToList();
-        MainWindow.Tabs.Add(new StylesTabViewModel(SelectedWorkspace, lst));
     }
 
     private void LoadSlnHistory()

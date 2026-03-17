@@ -26,8 +26,13 @@ public class AnalyzerWorkspaceData : NotifierBase
 
     public bool Enabled => WorkspaceViewModel.Enabled;
 
+    /// <summary>
+    /// solution в котором мы ищем неиспользуемые участки
+    /// </summary>
+    public bool IsTarget { get; set; }
+    
     public IReadOnlyList<AnalyzerProjectData> AnalyzedProjects => _analyzedProjects??throw new Exception("_analyzedProjects not initialized");
-
+    
     public AnalyzerWorkspaceData(WorkspaceViewModel workspaceViewModel)
     {
         WorkspaceViewModel = workspaceViewModel;
@@ -85,7 +90,7 @@ public class AnalyzerWorkspaceData : NotifierBase
             var projects = group.ToList();
             if (!string.IsNullOrEmpty(projects[0].FilePath) && slnProjectPaths.Contains(Path.GetFullPath(projects[0].FilePath!)))
             {
-                _analyzedProjects.Add(new AnalyzerProjectData(this, group.Key, group));
+                _analyzedProjects.Add(new AnalyzerProjectData(this, group.ToArray()));
             }
             else
             {

@@ -18,10 +18,28 @@ public class SummaryTabViewModel : AbstractTabViewModel
     
     public AnalyzerBundle AnalyzerBundle { get; }
 
-    public SummaryTabViewModel(IEnumerable<WorkspaceViewModel> workspaceViewModels)
+    public override string Title { get; }
+
+    public SummaryTabViewModel(IList<WorkspaceViewModel> workspaceViewModels, WorkspaceViewModel target)
     {
-        AnalyzerBundle = new AnalyzerBundle(workspaceViewModels.Select(AnalyzerState.GetData));
+        Title = "Unused " + target.FileNameWithoutExtension;
+        List<AnalyzerWorkspaceData> list = new();
+
+        if (!workspaceViewModels.Contains(target))
+        {
+            workspaceViewModels.Add(target);
+        }
+
+        foreach (var workspaceViewModel in workspaceViewModels)
+        {
+            var data = AnalyzerState.GetData(workspaceViewModel);
+            data.IsTarget = workspaceViewModel == target;
+            list.Add(data);
+            
+        }
+        AnalyzerBundle = new AnalyzerBundle(list);
         AnalyzerBundle.PropertyChanged += OnBundlePropertyChanged;
+
         RunCommand = new AsyncCommand(_ => ExecuteRun(), _ => _ran == false);
         ExportToWikiCommand = new AsyncCommand(_ => ExecuteExportToWiki(), _ => _done);
         ExportToMdCommand = new AsyncCommand(_ => ExecuteExportToMd(), _ => _done);
@@ -147,11 +165,7 @@ public class SummaryTabViewModel : AbstractTabViewModel
                     HeaderedDatas.Remove(data);
                 }
 
-                foreach (var data in AnalyzerBundle.AnalyzerWorkspaceDatas)
-                {
-                    AnalyzerBundle.CurrentData = data;
-                    await ExecuteExportToWiki();
-                }
+                await ExecuteExportToWiki();
             }
             catch (Exception ex)
             {
@@ -463,8 +477,6 @@ public class SummaryTabViewModel : AbstractTabViewModel
 
         return sb;
     }
-
-    public override string Title => "Summary";
 
     protected override void Dispose(bool disposing)
     {

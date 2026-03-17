@@ -37,7 +37,8 @@ public class WorkspaceViewModel : NotifierBase
 
         LoadCommand = new AsyncCommand(_ => ExecuteLoadCommand(), _ => !Enabled);
         DeleteCommand = new DelegateCommand(_ => ExecuteDeleteCommand(), _ => MainWindow != null && _loadedTab != null);
-        СлепокCommand = new DelegateCommand(_ => ExecuteСлепокCommand(), _ => MainWindow!=null && Enabled);
+        СлепокCommand = new DelegateCommand(_ => ExecuteСлепокCommand(), _ => MainWindow != null && Enabled);
+        SummaryCommand = new DelegateCommand(_ => mainWindow.ExecuteSummaryCommand(this), _ => MainWindow != null);
 
         Workspace = workspace;
         FileName = fileName;
@@ -76,6 +77,8 @@ public class WorkspaceViewModel : NotifierBase
     }
 
     public DelegateCommand СлепокCommand { get; }
+
+    public DelegateCommand SummaryCommand { get; }
 
     public DelegateCommand DeleteCommand { get; }
 

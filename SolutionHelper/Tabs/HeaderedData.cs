@@ -55,7 +55,7 @@ public class HeaderedData : NotifierBase, IHasTick
         
         var unusedTypesCount = ProjectData.AllTypes.Except(AnalyzerState.UsedTypes).Count();
 
-        State = $"{unusedTypesCount}/{unusedMembersCount}/{ProjectData.UseOther.Count}";
+        State = $"{unusedTypesCount:N0}/{unusedMembersCount:N0}/{ProjectData.UseOther.Count:N0}";
         OnPropertyChanged(nameof(State));
     
         IsEmpty = unusedTypesCount == 0 && unusedMembersCount == 0 && ProjectData.UseOther.Count == 0;

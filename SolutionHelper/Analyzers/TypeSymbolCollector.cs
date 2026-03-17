@@ -19,11 +19,11 @@ public class TypeSymbolCollector : AbstractAnalyzerEx<INamedTypeSymbol>
         return SliceBy(projectDatas, d => d.Compilations[0].GlobalNamespace.GetNamespaceTypesRecursive());
     }
 
-    protected override async Task Process(AnalyzerProjectData projectData, INamedTypeSymbol[] symbols, CancellationToken token)
+    protected override Task Process(AnalyzerProjectData projectData, INamedTypeSymbol[] symbols, CancellationToken token)
     {
         foreach (var type in symbols)
         {
-            if (token.IsCancellationRequested) return;
+            if (token.IsCancellationRequested) return Task.CompletedTask;
 
             if (type.GetAttributes().Any(r => ИсключенияAttributes.Contains(r.AttributeClass!.Name)))
             {
@@ -60,39 +60,35 @@ public class TypeSymbolCollector : AbstractAnalyzerEx<INamedTypeSymbol>
                     var xaml = File.ReadAllText(xamlPath);
 
                     var xamlDoc = XDocument.Parse(xaml, LoadOptions.PreserveWhitespace);
-                    if (xamlDoc != null)
+                    if (xamlDoc == null)
                     {
-                        var root = xamlDoc ?? throw new InvalidOperationException("XAML root not found");
-
-                        var match = _tagRegex.Match(root.ToString());
-                        if (match.Success)
-                        {
-                            var typeName = match.Groups[2].Value;
-                            
-                            var baseType = projectData.Compilations[0]
-                                .GlobalNamespace
-                                .GetNamespaceTypesRecursive()
-                                .FirstOrDefault(t => t.Name == typeName);
-
-                            if (baseType != null && baseType!= type)
-                            {
-                                AnalyzerState.RegisterBaseType(type, baseType);
-                            }
-                            else
-                            {
-
-                            }
-                        }
+                        throw new Exception("а говорили, такого не бывает");
                     }
-                    else
-                    {
 
+                    var root = xamlDoc ?? throw new InvalidOperationException("XAML root not found");
+
+                    var match = _tagRegex.Match(root.ToString());
+                    if (match.Success)
+                    {
+                        var typeName = match.Groups[2].Value;
+
+                        var baseType = projectData.Compilations[0]
+                            .GlobalNamespace
+                            .GetNamespaceTypesRecursive()
+                            .FirstOrDefault(t => t.Name == typeName);
+
+                        if (baseType != null && baseType.ToDisplayString() != type.ToDisplayString())
+                        {
+                            AnalyzerState.RegisterBaseType(type, baseType);
+                        }
                     }
                 }
             }
 
             projectData.AllTypes.Add(type);
         }
+
+        return Task.CompletedTask;
     }
 
     static TypeSymbolCollector()

@@ -17,6 +17,7 @@ namespace SolutionHelper;
 public partial class MainWindow : Window
 {
     private readonly MyTraceListener _traceListener;
+    private readonly LoadedTabViewModel _loadtab;
 
     public ICommand CloseTabCommand { get; }
 
@@ -33,7 +34,8 @@ public partial class MainWindow : Window
 
         DataContext = this;
 
-        Tabs.Add(new LoadedTabViewModel(this));
+        _loadtab = new LoadedTabViewModel(this);
+        Tabs.Add(_loadtab);
 
         InitializeComponent();
 
@@ -86,6 +88,11 @@ public partial class MainWindow : Window
     private void ClearClick(object sender, RoutedEventArgs e)
     {
         _traceListener.Clear();
+    }
+
+    public void ExecuteSummaryCommand(WorkspaceViewModel workspaceViewModel)
+    {
+        _loadtab.ExecuteSummaryCommand(workspaceViewModel);
     }
 }
 

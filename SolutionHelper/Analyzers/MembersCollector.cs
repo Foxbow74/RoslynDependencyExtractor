@@ -14,7 +14,7 @@ public class MembersCollector : AbstractAnalyzerEx<INamedTypeSymbol>
         return SliceBy(projectDatas, d => d.AllTypes);
     }
 
-    protected override async Task Process(AnalyzerProjectData projectData, INamedTypeSymbol[] items, CancellationToken token)
+    protected override Task Process(AnalyzerProjectData projectData, INamedTypeSymbol[] items, CancellationToken token)
     {
         var исключения = """
                          GetGeneratedKnownTypes
@@ -29,7 +29,7 @@ public class MembersCollector : AbstractAnalyzerEx<INamedTypeSymbol>
 
         foreach (var type in items)
         {
-            if (token.IsCancellationRequested) return;
+            if (token.IsCancellationRequested) return Task.CompletedTask;
 
             var membersOfType = type.GetMembers();
             //var hasAttributedMembers = membersOfType.Any(m => m.GetAttributes().Length > 0);
@@ -138,6 +138,8 @@ public class MembersCollector : AbstractAnalyzerEx<INamedTypeSymbol>
             projectData.AllMembers.Add(symbol);
             projectData.Data.AllMembers.Add(symbol);
         }
+
+        return Task.CompletedTask;
     }
 
     private static IEnumerable<IPropertySymbol> GetImplementedInterfaceProperties(IPropertySymbol prop)

@@ -54,7 +54,7 @@ public abstract class AbstractAnalyzerEx<T>: IAnalyzerEx
         if (_sw.ElapsedMilliseconds > 1000 * 2)
         {
             _sw.Restart();
-            Trace.WriteLine($"{Name} {_current}/{_total}");
+            Trace.WriteLine($"{Name} {_current:N0}/{_total:N0}");
         }
     }
 

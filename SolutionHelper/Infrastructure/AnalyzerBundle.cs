@@ -16,9 +16,9 @@ public class AnalyzerBundle : NotifierBase
 
     public List<AnalyzerWorkspaceData> AnalyzerWorkspaceDatas { get; }
 
-    public AnalyzerWorkspaceData CurrentData { get; set; }
+    public AnalyzerWorkspaceData CurrentData => AnalyzerWorkspaceDatas.First(e => e.IsTarget);
 
-    public IEnumerable<AnalyzerWorkspaceData> OtherAnalyzerWorkspaceDatas => AnalyzerWorkspaceDatas.Where(e => e != CurrentData);
+    public IEnumerable<AnalyzerWorkspaceData> OtherAnalyzerWorkspaceDatas => AnalyzerWorkspaceDatas.Where(e => !e.IsTarget);
 
     public bool IsReady => AnalyzerWorkspaceDatas.Select(e=>e.WorkspaceViewModel).All(e => e.IsReady);
 
@@ -27,7 +27,6 @@ public class AnalyzerBundle : NotifierBase
     public AnalyzerBundle(IEnumerable<AnalyzerWorkspaceData> datas)
     {
         AnalyzerWorkspaceDatas = datas.ToList();
-        CurrentData = AnalyzerWorkspaceDatas.First();
         
         foreach (var analyzerData in AnalyzerWorkspaceDatas)
         {
@@ -37,17 +36,14 @@ public class AnalyzerBundle : NotifierBase
 
     private void OnWorkspaceViewModelOnPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (sender is AnalyzerWorkspaceData wsd)
+        if (e.PropertyName == nameof(Enabled))
         {
-            if (e.PropertyName == nameof(Enabled))
-            {
-                OnPropertyChanged(nameof(Enabled));
-            }
+            OnPropertyChanged(nameof(Enabled));
+        }
 
-            if (e.PropertyName == nameof(IsReady))
-            {
-                OnPropertyChanged(nameof(IsReady));
-            }
+        if (e.PropertyName == nameof(IsReady))
+        {
+            OnPropertyChanged(nameof(IsReady));
         }
     }
 
@@ -78,11 +74,11 @@ public class AnalyzerBundle : NotifierBase
 
         foreach (var workspaceData in datas)
         {
-            await RunAnalizer(analyzer, token,workspaceData);
+            await RunAnalyzer(analyzer, token,workspaceData);
         }
     }
 
-    private async Task RunAnalizer(IAnalyzerEx analyzer, CancellationToken token, AnalyzerWorkspaceData workspaceData)
+    private async Task RunAnalyzer(IAnalyzerEx analyzer, CancellationToken token, AnalyzerWorkspaceData workspaceData)
     {
         var sw = Stopwatch.StartNew();
 

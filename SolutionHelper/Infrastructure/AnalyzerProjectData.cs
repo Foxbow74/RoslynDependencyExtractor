@@ -4,30 +4,38 @@ using SolutionHelper.Tabs;
 using System.Collections.Concurrent;
 using System.Collections.Immutable;
 using System.Diagnostics;
+using System.IO;
 
 namespace SolutionHelper.Infrastructure;
 
+/// <summary>
+/// Информация по проекту
+/// </summary>
 public class AnalyzerProjectData : NotifierBase
 {
     private readonly HashSet<Type> _analyzersDone = [];
+
     private readonly ConcurrentDictionary<ISymbol, Lazy<Task<ImmutableArray<ReferencedSymbol>>>> _referenceCache = new(SymbolEqualityComparer.Default);
 
-    public AnalyzerProjectData(AnalyzerWorkspaceData data, string name, IEnumerable<Project> projects)
+    /// <summary>
+    /// 
+    /// </summary>
+    /// <param name="data"></param>
+    /// <param name="projects">версии под разные платформы</param>
+    public AnalyzerProjectData(AnalyzerWorkspaceData data, Project[] projects)
     {
-        var arr = projects.ToArray();
+        Debug.Assert(projects.Length > 0);
 
-        Debug.Assert(arr.Length > 0);
-
-        Name = name;
+        Name = Path.GetFileNameWithoutExtension(projects.First().FilePath)!;
         Data = data;
-        Projects = arr;
-        FilePath = arr[0].FilePath!;
-        Solution = arr[0].Solution;
-        AssemblyName = arr[0].AssemblyName;
-        PortableExecutableReferences =  arr.SelectMany(p => p.MetadataReferences).OfType<PortableExecutableReference>().ToList();
-        SourceDocuments = BuildDocumentsFilter(arr[0]);
+        Projects = projects;
+        FilePath = projects[0].FilePath!;
+        Solution = projects[0].Solution;
+        AssemblyName = projects[0].AssemblyName;
+        PortableExecutableReferences =  projects.SelectMany(p => p.MetadataReferences).OfType<PortableExecutableReference>().ToList();
+        SourceDocuments = BuildDocumentsFilter(projects[0]);
 
-        Compilations = arr.Select(data.GetCompilation).ToList();
+        Compilations = projects.Select(data.GetCompilation).ToList();
    }
 
     public Task<ImmutableArray<ReferencedSymbol>> GetReferencesAsync(ISymbol symbol, CancellationToken cancellationToken)
@@ -94,7 +102,7 @@ public class AnalyzerProjectData : NotifierBase
 
     public ConcurrentSymbolHashSet<ISymbol> AllMembers { get; set; } = new();
     
-    public HeaderedData HeaderedData { get; set; }
+    public HeaderedData? HeaderedData { get; set; }
 
     public ImmutableHashSet<Document> SourceDocuments { get; }
     public string AssemblyName { get; }
