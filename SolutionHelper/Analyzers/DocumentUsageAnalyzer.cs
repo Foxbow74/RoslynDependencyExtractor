@@ -47,7 +47,7 @@ public class DocumentUsageAnalyzer : AbstractAnalyzerEx<Document>
         private readonly CancellationToken _token;
 
         public DocumentUsageWalker(AnalyzerProjectData projectData, SemanticModel semanticModel, CancellationToken token)
-            : base(SyntaxWalkerDepth.Token)
+            : base(SyntaxWalkerDepth.Node)
         {
             _projectData = projectData;
             _semanticModel = semanticModel;
@@ -154,6 +154,12 @@ public class DocumentUsageAnalyzer : AbstractAnalyzerEx<Document>
                 return;
             }
 
+            if (!ShouldAnalyzeSimpleName(node))
+            {
+                base.VisitIdentifierName(node);
+                return;
+            }
+
             AddSymbolInfo(_semanticModel.GetSymbolInfo(node, _token));
 
             base.VisitIdentifierName(node);
@@ -163,6 +169,12 @@ public class DocumentUsageAnalyzer : AbstractAnalyzerEx<Document>
         {
             if (_token.IsCancellationRequested)
             {
+                return;
+            }
+
+            if (!ShouldAnalyzeSimpleName(node))
+            {
+                base.VisitGenericName(node);
                 return;
             }
 
@@ -200,6 +212,25 @@ public class DocumentUsageAnalyzer : AbstractAnalyzerEx<Document>
             var typeInfo = _semanticModel.GetTypeInfo(node, _token);
             AddTypeSymbol(typeInfo.Type);
             AddTypeSymbol(typeInfo.ConvertedType);
+        }
+
+        private static bool ShouldAnalyzeSimpleName(SimpleNameSyntax node)
+        {
+            return node.Parent switch
+            {
+                TypeSyntax => false,
+                NameMemberCrefSyntax => false,
+                QualifiedNameSyntax => false,
+                AliasQualifiedNameSyntax => false,
+                MemberAccessExpressionSyntax => false,
+                MemberBindingExpressionSyntax => false,
+                InvocationExpressionSyntax => false,
+                ObjectCreationExpressionSyntax => false,
+                ImplicitObjectCreationExpressionSyntax => false,
+                AttributeSyntax => false,
+                ConstructorInitializerSyntax => false,
+                _ => true
+            };
         }
 
         private void AddSymbolInfo(SymbolInfo symbolInfo)
