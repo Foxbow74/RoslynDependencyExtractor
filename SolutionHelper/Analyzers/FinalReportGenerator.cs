@@ -13,7 +13,7 @@ public class FinalReportGenerator : AbstractAnalyzerEx<int>
 
     protected override Task Process(AnalyzerProjectData projectData, int[] items, CancellationToken token)
     {
-        projectData.HeaderedData?.Report();
+        projectData.ProjectDataHierarchyItem?.Report();
         return Task.CompletedTask;
     }
 }

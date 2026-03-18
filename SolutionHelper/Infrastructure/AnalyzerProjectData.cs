@@ -102,7 +102,9 @@ public class AnalyzerProjectData : NotifierBase
 
     public ConcurrentSymbolHashSet<ISymbol> AllMembers { get; set; } = new();
     
-    public HeaderedData? HeaderedData { get; set; }
+    //public HeaderedData? HeaderedData { get; set; }
+
+    public ProjectDataHierarchyItem? ProjectDataHierarchyItem { get; set; }
 
     public ImmutableHashSet<Document> SourceDocuments { get; }
     public string AssemblyName { get; }

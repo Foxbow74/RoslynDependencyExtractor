@@ -105,6 +105,17 @@
             </Grid>
         </DataTemplate>
 
+        <HierarchicalDataTemplate DataType="{x:Type tabs:DirectoryHierarchyItem}" ItemsSource="{Binding Children}">
+            <TextBlock Text="{Binding Name}" ToolTip="{Binding FullPath}"/>
+        </HierarchicalDataTemplate>
+
+        <HierarchicalDataTemplate 
+            DataType="{x:Type tabs:ProjectDataHierarchyItem}" 
+            ItemsSource="{Binding Results}"
+            ItemTemplateSelector="{StaticResource unusedTemplateSelector}">
+            <TextBlock Text="{Binding Name}" ToolTip="{Binding FullPath}" Foreground="BlueViolet"/>
+        </HierarchicalDataTemplate>
+
         <DataTemplate DataType="{x:Type tabs:SummaryTabViewModel}">
 
             <Grid Margin="10">
@@ -134,7 +145,10 @@
                 </ItemsControl>
 
                 <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
-                    <ItemsControl ItemsSource="{Binding HeaderedDatas}" >
+                    <TreeView ItemsSource="{Binding Tree}">
+                        
+                    </TreeView>
+                    <!--<ItemsControl ItemsSource="{Binding HeaderedDatas}" >
                         <ItemsControl.ItemTemplate>
                             <DataTemplate DataType="{x:Type tabs:HeaderedData}">
                                 <Expander>
@@ -151,7 +165,7 @@
                                 </Expander>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+                    </ItemsControl>-->
                 </ScrollViewer>
             </Grid>
 

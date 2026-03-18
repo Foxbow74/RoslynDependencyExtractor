@@ -103,7 +103,9 @@ public class SummaryTabViewModel : AbstractTabViewModel
         Dispatcher.BeginInvoke(ExecuteRun);
     }
 
-    public ObservableCollection<HeaderedData> HeaderedDatas { get; } = [];
+    //public ObservableCollection<HeaderedData> HeaderedDatas { get; } = [];
+
+    public ObservableCollection<AbstractHierarchyItem> Tree { get; } = [];
 
     private void Clear()
     {
@@ -142,12 +144,143 @@ public class SummaryTabViewModel : AbstractTabViewModel
 
             AnalyzerBundle.Prepare();
 
-            HeaderedDatas.Clear();
+            //HeaderedDatas.Clear();
 
-            foreach (var projectData in AnalyzerBundle.CurrentData.AnalyzedProjects.OrderBy(e=>e.FilePath))
+            //foreach (AnalyzerProjectData projectData in AnalyzerBundle.CurrentData.AnalyzedProjects.OrderBy(e=>e.FilePath))
+            //{
+            //    var hd = new HeaderedData(projectData);
+            //    HeaderedDatas.Add(hd);
+            //}
+
+            var gg = AnalyzerBundle.CurrentData.AnalyzedProjects.GroupBy(e => Path.GetDirectoryName(e.FilePath)).ToDictionary(e => e.Key, e => e.ToList());
+
+            //var skip = AnalyzerBundle.CurrentData.WorkspaceViewModel.Directory;
+
+            HashSet<string> dirs = new();
+            foreach (var ggKey in gg.Keys)
             {
-                var hd = new HeaderedData(projectData);
-                HeaderedDatas.Add(hd);
+                var path = ggKey;
+
+                while (path!=null && path !="\\" && !dirs.Contains(path))
+                {
+                    dirs.Add(path);
+                    path = Path.GetDirectoryName(path);
+                }
+            }
+
+            Dictionary<string, AbstractHierarchyItem> nodes = new();
+
+            foreach (var dir in dirs.OrderBy(e=>e))
+            {
+                if (!nodes.TryGetValue(dir, out var node))
+                {
+                    node = new DirectoryHierarchyItem
+                    {
+                        //Name = dir.Key,
+                        FullPath = dir
+                    };
+                    var parentPath = Path.GetDirectoryName(dir);
+                    if (parentPath != null && nodes.TryGetValue(parentPath, out var parentNode))
+                    {
+                        node.Parent = parentNode;
+                    }
+                    nodes.Add(dir, node);
+                    
+                }
+                else
+                {
+                    throw new NotImplementedException("что-то странное");
+                }
+            }
+
+
+            foreach (var pair in nodes.Where(e => e.Value.Parent == null).ToList())
+            {
+                if (nodes.TryGetValue(Path.GetDirectoryName(pair.Key)??"", out var parent))
+                {
+                    pair.Value.Parent = parent;
+                }
+            }
+
+
+            //заменить папки на проекты
+            foreach (var projectData in AnalyzerBundle.CurrentData.AnalyzedProjects)
+            {
+                if (nodes.TryGetValue(Path.GetDirectoryName(projectData.FilePath), out var node))
+                {
+                    nodes[node.FullPath] = projectData.ProjectDataHierarchyItem = new ProjectDataHierarchyItem(node.Parent, projectData);
+                    
+                    node.Parent = null;
+                }
+                else
+                {
+                    throw new NotImplementedException("что-то странное");
+                }
+            }
+
+            bool changed;
+            do
+            {
+                changed = false;
+                var lst = nodes.Where(e => e.Value.Children.Count == 1).ToList();
+                foreach (var pair in lst)
+                {
+                    var oneChildParent = pair.Value;
+
+                    if (oneChildParent is ProjectDataHierarchyItem)
+                    {
+                        throw new InvalidOperationException("1");
+                    }
+                    
+                    var oneChild = oneChildParent.Children[0];
+                    oneChild.Parent = oneChildParent.Parent;
+                    oneChildParent.Parent = null;
+                    nodes[oneChildParent.FullPath] = oneChild;
+                    nodes.Remove(oneChild.FullPath);
+                    changed = true;
+                }
+            } while (changed);
+
+            do
+            {
+                changed = false;
+                foreach (var pair in nodes.Where(e => e.Value.Parent != null).ToList())
+                {
+                    if (!pair.Value.Parent.Children.Contains(pair.Value))
+                    {
+                        throw new NotImplementedException("что-то странное");
+                    }
+                    nodes.Remove(pair.Key);
+                    changed = true;
+                }
+
+                foreach (var pair in nodes.Where(e => e.Value is DirectoryHierarchyItem && e.Value.Children.Count == 0).ToList())
+                {
+                    if (pair.Value.Parent != null)
+                    {
+                        pair.Value.Parent = null;
+                    }
+                    nodes.Remove(pair.Key);
+                    changed = true;
+                }
+
+                if (nodes.Count == 1)
+                {
+                    var first = nodes.First();
+                    nodes.Remove(first.Key);
+                    foreach (var child in first.Value.Children.ToList())
+                    {
+                        child.Parent = first.Value.Parent;
+                        nodes[child.FullPath] = child;
+                    }
+                    changed = true;
+                }
+            } while (changed);
+
+            Tree.Clear();
+            foreach (var item in nodes.Values)
+            {
+                Tree.Add(item);
             }
 
             try
@@ -159,10 +292,15 @@ public class SummaryTabViewModel : AbstractTabViewModel
                 }
 
                 _done = true;
-                var empties = HeaderedDatas.Where(e => e.IsEmpty).ToList();
-                foreach (var data in empties)
+
+                foreach (var item in Tree)
                 {
-                    HeaderedDatas.Remove(data);
+                    item.DeleteEmpty();
+                }
+
+                foreach (var item in Tree.Where(e=>e.IsEmpty).ToList())
+                {
+                    Tree.Remove(item);
                 }
 
                 await ExecuteExportToWiki();
@@ -181,6 +319,30 @@ public class SummaryTabViewModel : AbstractTabViewModel
                 _ran = false;
             }
         }
+    }
+
+    private static bool Склеить(Dictionary<string, AbstractHierarchyItem> nodes, AbstractHierarchyItem? parent)
+    {
+        bool result = false;
+        var children = nodes.Values.Where(e => e.Parent == parent).ToList(); //куст
+        if (children.Count == 1)
+        {
+            var toDel = parent;
+            
+            foreach (var child in children)
+            {
+                child.Parent = parent;
+            }
+
+            nodes.Remove(toDel.FullPath);
+            result =true;
+        }
+            
+        foreach (var child in children)
+        {
+            Склеить(nodes, child);
+        }
+        return result;
     }
 
     private StringBuilder ExportToMd()

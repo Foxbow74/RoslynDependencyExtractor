@@ -220,8 +220,6 @@ public class DocumentUsageAnalyzer : AbstractAnalyzerEx<Document>
             {
                 TypeSyntax => false,
                 NameMemberCrefSyntax => false,
-                QualifiedNameSyntax => false,
-                AliasQualifiedNameSyntax => false,
                 MemberAccessExpressionSyntax => false,
                 MemberBindingExpressionSyntax => false,
                 InvocationExpressionSyntax => false,
