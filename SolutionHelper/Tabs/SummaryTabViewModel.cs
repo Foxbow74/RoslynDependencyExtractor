@@ -200,6 +200,13 @@ public class SummaryTabViewModel : AbstractTabViewModel
         }
     }
 
+    /// <summary>
+    /// Построить дерево папок и проектов.
+    /// Проекты должны быть в своих папках, папки без проектов должны быть удалены,
+    /// папки с одной папкой должны быть удалены, если в них нет проекта.
+    /// </summary>
+    /// <exception cref="NotImplementedException"></exception>
+    /// <exception cref="InvalidOperationException"></exception>
     private void BuildTree()
     {
         var dictionary = AnalyzerBundle.CurrentData.AnalyzedProjects.GroupBy(e => Path.GetDirectoryName(e.FilePath)).ToDictionary(e => e.Key, e => e.ToList());
