@@ -4,7 +4,7 @@ using SolutionHelper.Tabs;
 
 namespace SolutionHelper.Analyzers;
 
-public class CheckMethodsUsedByInterface : AbstractAnalyzerEx<IMethodSymbol>
+public class AnalyzerHCheckMethodsUsedByInterface : AbstractAnalyzerEx<IMethodSymbol>
 {
     public override string Name => "Check Methods Used By Interface Analyzer";
 

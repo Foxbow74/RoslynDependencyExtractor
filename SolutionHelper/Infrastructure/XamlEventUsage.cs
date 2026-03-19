@@ -2,6 +2,7 @@ using System.Diagnostics;
 using Microsoft.CodeAnalysis;
 using System.Xml.Linq;
 using SolutionHelper.Tabs;
+using SolutionHelper.Extensions;
 
 namespace SolutionHelper.Infrastructure;
 

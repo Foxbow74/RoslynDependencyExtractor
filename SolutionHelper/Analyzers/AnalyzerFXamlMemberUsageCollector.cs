@@ -1,10 +1,11 @@
 using Microsoft.CodeAnalysis;
+using SolutionHelper.Extensions;
 using SolutionHelper.Infrastructure;
 using System.Diagnostics;
 
 namespace SolutionHelper.Analyzers;
 
-public class XamlMemberUsageCollector : AbstractAnalyzerEx<CachedXamlDocument>
+public class AnalyzerFXamlMemberUsageCollector : AbstractAnalyzerEx<CachedXamlDocument>
 {
     public override string Name => "XAML Member Usage";
 

@@ -1,17 +1,26 @@
 ﻿using Microsoft.CodeAnalysis;
+using SolutionHelper.Infrastructure;
 using SolutionHelper.Tabs;
 using System.IO;
-using System.Runtime.CompilerServices;
 
-namespace SolutionHelper.Infrastructure;
+namespace SolutionHelper.Extensions;
+
+using Accessibility = Microsoft.CodeAnalysis.Accessibility;
 
 public static class RoslynExtensions
 {
+    /// <summary>
+    /// Проверяет, что символ имеет допустимый уровень доступа для дальнейшей обработки.
+    /// </summary>
+    /// <param name="symbol">Символ, для которого выполняется проверка объявленного уровня доступа.</param>
+    /// <returns>
+    /// <see langword="true"/>, если символ объявлен с уровнем доступа <c>public</c>, <c>protected</c> или <c>internal</c>;
+    /// в противном случае — <see langword="false"/>.
+    /// </returns>
     public static bool IsAccessibilityAllow(this ISymbol symbol)
     {
-        const Microsoft.CodeAnalysis.Accessibility accessibility = Microsoft.CodeAnalysis.Accessibility.Internal |
-                                                       Microsoft.CodeAnalysis.Accessibility.Public |
-                                                       Microsoft.CodeAnalysis.Accessibility.Protected;
+        const Accessibility accessibility = Accessibility.Internal | Accessibility.Public | Accessibility.Protected;
+
         return (accessibility & symbol.DeclaredAccessibility) != 0;
     }
 
@@ -20,6 +29,15 @@ public static class RoslynExtensions
         return symbol.GetLocation(projects)!=null;
     }
 
+    /// <summary>
+    /// Возвращает первую локацию символа, которая соответствует следующим условиям:
+    /// - Локация находится в исходном коде.
+    /// - Локация принадлежит одному из указанных проектов.
+    /// - Локация не является сгенерированным файлом (.g.cs).
+    /// </summary>
+    /// <param name="symbol"></param>
+    /// <param name="projects"></param>
+    /// <returns></returns>
     public static Location? GetLocation(this ISymbol symbol, params Project[] projects)
     {
         var location = symbol.Locations.FirstOrDefault(l => l is { IsInSource: true, SourceTree: not null });
@@ -28,7 +46,7 @@ public static class RoslynExtensions
             var doc = projects[0].Solution.GetDocument(location.SourceTree);
             if (doc != null && projects.Contains(doc.Project))
             {
-                if (projects.Any(p => location.SourceTree.FilePath.StartsWith(Path.GetDirectoryName(p.FilePath)!)))
+                if (projects.Any(p => location.SourceTree!.FilePath.StartsWith(Path.GetDirectoryName(p.FilePath)!)))
                 {
                     if (doc is { FilePath: not null } && doc.FilePath.EndsWith(".g.cs")) return null;
 
@@ -50,7 +68,7 @@ public static class RoslynExtensions
         }
         foreach (var ns in namespaceSymbol.GetNamespaceMembers())
         {
-            foreach (var type in GetNamespaceTypesRecursive(ns))
+            foreach (var type in ns.GetNamespaceTypesRecursive())
                 yield return type;
         }
     }
@@ -275,7 +293,7 @@ public static class RoslynExtensions
 
         if (typeSymbol != null)
         {
-            symbols = RoslynExtensions.GetSymbolsInType(typeSymbol, propName).ToSymbolHashSet();
+            symbols = GetSymbolsInType(typeSymbol, propName).ToSymbolHashSet();
         }
 
         if (symbols.Count == 0)
@@ -313,6 +331,34 @@ public static class RoslynExtensions
         return symbols;
     }
 
+    public static IEnumerable<IPropertySymbol> GetImplementedInterfaceProperties(IPropertySymbol prop)
+    {
+        var type = prop.ContainingType;
+
+        // 1) Явные реализации
+        foreach (var e in prop.ExplicitInterfaceImplementations)
+            yield return e;
+
+        // 2) Неявные реализации: проходим ВСЕ сконструированные интерфейсы
+        foreach (var iface in type.AllInterfaces)
+        {
+            foreach (var m in iface.GetMembers().OfType<IPropertySymbol>())
+            {
+                // Кто реально реализует m в данном классе?
+                var impl = type.FindImplementationForInterfaceMember(m) as IPropertySymbol;
+                if (!prop.EqualsTo(impl))
+                    continue;
+
+                // Убедимся, что требуемые аксессоры покрыты
+                if (m.GetMethod != null && prop.GetMethod == null) continue;
+                if (m.SetMethod != null && prop.SetMethod == null) continue;
+
+                yield return m;
+            }
+        }
+    }
+
+
 #if DEBUG
     public static bool IsName(this ISymbol? symbol, string expected)
     {
@@ -327,5 +373,4 @@ public static class RoslynExtensions
         return false;
     }
 #endif
-
 }

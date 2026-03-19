@@ -5,9 +5,14 @@ using SolutionHelper.Infrastructure;
 
 namespace SolutionHelper.Analyzers;
 
-public class DocumentUsageAnalyzer : AbstractAnalyzerEx<Document>
+/// <summary>
+/// ќбходит исходные C#-документы проекта, извлекает из них использовани€ типов,
+/// вызовов, конструкторов, атрибутов и других символов и добавл€ет найденные зависимости
+/// в общее состо€ние анализа.
+/// </summary>
+public class Analyzer3DocumentUsage : AbstractAnalyzerEx<Document>
 {
-    public override string Name => "Document Usage";
+    public override string Name => "Source code analyze";
 
     protected override IEnumerable<(AnalyzerProjectData, Document[])> SlicePortions(IEnumerable<AnalyzerProjectData> projectDatas)
     {
@@ -47,7 +52,6 @@ public class DocumentUsageAnalyzer : AbstractAnalyzerEx<Document>
         private readonly CancellationToken _token;
 
         public DocumentUsageWalker(AnalyzerProjectData projectData, SemanticModel semanticModel, CancellationToken token)
-            : base(SyntaxWalkerDepth.Node)
         {
             _projectData = projectData;
             _semanticModel = semanticModel;
@@ -65,7 +69,40 @@ public class DocumentUsageAnalyzer : AbstractAnalyzerEx<Document>
             {
                 ProcessTypeSyntax(typeSyntax);
             }
+            //else if (node is CompilationUnitSyntax)
+            //{
 
+            //}
+            //else if (node is UsingDirectiveSyntax)
+            //{
+
+            //}
+            //else if (node is FileScopedNamespaceDeclarationSyntax)
+            //{
+
+            //}
+            //else if (node is TypeDeclarationSyntax)
+            //{
+
+            //}
+            //else if (node is EnumDeclarationSyntax)
+            //{
+
+            //}
+            //else if (node is EnumMemberDeclarationSyntax)
+            //{
+            //    var rr = _semanticModel.GetSymbolInfo(node, _token);
+            //}
+            //else if (node is VariableDeclarationSyntax vds)
+            //{
+            //    var rr = vds.Type;
+
+            //}
+            //else
+            //{
+            //  var  rrr = _semanticModel.GetSymbolInfo(node, _token);
+            //}
+            
             base.Visit(node);
         }
 

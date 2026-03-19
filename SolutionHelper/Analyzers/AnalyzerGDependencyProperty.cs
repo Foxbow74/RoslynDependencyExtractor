@@ -4,7 +4,7 @@ using SolutionHelper.Tabs;
 
 namespace SolutionHelper.Analyzers;
 
-public class DependencyPropertyAnalyzer : AbstractAnalyzerEx<IFieldSymbol>
+public class AnalyzerGDependencyProperty : AbstractAnalyzerEx<IFieldSymbol>
 {
     public override string Name => "Dependency Properties";
     protected override IEnumerable<(AnalyzerProjectData, IFieldSymbol[])> SlicePortions(IEnumerable<AnalyzerProjectData> projectDatas)

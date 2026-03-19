@@ -4,10 +4,11 @@ using Microsoft.CodeAnalysis.FindSymbols;
 using System.Collections.Immutable;
 using SolutionHelper.Infrastructure;
 using SolutionHelper.Tabs;
+using SolutionHelper.Extensions;
 
 namespace SolutionHelper.Analyzers;
 
-public class TypeUsageAnalyzer : AbstractAnalyzerEx<INamedTypeSymbol>
+public class AnalyzerCTypeUsage : AbstractAnalyzerEx<INamedTypeSymbol>
 {
     public override string Name => "Type Usage";
     protected override IEnumerable<(AnalyzerProjectData, INamedTypeSymbol[])> SlicePortions(IEnumerable<AnalyzerProjectData> projectDatas) =>

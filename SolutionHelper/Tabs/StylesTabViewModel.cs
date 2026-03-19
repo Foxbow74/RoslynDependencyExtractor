@@ -1,4 +1,4 @@
-﻿using SolutionHelper.Infrastructure;
+﻿using SolutionHelper.Extensions;
 using System.IO;
 using System.Text;
 using System.Text.RegularExpressions;

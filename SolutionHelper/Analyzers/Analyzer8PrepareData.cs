@@ -4,7 +4,7 @@ using SolutionHelper.Tabs;
 
 namespace SolutionHelper.Analyzers;
 
-public class PrepareDataAnalyzer : AbstractAnalyzerEx<INamedTypeSymbol>
+public class Analyzer8PrepareData : AbstractAnalyzerEx<INamedTypeSymbol>
 {
     public override string Name => "Add used for base types Analyzer";
 

@@ -3,7 +3,7 @@ using SolutionHelper.Infrastructure;
 
 namespace SolutionHelper.Analyzers;
 
-public class AspNetControllerAnalyzer : AbstractAnalyzerEx<INamedTypeSymbol>
+public class Analyzer7AspNetController : AbstractAnalyzerEx<INamedTypeSymbol>
 {
     public override string Name => "ASP.NET Controllers";
     protected override IEnumerable<(AnalyzerProjectData, INamedTypeSymbol[])> SlicePortions(IEnumerable<AnalyzerProjectData> projectDatas)

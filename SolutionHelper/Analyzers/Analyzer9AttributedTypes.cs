@@ -4,26 +4,18 @@ using SolutionHelper.Tabs;
 
 namespace SolutionHelper.Analyzers;
 
-/// <summary>
-/// Анализатор, который находит члены с определёнными атрибутами и отмечает их как используемые.
-/// </summary>
-public class AttributedMemberAnalyzer : AbstractAnalyzerEx<ISymbol>
+public class Analyzer9AttributedTypes : AbstractAnalyzerEx<ISymbol>
 {
-    public override string Name => "Attributed 3 Members";
+    public override string Name => "Attributed 1 Types";
+
     protected override IEnumerable<(AnalyzerProjectData, ISymbol[])> SlicePortions(IEnumerable<AnalyzerProjectData> projectDatas)
     {
-        return SliceBy(projectDatas, d => d.AllMembers);
+        return SliceBy(projectDatas, d => d.AllTypes);
     }
 
     protected override Task Process(AnalyzerProjectData projectData, ISymbol[] symbols, CancellationToken token)
     {
         var usedImplicitly = """
-                             FactAttribute,
-                             QueryAttribute,
-                             DeleteAttribute,
-                             UpdateAttribute,
-                             InsertAttribute,
-                             TestMethodAttribute
                              UsedImplicitlyAttribute,
                              DictionaryBehaviourAttribute,
                              ScriptingVisibleAttribute,
@@ -33,13 +25,8 @@ public class AttributedMemberAnalyzer : AbstractAnalyzerEx<ISymbol>
         {
             if (token.IsCancellationRequested) break;
 
-            var attrs = symbol.GetAttributes().Select(e => e.AttributeClass!).ToSymbolHashSet();
-            if (attrs.Count == 0) continue;
-
-            foreach (var attr in attrs)
+            foreach (var attr in symbol.GetAttributes().Select(e => e.AttributeClass!))
             {
-                projectData.Data.AddUsed(attr);
-
                 foreach (var attrBaseType in attr.SelfAndBaseTypes())
                 {
                     if (usedImplicitly.Contains(attrBaseType.Name))
@@ -47,8 +34,9 @@ public class AttributedMemberAnalyzer : AbstractAnalyzerEx<ISymbol>
                         projectData.Data.AddUsed(symbol);
                     }
                 }
-            }
 
+                projectData.Data.AddUsed(attr);
+            }
         }
 
         return Task.CompletedTask;

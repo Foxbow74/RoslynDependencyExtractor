@@ -1,11 +1,9 @@
 using SolutionHelper.Infrastructure;
-using SolutionHelper.Tabs;
-using System.Diagnostics;
 using System.Xml.Linq;
 
 namespace SolutionHelper.Analyzers;
 
-public class AppConfigTypeUsageCollector : AbstractAnalyzerEx<string>
+public class Analyzer4AppConfigTypeUsageCollector : AbstractAnalyzerEx<string>
 {
     public override string Name => "AppConfig Types";
     protected override IEnumerable<(AnalyzerProjectData, string[])> SlicePortions(IEnumerable<AnalyzerProjectData> projectDatas)

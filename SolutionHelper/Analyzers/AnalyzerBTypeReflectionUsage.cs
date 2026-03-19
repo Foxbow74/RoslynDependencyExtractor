@@ -1,10 +1,11 @@
 using Microsoft.CodeAnalysis;
+using SolutionHelper.Extensions;
 using SolutionHelper.Infrastructure;
 using SolutionHelper.Tabs;
 
 namespace SolutionHelper.Analyzers;
 
-public class TypeReflectionUsageAnalyzer : AbstractAnalyzerEx<INamedTypeSymbol>
+public class AnalyzerBTypeReflectionUsage : AbstractAnalyzerEx<INamedTypeSymbol>
 {
     private readonly ReflectionUsageRule[] _rules =
     {

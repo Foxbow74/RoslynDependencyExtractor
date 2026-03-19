@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 
 namespace SolutionHelper.Analyzers;
 
-public class XamlTypeUsageCollector : AbstractAnalyzerEx<CachedXamlDocument>
+public class Analyzer5XamlTypeUsageCollector : AbstractAnalyzerEx<CachedXamlDocument>
 {
     public override string Name => "XAML Type Usage";
     protected override IEnumerable<(AnalyzerProjectData, CachedXamlDocument[])> SlicePortions(IEnumerable<AnalyzerProjectData> projectDatas)

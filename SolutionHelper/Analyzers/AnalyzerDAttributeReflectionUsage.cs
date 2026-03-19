@@ -4,7 +4,7 @@ using SolutionHelper.Infrastructure;
 
 namespace SolutionHelper.Analyzers;
 
-public class AttributeReflectionUsageAnalyzer : AbstractAnalyzerEx<Document>
+public class AnalyzerDAttributeReflectionUsage : AbstractAnalyzerEx<Document>
 {
     public override string Name => "Attribute 2 Reflection";
     protected override IEnumerable<(AnalyzerProjectData, Document[])> SlicePortions(IEnumerable<AnalyzerProjectData> projectDatas)

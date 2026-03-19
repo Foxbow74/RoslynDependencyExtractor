@@ -5,6 +5,10 @@ using System.Diagnostics;
 
 namespace SolutionHelper.Infrastructure;
 
+/// <summary>
+/// Группирует набор <see cref="AnalyzerWorkspaceData"/> для совместной подготовки и запуска анализаторов,
+/// а также предоставляет агрегированное состояние готовности и доступности рабочих областей.
+/// </summary>
 public class AnalyzerBundle : NotifierBase
 {
     public static int Degree { get; set; }

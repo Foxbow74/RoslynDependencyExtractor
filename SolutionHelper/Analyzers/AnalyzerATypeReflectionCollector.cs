@@ -5,13 +5,13 @@ using SolutionHelper.Tabs;
 
 namespace SolutionHelper.Analyzers;
 
-public class TypeReflectionCollector : AbstractAnalyzerEx<Document>
+public class AnalyzerATypeReflectionCollector : AbstractAnalyzerEx<Document>
 {
     private readonly string _name;
     private readonly string _methodName;
     private readonly ConcurrentSymbolHashSet<INamedTypeSymbol> _target;
 
-    public TypeReflectionCollector(
+    public AnalyzerATypeReflectionCollector(
         string name,
         string methodName,
         ConcurrentSymbolHashSet<INamedTypeSymbol> target)

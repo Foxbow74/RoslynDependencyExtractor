@@ -4,13 +4,16 @@ using System.IO;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using SolutionHelper.Tabs;
+using SolutionHelper.Extensions;
 
 namespace SolutionHelper.Analyzers;
 
-public class TypeSymbolCollector : AbstractAnalyzerEx<INamedTypeSymbol>
+/// <summary>
+/// Собирает все <see cref="INamedTypeSymbol"/> в проекте, исключая те, что помечены определенными атрибутами или являются делегатами.
+/// </summary>
+public class Analyzer1TypeCollector : AbstractAnalyzerEx<INamedTypeSymbol>
 {
-    public override string Name => "Type Symbols";
-    private static readonly HashSet<string> ИсключенияAttributes;
+    public override string Name => "Collect all types";
 
     private readonly Regex _tagRegex = new(@"<\s*(\w+):(\w+)", RegexOptions.Compiled);
 
@@ -21,11 +24,16 @@ public class TypeSymbolCollector : AbstractAnalyzerEx<INamedTypeSymbol>
 
     protected override Task Process(AnalyzerProjectData projectData, INamedTypeSymbol[] symbols, CancellationToken token)
     {
+        HashSet<string> исключенияAttributes = """
+                                               GeneratedCodeAttribute
+                                               TestClassAttribute
+                                               """.Split([',', ' ', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries).ToHashSet();
+
         foreach (var type in symbols)
         {
             if (token.IsCancellationRequested) return Task.CompletedTask;
 
-            if (type.GetAttributes().Any(r => ИсключенияAttributes.Contains(r.AttributeClass!.Name)))
+            if (type.IsImplicitlyDeclared || type.TypeKind == TypeKind.Delegate)
             {
                 continue;
             }
@@ -35,20 +43,13 @@ public class TypeSymbolCollector : AbstractAnalyzerEx<INamedTypeSymbol>
                 continue;
             }
 
-            if (type.IsImplicitlyDeclared || type.TypeKind == TypeKind.Delegate)
-            {
-                continue;
-            }
-
-            if (!type.IsAccessibilityAllow()) continue;
-
             var location = type.GetLocation(projectData.Projects);
 
             if (location == null) continue;
 
-            if (!location.SourceTree!.FilePath.StartsWith(projectData.Data.WorkspaceViewModel.Directory))
+            if (type.GetAttributes().Any(r => исключенияAttributes.Contains(r.AttributeClass!.Name)))
             {
-                //continue;
+                continue;
             }
 
             var doc = projectData.Solution.GetDocument(location.SourceTree)!;
@@ -65,9 +66,7 @@ public class TypeSymbolCollector : AbstractAnalyzerEx<INamedTypeSymbol>
                         throw new Exception("а говорили, такого не бывает");
                     }
 
-                    var root = xamlDoc ?? throw new InvalidOperationException("XAML root not found");
-
-                    var match = _tagRegex.Match(root.ToString());
+                    var match = _tagRegex.Match(xamlDoc.ToString());
                     if (match.Success)
                     {
                         var typeName = match.Groups[2].Value;
@@ -89,13 +88,5 @@ public class TypeSymbolCollector : AbstractAnalyzerEx<INamedTypeSymbol>
         }
 
         return Task.CompletedTask;
-    }
-
-    static TypeSymbolCollector()
-    {
-        ИсключенияAttributes = """
-                               GeneratedCodeAttribute
-                               TestClassAttribute
-                               """.Split([',', ' ', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries).ToHashSet();
     }
 }

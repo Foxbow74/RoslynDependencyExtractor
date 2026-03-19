@@ -4,14 +4,14 @@ using SolutionHelper.Tabs;
 
 namespace SolutionHelper.Analyzers;
 
-public class TypeExceptionUsageAnalyzer : AbstractAnalyzerEx<INamedTypeSymbol>
+public class Analyzer6TypeExceptionUsage : AbstractAnalyzerEx<INamedTypeSymbol>
 {
     public override string Name => "Type Exceptions";
     private static readonly HashSet<string> ИсключенияCommon;
 
     private static readonly HashSet<string> Исключения;
 
-    static TypeExceptionUsageAnalyzer()
+    static Analyzer6TypeExceptionUsage()
     {
         Исключения = """
                      EntityTypeConfiguration

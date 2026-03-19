@@ -1,5 +1,6 @@
 ﻿using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using SolutionHelper.Extensions;
 using SolutionHelper.Infrastructure;
 using System.Collections.Concurrent;
 using System.IO;

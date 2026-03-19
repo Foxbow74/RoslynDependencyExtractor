@@ -14,34 +14,34 @@ namespace SolutionHelper.Units
         {
             Analyzers =
             [
-                new TypeSymbolCollector(),
-                new MembersCollector(),
+                new Analyzer1TypeCollector(),
+                new Analyzer2MembersCollector(),
 
-                new DocumentUsageAnalyzer(),
+                new Analyzer3DocumentUsage(),
 
-                new AppConfigTypeUsageCollector(),
-                new XamlTypeUsageCollector(),
+                new Analyzer4AppConfigTypeUsageCollector(),
+                new Analyzer5XamlTypeUsageCollector(),
 
-                new TypeExceptionUsageAnalyzer(),
-                new AspNetControllerAnalyzer(),
+                new Analyzer6TypeExceptionUsage(),
+                new Analyzer7AspNetController(),
                 //new TypeReflectionUsageAnalyzer(),
-                new PrepareDataAnalyzer(),
+                new Analyzer8PrepareData(),
 
-                new AttributedTypesAnalyzer(),
-                new TypeReflectionCollector("Assignable From Collector", nameof(Type.IsAssignableFrom), AnalyzerState.UsedAsAssignableFrom),
-                new TypeReflectionCollector("Subclass Of Collector", nameof(Type.IsSubclassOf), AnalyzerState.UsedAsSubclassOf),
+                new Analyzer9AttributedTypes(),
+                new AnalyzerATypeReflectionCollector("Assignable From Collector", nameof(Type.IsAssignableFrom), AnalyzerState.UsedAsAssignableFrom),
+                new AnalyzerATypeReflectionCollector("Subclass Of Collector", nameof(Type.IsSubclassOf), AnalyzerState.UsedAsSubclassOf),
                 
-                new TypeReflectionUsageAnalyzer(),
+                new AnalyzerBTypeReflectionUsage(),
 
-                new TypeUsageAnalyzer(),
+                new AnalyzerCTypeUsage(),
 
-                new AttributeReflectionUsageAnalyzer(),
-                new AttributedMemberAnalyzer(),
-                new XamlMemberUsageCollector(),
-                new DependencyPropertyAnalyzer(),
+                new AnalyzerDAttributeReflectionUsage(),
+                new AnalyzerEAttributedMember(),
+                new AnalyzerFXamlMemberUsageCollector(),
+                new AnalyzerGDependencyProperty(),
                 
-                new PrepareDataAnalyzer(),
-                new CheckMethodsUsedByInterface(),
+                new Analyzer8PrepareData(),
+                new AnalyzerHCheckMethodsUsedByInterface(),
                 new FinalReportGenerator()
             ];
         }
