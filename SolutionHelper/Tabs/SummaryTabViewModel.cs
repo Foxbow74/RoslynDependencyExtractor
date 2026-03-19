@@ -1,11 +1,13 @@
 ﻿using Microsoft.CodeAnalysis;
-using Microsoft.Win32;
 using SolutionHelper.Infrastructure;
+using SolutionHelper.Tabs.TreeItems;
 using SolutionHelper.Units;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Text;
+using System.Windows;
 
 namespace SolutionHelper.Tabs;
 
@@ -19,6 +21,20 @@ public class SummaryTabViewModel : AbstractTabViewModel
     public AnalyzerBundle AnalyzerBundle { get; }
 
     public override string Title { get; }
+
+    public ObservableCollection<AbstractHierarchyItem> Tree { get; } = [];
+
+    public SummaryTabViewModel This => this;
+
+    public AsyncCommand ExportToMdCommand { get; }
+
+    public DelegateCommand ClearCommand { get; }
+
+    public AsyncCommand RunCommand { get; }
+
+    public AsyncCommand ExportToWikiCommand { get; }
+
+    public string SaveTo { get; set; }
 
     public SummaryTabViewModel(IList<WorkspaceViewModel> workspaceViewModels, WorkspaceViewModel target)
     {
@@ -54,20 +70,12 @@ public class SummaryTabViewModel : AbstractTabViewModel
         }
     }
 
-    public SummaryTabViewModel This => this;
-
-    public AsyncCommand ExportToMdCommand { get; }
-
-    public string SaveTo { get; set; }
-
-    public DelegateCommand ClearCommand { get; }
-
-    public AsyncCommand RunCommand { get; }
-
-    public AsyncCommand ExportToWikiCommand { get; }
+    #region Export
 
     private async Task ExecuteExportToWiki()
     {
+        if (string.IsNullOrEmpty(SaveTo)) return;
+
         try
         {
             var s = ExportToWiki().ToString();
@@ -78,17 +86,19 @@ public class SummaryTabViewModel : AbstractTabViewModel
         }
         catch (Exception ex)
         {
-            System.Windows.MessageBox.Show(
+            MessageBox.Show(
                 "Failed to save file: " + ex.Message,
                 "Error",
-                System.Windows.MessageBoxButton.OK,
-                System.Windows.MessageBoxImage.Error
+                MessageBoxButton.OK,
+                MessageBoxImage.Error
             );
         }
     }
 
     private async Task ExecuteExportToMd()
     {
+        if (string.IsNullOrEmpty(SaveTo)) return;
+
         var s = ExportToMd().ToString();
 
         var fileName = Path.Combine(SaveTo, AnalyzerBundle.CurrentData.WorkspaceViewModel.FileNameWithoutExtension + ".md");
@@ -98,14 +108,12 @@ public class SummaryTabViewModel : AbstractTabViewModel
         Trace.WriteLine("Exported to " + fileName);
     }
 
-    private void OnBundlePropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    #endregion
+
+    private void OnBundlePropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         Dispatcher.BeginInvoke(ExecuteRun);
     }
-
-    //public ObservableCollection<HeaderedData> HeaderedDatas { get; } = [];
-
-    public ObservableCollection<AbstractHierarchyItem> Tree { get; } = [];
 
     private void Clear()
     {
@@ -123,24 +131,24 @@ public class SummaryTabViewModel : AbstractTabViewModel
         {
             _ran = true;
 
-            if (string.IsNullOrEmpty(SaveTo))
-            {
+            //if (string.IsNullOrEmpty(SaveTo))
+            //{
 
-                var dialog = new SaveFileDialog
-                {
-                    Title = "Save Wiki Text",
-                    Filter = "Text Files (*.txt)|*.txt|All Files (*.*)|*.*",
-                    FileName = AnalyzerBundle.CurrentData.WorkspaceViewModel.FileNameWithoutExtension + ".txt",
-                    DefaultExt = ".txt"
-                };
+            //    var dialog = new SaveFileDialog
+            //    {
+            //        Title = "Save Wiki Text",
+            //        Filter = "Text Files (*.txt)|*.txt|All Files (*.*)|*.*",
+            //        FileName = AnalyzerBundle.CurrentData.WorkspaceViewModel.FileNameWithoutExtension + ".txt",
+            //        DefaultExt = ".txt"
+            //    };
 
-                if (dialog.ShowDialog() != true)
-                {
-                    return;
-                }
+            //    if (dialog.ShowDialog() != true)
+            //    {
+            //        return;
+            //    }
 
-                SaveTo = Path.GetDirectoryName(dialog.FileName)!;
-            }
+            //    SaveTo = Path.GetDirectoryName(dialog.FileName)!;
+            //}
 
             AnalyzerBundle.Prepare();
 
@@ -152,136 +160,7 @@ public class SummaryTabViewModel : AbstractTabViewModel
             //    HeaderedDatas.Add(hd);
             //}
 
-            var gg = AnalyzerBundle.CurrentData.AnalyzedProjects.GroupBy(e => Path.GetDirectoryName(e.FilePath)).ToDictionary(e => e.Key, e => e.ToList());
-
-            //var skip = AnalyzerBundle.CurrentData.WorkspaceViewModel.Directory;
-
-            HashSet<string> dirs = new();
-            foreach (var ggKey in gg.Keys)
-            {
-                var path = ggKey;
-
-                while (path!=null && path !="\\" && !dirs.Contains(path))
-                {
-                    dirs.Add(path);
-                    path = Path.GetDirectoryName(path);
-                }
-            }
-
-            Dictionary<string, AbstractHierarchyItem> nodes = new();
-
-            foreach (var dir in dirs.OrderBy(e=>e))
-            {
-                if (!nodes.TryGetValue(dir, out var node))
-                {
-                    node = new DirectoryHierarchyItem
-                    {
-                        //Name = dir.Key,
-                        FullPath = dir
-                    };
-                    var parentPath = Path.GetDirectoryName(dir);
-                    if (parentPath != null && nodes.TryGetValue(parentPath, out var parentNode))
-                    {
-                        node.Parent = parentNode;
-                    }
-                    nodes.Add(dir, node);
-                    
-                }
-                else
-                {
-                    throw new NotImplementedException("что-то странное");
-                }
-            }
-
-
-            foreach (var pair in nodes.Where(e => e.Value.Parent == null).ToList())
-            {
-                if (nodes.TryGetValue(Path.GetDirectoryName(pair.Key)??"", out var parent))
-                {
-                    pair.Value.Parent = parent;
-                }
-            }
-
-
-            //заменить папки на проекты
-            foreach (var projectData in AnalyzerBundle.CurrentData.AnalyzedProjects)
-            {
-                if (nodes.TryGetValue(Path.GetDirectoryName(projectData.FilePath), out var node))
-                {
-                    nodes[node.FullPath] = projectData.ProjectDataHierarchyItem = new ProjectDataHierarchyItem(node.Parent, projectData);
-                    
-                    node.Parent = null;
-                }
-                else
-                {
-                    throw new NotImplementedException("что-то странное");
-                }
-            }
-
-            bool changed;
-            do
-            {
-                changed = false;
-                var lst = nodes.Where(e => e.Value.Children.Count == 1).ToList();
-                foreach (var pair in lst)
-                {
-                    var oneChildParent = pair.Value;
-
-                    if (oneChildParent is ProjectDataHierarchyItem)
-                    {
-                        throw new InvalidOperationException("1");
-                    }
-                    
-                    var oneChild = oneChildParent.Children[0];
-                    oneChild.Parent = oneChildParent.Parent;
-                    oneChildParent.Parent = null;
-                    nodes[oneChildParent.FullPath] = oneChild;
-                    nodes.Remove(oneChild.FullPath);
-                    changed = true;
-                }
-            } while (changed);
-
-            do
-            {
-                changed = false;
-                foreach (var pair in nodes.Where(e => e.Value.Parent != null).ToList())
-                {
-                    if (!pair.Value.Parent.Children.Contains(pair.Value))
-                    {
-                        throw new NotImplementedException("что-то странное");
-                    }
-                    nodes.Remove(pair.Key);
-                    changed = true;
-                }
-
-                foreach (var pair in nodes.Where(e => e.Value is DirectoryHierarchyItem && e.Value.Children.Count == 0).ToList())
-                {
-                    if (pair.Value.Parent != null)
-                    {
-                        pair.Value.Parent = null;
-                    }
-                    nodes.Remove(pair.Key);
-                    changed = true;
-                }
-
-                if (nodes.Count == 1)
-                {
-                    var first = nodes.First();
-                    nodes.Remove(first.Key);
-                    foreach (var child in first.Value.Children.ToList())
-                    {
-                        child.Parent = first.Value.Parent;
-                        nodes[child.FullPath] = child;
-                    }
-                    changed = true;
-                }
-            } while (changed);
-
-            Tree.Clear();
-            foreach (var item in nodes.Values)
-            {
-                Tree.Add(item);
-            }
+            BuildTree();
 
             try
             {
@@ -321,28 +200,136 @@ public class SummaryTabViewModel : AbstractTabViewModel
         }
     }
 
-    private static bool Склеить(Dictionary<string, AbstractHierarchyItem> nodes, AbstractHierarchyItem? parent)
+    private void BuildTree()
     {
-        bool result = false;
-        var children = nodes.Values.Where(e => e.Parent == parent).ToList(); //куст
-        if (children.Count == 1)
+        var dictionary = AnalyzerBundle.CurrentData.AnalyzedProjects.GroupBy(e => Path.GetDirectoryName(e.FilePath)).ToDictionary(e => e.Key, e => e.ToList());
+
+        HashSet<string> dirs = new();
+        foreach (var ggKey in dictionary.Keys)
         {
-            var toDel = parent;
-            
-            foreach (var child in children)
+            var path = ggKey;
+
+            while (path!=null && path !="\\" && !dirs.Contains(path))
             {
-                child.Parent = parent;
+                dirs.Add(path);
+                path = Path.GetDirectoryName(path);
+            }
+        }
+
+        Dictionary<string, AbstractHierarchyItem> nodes = new();
+
+        foreach (var dir in dirs.OrderBy(e=>e))
+        {
+            if (!nodes.TryGetValue(dir, out var node))
+            {
+                node = new DirectoryHierarchyItem(AnalyzerBundle)
+                {
+                    //Name = dir.Key,
+                    FullPath = dir
+                };
+                var parentPath = Path.GetDirectoryName(dir);
+                if (parentPath != null && nodes.TryGetValue(parentPath, out var parentNode))
+                {
+                    node.Parent = parentNode;
+                }
+                nodes.Add(dir, node);
+                    
+            }
+            else
+            {
+                throw new NotImplementedException("что-то странное");
+            }
+        }
+
+
+        foreach (var pair in nodes.Where(e => e.Value.Parent == null).ToList())
+        {
+            if (nodes.TryGetValue(Path.GetDirectoryName(pair.Key)??"", out var parent))
+            {
+                pair.Value.Parent = parent;
+            }
+        }
+
+
+        //заменить папки на проекты
+        foreach (var projectData in AnalyzerBundle.CurrentData.AnalyzedProjects)
+        {
+            if (nodes.TryGetValue(Path.GetDirectoryName(projectData.FilePath), out var node))
+            {
+                nodes[node.FullPath] = projectData.ProjectDataHierarchyItem = new ProjectDataHierarchyItem(node.Parent, projectData);
+                    
+                node.Parent = null;
+            }
+            else
+            {
+                throw new NotImplementedException("что-то странное");
+            }
+        }
+
+        bool changed;
+        do
+        {
+            changed = false;
+            var lst = nodes.Where(e => e.Value.Children.Count == 1).ToList();
+            foreach (var pair in lst)
+            {
+                var oneChildParent = pair.Value;
+
+                if (oneChildParent is ProjectDataHierarchyItem)
+                {
+                    throw new InvalidOperationException("1");
+                }
+                    
+                var oneChild = oneChildParent.Children[0];
+                oneChild.Parent = oneChildParent.Parent;
+                oneChildParent.Parent = null;
+                nodes[oneChildParent.FullPath] = oneChild;
+                nodes.Remove(oneChild.FullPath);
+                changed = true;
+            }
+        } while (changed);
+
+        do
+        {
+            changed = false;
+            foreach (var pair in nodes.Where(e => e.Value.Parent != null).ToList())
+            {
+                if (!pair.Value.Parent.Children.Contains(pair.Value))
+                {
+                    throw new NotImplementedException("что-то странное");
+                }
+                nodes.Remove(pair.Key);
+                changed = true;
             }
 
-            nodes.Remove(toDel.FullPath);
-            result =true;
-        }
-            
-        foreach (var child in children)
+            foreach (var pair in nodes.Where(e => e.Value is DirectoryHierarchyItem && e.Value.Children.Count == 0).ToList())
+            {
+                if (pair.Value.Parent != null)
+                {
+                    pair.Value.Parent = null;
+                }
+                nodes.Remove(pair.Key);
+                changed = true;
+            }
+
+            if (nodes.Count == 1)
+            {
+                var first = nodes.First();
+                nodes.Remove(first.Key);
+                foreach (var child in first.Value.Children.ToList())
+                {
+                    child.Parent = first.Value.Parent;
+                    nodes[child.FullPath] = child;
+                }
+                changed = true;
+            }
+        } while (changed);
+
+        Tree.Clear();
+        foreach (var item in nodes.Values.OrderBy(e=>e.SortOrder).ThenBy(e=>e.Name))
         {
-            Склеить(nodes, child);
+            Tree.Add(item);
         }
-        return result;
     }
 
     private StringBuilder ExportToMd()

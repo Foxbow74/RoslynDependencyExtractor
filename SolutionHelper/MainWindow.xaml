@@ -7,6 +7,8 @@
         xmlns:sh="clr-namespace:SolutionHelper"
         xmlns:tabs="clr-namespace:SolutionHelper.Tabs"
         xmlns:samples="clr-namespace:SolutionHelper.Samples"
+        xmlns:treeItems="clr-namespace:SolutionHelper.Tabs.TreeItems"
+        xmlns:fa5="http://schemas.fontawesome.com/icons/"
         mc:Ignorable="d" FontSize="14"
         Title="{Binding TitleText}" Height="650" Width="800" d:DataContext="{d:DesignInstance sh:MainWindow}">
     <Window.Resources>
@@ -16,6 +18,11 @@
                     <MultiBinding Converter="{x:Static samples:AnyControl.AnyConverter}"/>
                 </Setter.Value>
             </Setter>
+        </Style>
+        <Style TargetType="{x:Type TextBlock}" x:Key="small_bold">
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
         </Style>
         <Style TargetType="{x:Type TextBlock}" d:DataContext="{d:DesignInstance sh:WorkspaceViewModel}" x:Key="WorkspaceViewModelStyle">
             <Setter Property="Text" Value="{Binding Title}"/>
@@ -33,7 +40,7 @@
             <sh:UnusedSymbolTemplateSelector.TypeDataTemplate>
                 <DataTemplate DataType="{x:Type tabs:UnusedSymbolViewModel}">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="Type" FontWeight="Bold" Foreground="DarkRed" Margin="0,0,4,0" FontSize="11" VerticalAlignment="Center"/>
+                        <TextBlock Text="Type" Style="{StaticResource small_bold}" Foreground="DarkRed" Margin="0,0,4,0"/>
                         <TextBlock Text="{Binding Add, Mode=OneTime}" />
                         <TextBox Text="{Binding Symbol, Mode=OneTime}" IsReadOnly="True" BorderThickness="0" MouseDoubleClick="UIElement_OnMouseUp"/>
                     </StackPanel>
@@ -42,7 +49,7 @@
             <sh:UnusedSymbolTemplateSelector.FieldDataTemplate>
                 <DataTemplate DataType="{x:Type tabs:UnusedSymbolViewModel}">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="field" FontWeight="Bold" Foreground="DarkOrange" Margin="0,0,4,0" FontSize="11" VerticalAlignment="Center"/>
+                        <TextBlock Text="field" Style="{StaticResource small_bold}" Foreground="DarkOrange" Margin="0,0,4,0"/>
                         <TextBlock Text="{Binding Add, Mode=OneTime}"/>
                         <TextBox Text="{Binding Symbol, Mode=OneTime}" IsReadOnly="True" BorderThickness="0" MouseDoubleClick="UIElement_OnMouseUp"/>
                     </StackPanel>
@@ -51,7 +58,7 @@
             <sh:UnusedSymbolTemplateSelector.MethodDataTemplate>
                 <DataTemplate DataType="{x:Type tabs:UnusedSymbolViewModel}">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="method" FontWeight="Bold" Foreground="DarkGreen" Margin="0,0,4,0" FontSize="11" VerticalAlignment="Center"/>
+                        <TextBlock Text="method" Style="{StaticResource small_bold}" Foreground="DarkGreen" Margin="0,0,4,0"/>
                         <TextBlock Text="{Binding Add, Mode=OneTime}"/>
                         <TextBox Text="{Binding Symbol, Mode=OneTime}" IsReadOnly="True" BorderThickness="0" MouseDoubleClick="UIElement_OnMouseUp"/>
                     </StackPanel>
@@ -60,7 +67,7 @@
             <sh:UnusedSymbolTemplateSelector.PropertyDataTemplate>
                 <DataTemplate DataType="{x:Type tabs:UnusedSymbolViewModel}">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="prop" FontWeight="Bold" Foreground="DarkBlue" Margin="0,0,4,0" FontSize="11" VerticalAlignment="Center"/>
+                        <TextBlock Text="prop" Style="{StaticResource small_bold}" Foreground="DarkBlue" Margin="0,0,4,0"/>
                         <TextBlock Text="{Binding Add, Mode=OneTime}"/>
                         <TextBox Text="{Binding Symbol, Mode=OneTime}" IsReadOnly="True" BorderThickness="0" MouseDoubleClick="UIElement_OnMouseUp"/>
                     </StackPanel>
@@ -105,15 +112,39 @@
             </Grid>
         </DataTemplate>
 
-        <HierarchicalDataTemplate DataType="{x:Type tabs:DirectoryHierarchyItem}" ItemsSource="{Binding Children}">
-            <TextBlock Text="{Binding Name}" ToolTip="{Binding FullPath}"/>
+        <HierarchicalDataTemplate DataType="{x:Type treeItems:DirectoryHierarchyItem}" ItemsSource="{Binding Children}">
+            <StackPanel Orientation="Horizontal">
+                <fa5:SvgAwesome Icon="Regular_FolderOpen" Width="14" />
+                <TextBlock Text="{Binding Name}" ToolTip="{Binding FullPath}" Margin="5,0"/>
+                <StackPanel Orientation="Horizontal" Visibility="{Binding UnusedVisibility}">
+                    <TextBlock Text="{Binding UnusedTypes}" Foreground="DarkRed" Style="{StaticResource small_bold}"/>
+                    <TextBlock Text="/"/>
+                    <TextBlock Text="{Binding UnusedFields}" Foreground="DarkOrange" Style="{StaticResource small_bold}"/>
+                    <TextBlock Text="/"/>
+                    <TextBlock Text="{Binding UnusedProps}" Foreground="DarkBlue" Style="{StaticResource small_bold}"/>
+                    <TextBlock Text="/"/>
+                    <TextBlock Text="{Binding UnusedMethods}" Foreground="DarkGreen" Style="{StaticResource small_bold}"/>
+                </StackPanel>
+            </StackPanel>
         </HierarchicalDataTemplate>
 
         <HierarchicalDataTemplate 
-            DataType="{x:Type tabs:ProjectDataHierarchyItem}" 
+            DataType="{x:Type treeItems:ProjectDataHierarchyItem}" 
             ItemsSource="{Binding Results}"
             ItemTemplateSelector="{StaticResource unusedTemplateSelector}">
-            <TextBlock Text="{Binding Name}" ToolTip="{Binding FullPath}" Foreground="BlueViolet"/>
+            <StackPanel Orientation="Horizontal">
+                <fa5:SvgAwesome Icon="Regular_WindowMaximize" Height="14" />
+                <TextBlock Text="{Binding Name}" ToolTip="{Binding FullPath}" Margin="5,0"/>
+                <StackPanel Orientation="Horizontal" Visibility="{Binding UnusedVisibility}">
+                    <TextBlock Text="{Binding UnusedTypes}" Foreground="DarkRed" Style="{StaticResource small_bold}"/>
+                    <TextBlock Text="/"/>
+                    <TextBlock Text="{Binding UnusedFields}" Foreground="DarkOrange" Style="{StaticResource small_bold}"/>
+                    <TextBlock Text="/"/>
+                    <TextBlock Text="{Binding UnusedProps}" Foreground="DarkBlue" Style="{StaticResource small_bold}"/>
+                    <TextBlock Text="/"/>
+                    <TextBlock Text="{Binding UnusedMethods}" Foreground="DarkGreen" Style="{StaticResource small_bold}"/>
+                </StackPanel>
+            </StackPanel>
         </HierarchicalDataTemplate>
 
         <DataTemplate DataType="{x:Type tabs:SummaryTabViewModel}">

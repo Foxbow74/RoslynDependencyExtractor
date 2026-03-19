@@ -1,6 +1,6 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.FindSymbols;
-using SolutionHelper.Tabs;
+using SolutionHelper.Tabs.TreeItems;
 using System.Collections.Concurrent;
 using System.Collections.Immutable;
 using System.Diagnostics;
