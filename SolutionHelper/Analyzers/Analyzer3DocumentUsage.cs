@@ -6,9 +6,9 @@ using SolutionHelper.Infrastructure;
 namespace SolutionHelper.Analyzers;
 
 /// <summary>
-/// Обходит исходные C#-документы проекта, извлекает из них использования типов,
-/// вызовов, конструкторов, атрибутов и других символов и добавляет найденные зависимости
-/// в общее состояние анализа.
+/// ГЋГЎГµГ®Г¤ГЁГІ ГЁГ±ГµГ®Г¤Г­Г»ГҐ C#-Г¤Г®ГЄГіГ¬ГҐГ­ГІГ» ГЇГ°Г®ГҐГЄГІГ , ГЁГ§ГўГ«ГҐГЄГ ГҐГІ ГЁГ§ Г­ГЁГµ ГЁГ±ГЇГ®Г«ГјГ§Г®ГўГ Г­ГЁГї ГІГЁГЇГ®Гў,
+/// ГўГ»Г§Г®ГўГ®Гў, ГЄГ®Г­Г±ГІГ°ГіГЄГІГ®Г°Г®Гў, Г ГІГ°ГЁГЎГіГІГ®Гў ГЁ Г¤Г°ГіГЈГЁГµ Г±ГЁГ¬ГўГ®Г«Г®Гў ГЁ Г¤Г®ГЎГ ГўГ«ГїГҐГІ Г­Г Г©Г¤ГҐГ­Г­Г»ГҐ Г§Г ГўГЁГ±ГЁГ¬Г®Г±ГІГЁ
+/// Гў Г®ГЎГ№ГҐГҐ Г±Г®Г±ГІГ®ГїГ­ГЁГҐ Г Г­Г Г«ГЁГ§Г .
 /// </summary>
 public class Analyzer3DocumentUsage : AbstractAnalyzerEx<Document>
 {
@@ -113,7 +113,7 @@ public class Analyzer3DocumentUsage : AbstractAnalyzerEx<Document>
                 return;
             }
 
-            AddSymbolInfo(_semanticModel.GetSymbolInfo(node, _token));
+            AddSymbolInfo(_semanticModel.GetSymbolInfo(node, _token), node);
 
             base.VisitInvocationExpression(node);
         }
@@ -125,7 +125,7 @@ public class Analyzer3DocumentUsage : AbstractAnalyzerEx<Document>
                 return;
             }
 
-            AddSymbolInfo(_semanticModel.GetSymbolInfo(node, _token));
+            AddSymbolInfo(_semanticModel.GetSymbolInfo(node, _token), node);
             var typeInfo = _semanticModel.GetTypeInfo(node, _token);
             AddTypeSymbol(typeInfo.Type);
             AddTypeSymbol(typeInfo.ConvertedType);
@@ -140,7 +140,7 @@ public class Analyzer3DocumentUsage : AbstractAnalyzerEx<Document>
                 return;
             }
 
-            AddSymbolInfo(_semanticModel.GetSymbolInfo(node, _token));
+            AddSymbolInfo(_semanticModel.GetSymbolInfo(node, _token), node);
             var typeInfo = _semanticModel.GetTypeInfo(node, _token);
             AddTypeSymbol(typeInfo.Type);
             AddTypeSymbol(typeInfo.ConvertedType);
@@ -155,7 +155,7 @@ public class Analyzer3DocumentUsage : AbstractAnalyzerEx<Document>
                 return;
             }
 
-            AddSymbolInfo(_semanticModel.GetSymbolInfo(node, _token));
+            AddSymbolInfo(_semanticModel.GetSymbolInfo(node, _token), node);
 
             base.VisitMemberAccessExpression(node);
         }
@@ -167,7 +167,7 @@ public class Analyzer3DocumentUsage : AbstractAnalyzerEx<Document>
                 return;
             }
 
-            AddSymbolInfo(_semanticModel.GetSymbolInfo(node, _token));
+            AddSymbolInfo(_semanticModel.GetSymbolInfo(node, _token), node);
 
             base.VisitMemberBindingExpression(node);
         }
@@ -179,7 +179,7 @@ public class Analyzer3DocumentUsage : AbstractAnalyzerEx<Document>
                 return;
             }
 
-            AddSymbolInfo(_semanticModel.GetSymbolInfo(node, _token));
+            AddSymbolInfo(_semanticModel.GetSymbolInfo(node, _token), node);
 
             base.VisitElementAccessExpression(node);
         }
@@ -197,7 +197,7 @@ public class Analyzer3DocumentUsage : AbstractAnalyzerEx<Document>
                 return;
             }
 
-            AddSymbolInfo(_semanticModel.GetSymbolInfo(node, _token));
+            AddSymbolInfo(_semanticModel.GetSymbolInfo(node, _token), node);
 
             base.VisitIdentifierName(node);
         }
@@ -215,7 +215,7 @@ public class Analyzer3DocumentUsage : AbstractAnalyzerEx<Document>
                 return;
             }
 
-            AddSymbolInfo(_semanticModel.GetSymbolInfo(node, _token));
+            AddSymbolInfo(_semanticModel.GetSymbolInfo(node, _token), node);
 
             base.VisitGenericName(node);
         }
@@ -227,7 +227,7 @@ public class Analyzer3DocumentUsage : AbstractAnalyzerEx<Document>
                 return;
             }
 
-            AddSymbolInfo(_semanticModel.GetSymbolInfo(node, _token));
+            AddSymbolInfo(_semanticModel.GetSymbolInfo(node, _token), node);
 
             base.VisitConstructorInitializer(node);
         }
@@ -239,7 +239,7 @@ public class Analyzer3DocumentUsage : AbstractAnalyzerEx<Document>
                 return;
             }
 
-            AddSymbolInfo(_semanticModel.GetSymbolInfo(node, _token));
+            AddSymbolInfo(_semanticModel.GetSymbolInfo(node, _token), node);
 
             base.VisitAttribute(node);
         }
@@ -268,24 +268,29 @@ public class Analyzer3DocumentUsage : AbstractAnalyzerEx<Document>
             };
         }
 
-        private void AddSymbolInfo(SymbolInfo symbolInfo)
+        private void AddSymbolInfo(SymbolInfo symbolInfo, SyntaxNode originNode)
         {
-            if (TryAddSymbol(symbolInfo.Symbol))
+            if (TryAddSymbol(symbolInfo.Symbol, originNode))
             {
                 return;
             }
 
             foreach (var candidate in symbolInfo.CandidateSymbols)
             {
-                if (TryAddSymbol(candidate))
+                if (TryAddSymbol(candidate, originNode))
                 {
                     return;
                 }
             }
         }
 
-        private bool TryAddSymbol(ISymbol? symbol)
+        private bool TryAddSymbol(ISymbol? symbol, SyntaxNode originNode)
         {
+            if (symbol is not null && IsSelfReference(symbol, originNode))
+            {
+                return false;
+            }
+
             switch (symbol)
             {
                 case null:
@@ -310,6 +315,29 @@ public class Analyzer3DocumentUsage : AbstractAnalyzerEx<Document>
             return AddTypeSymbol(symbol.ContainingType);
         }
 
+
+        private bool IsSelfReference(ISymbol referencedSymbol, SyntaxNode originNode)
+        {
+            var enclosing = _semanticModel.GetEnclosingSymbol(originNode.SpanStart, _token);
+            if (enclosing is null)
+            {
+                return false;
+            }
+
+            var enclosingComparable = GetComparableSymbol(enclosing);
+            var referencedComparable = GetComparableSymbol(referencedSymbol);
+            return SymbolEqualityComparer.Default.Equals(enclosingComparable, referencedComparable);
+        }
+
+        private static ISymbol GetComparableSymbol(ISymbol symbol)
+        {
+            if (symbol is IMethodSymbol { AssociatedSymbol: { } associated })
+            {
+                return associated.OriginalDefinition;
+            }
+
+            return symbol.OriginalDefinition;
+        }
         private bool AddTypeSymbol(ITypeSymbol? typeSymbol)
         {
             switch (typeSymbol)
