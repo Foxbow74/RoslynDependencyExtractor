@@ -93,7 +93,7 @@ public class AnalyzerCTypeUsage : AbstractAnalyzerEx<INamedTypeSymbol>
         }
         else
         {
-            used = await HasRelevantSourceReferenceAsync(projectData, references, token).ConfigureAwait(false);
+            used = await HasRelevantSourceReferenceAsync(projectData, references, type, token).ConfigureAwait(false);
         }
 
         if (!used)
@@ -113,7 +113,7 @@ public class AnalyzerCTypeUsage : AbstractAnalyzerEx<INamedTypeSymbol>
                     {
                         await PrefetchReferencesAsync(project, constructors, token).ConfigureAwait(false);
                         var constructorReferences = await project.GetReferencesAsync(constructor, token).ConfigureAwait(false);
-                        if (await HasRelevantSourceReferenceAsync(project, constructorReferences, token).ConfigureAwait(false))
+                        if (await HasRelevantSourceReferenceAsync(project, constructorReferences, type, token).ConfigureAwait(false))
                         {
                             used = true;
                             break;
@@ -140,7 +140,7 @@ public class AnalyzerCTypeUsage : AbstractAnalyzerEx<INamedTypeSymbol>
                         token.ThrowIfCancellationRequested();
 
                         var methodReferences = await project.GetReferencesAsync(member, token).ConfigureAwait(false);
-                        if (await HasRelevantSourceReferenceAsync(project, methodReferences, token).ConfigureAwait(false))
+                        if (await HasRelevantSourceReferenceAsync(project, methodReferences, type, token).ConfigureAwait(false))
                         {
                             used = true;
                             break;
@@ -164,7 +164,7 @@ public class AnalyzerCTypeUsage : AbstractAnalyzerEx<INamedTypeSymbol>
                         token.ThrowIfCancellationRequested();
 
                         var fieldReferences = await project.GetReferencesAsync(field, token).ConfigureAwait(false);
-                        if (await HasRelevantSourceReferenceAsync(project, fieldReferences, token).ConfigureAwait(false))
+                        if (await HasRelevantSourceReferenceAsync(project, fieldReferences, type, token).ConfigureAwait(false))
                         {
                             used = true;
                             break;
@@ -194,6 +194,7 @@ public class AnalyzerCTypeUsage : AbstractAnalyzerEx<INamedTypeSymbol>
     private static async Task<bool> HasRelevantSourceReferenceAsync(
         AnalyzerProjectData projectData,
         ImmutableArray<ReferencedSymbol> references,
+        INamedTypeSymbol type,
         CancellationToken token)
     {
         if (references.IsDefaultOrEmpty)
@@ -237,7 +238,7 @@ public class AnalyzerCTypeUsage : AbstractAnalyzerEx<INamedTypeSymbol>
                     continue;
                 }
 
-                if (IsSelfReference(semanticModel, definition, node, token))
+                if (semanticModel.IsSelfReference(type, node, token))
                 {
                     continue;
                 }

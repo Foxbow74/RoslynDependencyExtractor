@@ -1,6 +1,7 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using SolutionHelper.Extensions;
 using SolutionHelper.Infrastructure;
 
 namespace SolutionHelper.Analyzers;
@@ -197,7 +198,14 @@ public class Analyzer3DocumentUsage : AbstractAnalyzerEx<Document>
                 return;
             }
 
-            AddSymbolInfo(_semanticModel.GetSymbolInfo(node, _token), node);
+            SymbolInfo symbolInfo = _semanticModel.GetSymbolInfo(node, _token);
+
+            if (symbolInfo.Symbol==null || _semanticModel.IsSelfReference(symbolInfo.Symbol, node, _token))
+            {
+                return;
+            }
+
+            AddSymbolInfo(symbolInfo, node);
 
             base.VisitIdentifierName(node);
         }
@@ -247,8 +255,18 @@ public class Analyzer3DocumentUsage : AbstractAnalyzerEx<Document>
         private void ProcessTypeSyntax(TypeSyntax node)
         {
             var typeInfo = _semanticModel.GetTypeInfo(node, _token);
-            AddTypeSymbol(typeInfo.Type);
-            AddTypeSymbol(typeInfo.ConvertedType);
+
+            var type = typeInfo.Type;
+            if (type is not null && !_semanticModel.IsSelfReference(type, node, _token))
+            {
+                AddTypeSymbol(type);
+            }
+
+            var converted = typeInfo.ConvertedType;
+            if (converted is not null && !_semanticModel.IsSelfReference(converted, node, _token))
+            {
+                AddTypeSymbol(converted);
+            }
         }
 
         private static bool ShouldAnalyzeSimpleName(SimpleNameSyntax node)
@@ -286,7 +304,7 @@ public class Analyzer3DocumentUsage : AbstractAnalyzerEx<Document>
 
         private bool TryAddSymbol(ISymbol? symbol, SyntaxNode originNode)
         {
-            if (symbol is not null && IsSelfReference(symbol, originNode))
+            if (symbol is not null && _semanticModel.IsSelfReference(symbol, originNode, _token))
             {
                 return false;
             }
@@ -315,29 +333,6 @@ public class Analyzer3DocumentUsage : AbstractAnalyzerEx<Document>
             return AddTypeSymbol(symbol.ContainingType);
         }
 
-
-        private bool IsSelfReference(ISymbol referencedSymbol, SyntaxNode originNode)
-        {
-            var enclosing = _semanticModel.GetEnclosingSymbol(originNode.SpanStart, _token);
-            if (enclosing is null)
-            {
-                return false;
-            }
-
-            var enclosingComparable = GetComparableSymbol(enclosing);
-            var referencedComparable = GetComparableSymbol(referencedSymbol);
-            return SymbolEqualityComparer.Default.Equals(enclosingComparable, referencedComparable);
-        }
-
-        private static ISymbol GetComparableSymbol(ISymbol symbol)
-        {
-            if (symbol is IMethodSymbol { AssociatedSymbol: { } associated })
-            {
-                return associated.OriginalDefinition;
-            }
-
-            return symbol.OriginalDefinition;
-        }
         private bool AddTypeSymbol(ITypeSymbol? typeSymbol)
         {
             switch (typeSymbol)

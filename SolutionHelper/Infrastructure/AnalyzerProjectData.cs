@@ -43,7 +43,7 @@ public class AnalyzerProjectData : NotifierBase
         if (symbol == null) throw new ArgumentNullException(nameof(symbol));
 
         var lazy = _referenceCache.GetOrAdd(symbol,
-            _ => new Lazy<Task<ImmutableArray<ReferencedSymbol>>>(async () => [..(await SymbolFinder.FindReferencesAsync(symbol, Solution, SourceDocuments, cancellationToken: cancellationToken))],
+            _ => new Lazy<Task<ImmutableArray<ReferencedSymbol>>>(async () => [..await SymbolFinder.FindReferencesAsync(symbol, Solution, SourceDocuments, cancellationToken: cancellationToken)],
                 LazyThreadSafetyMode.ExecutionAndPublication));
 
         return lazy.Value;

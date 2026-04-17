@@ -358,6 +358,39 @@ public static class RoslynExtensions
         }
     }
 
+    public static bool IsSelfReference(this SemanticModel semanticModel, ISymbol referencedSymbol, SyntaxNode originNode, CancellationToken token)
+    {
+        var enclosing = semanticModel.GetEnclosingSymbol(originNode.SpanStart, token);
+        if (enclosing is null)
+        {
+            return false;
+        }
+
+        if (enclosing.ContainingType == referencedSymbol)
+        {
+            return true;
+        }
+
+        if (enclosing.ContainingType == referencedSymbol.ContainingType)
+        {
+            return true;
+        }
+
+        var enclosingComparable = GetComparableSymbol(enclosing);
+        var referencedComparable = GetComparableSymbol(referencedSymbol);
+        return SymbolEqualityComparer.Default.Equals(enclosingComparable, referencedComparable);
+    }
+
+
+    private static ISymbol GetComparableSymbol(ISymbol symbol)
+    {
+        if (symbol is IMethodSymbol { AssociatedSymbol: { } associated })
+        {
+            return associated.OriginalDefinition;
+        }
+
+        return symbol.OriginalDefinition;
+    }
 
 #if DEBUG
     public static bool IsName(this ISymbol? symbol, string expected)

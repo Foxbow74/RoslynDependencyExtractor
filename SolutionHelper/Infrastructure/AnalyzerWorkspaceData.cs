@@ -3,7 +3,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis;
-
+using SolutionHelper.Extensions;
 using SolutionHelper.Tabs;
 
 namespace SolutionHelper.Infrastructure;
@@ -108,6 +108,11 @@ public class AnalyzerWorkspaceData : NotifierBase
 
         if (symbol is INamedTypeSymbol nt)
         {
+            if (symbol.IsName("Katharsis.Composite.Presentation.Commands.Click"))
+            {
+
+            }
+
             if (UsedTypes.Add(nt))
             {
                 AnalyzerState.UsedTypes.Add(nt);
