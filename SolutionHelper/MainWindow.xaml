@@ -322,5 +322,7 @@
             <FlowDocument x:Name="output" Background="LightGray" IsOptimalParagraphEnabled="True" IsHyphenationEnabled="True" PagePadding="2"/>
         </FlowDocumentScrollViewer>
         <Button Grid.Row="2" Margin="3,5,3,0" Click="ClearClick" HorizontalAlignment="Right" VerticalAlignment="Top" Padding="0" FontSize="10" Content="❌"/>
+
+        <samples:MyControl/>
     </Grid>
 </Window>

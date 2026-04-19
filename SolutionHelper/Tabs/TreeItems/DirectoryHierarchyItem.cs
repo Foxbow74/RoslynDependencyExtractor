@@ -6,7 +6,21 @@ public class DirectoryHierarchyItem(AnalyzerBundle analyzerBundle) : AbstractHie
 {
     public override int SortOrder => 0;
 
-    public override string Name => Parent == null ? FullPath.Substring(analyzerBundle.CurrentData.WorkspaceViewModel.Directory.Length + 1) : FullPath.Substring(Parent.FullPath.Length + 1);
+    public override string Name
+    {
+        get
+        {
+            var parent = analyzerBundle.CurrentData.WorkspaceViewModel.Directory;
+            if (Parent != null)
+            {
+                parent = Parent.FullPath;
+            }
+
+            if(FullPath.Length<=parent.Length) return FullPath;
+
+            return FullPath.Substring(parent.Length + 1);
+        }
+    }
 
     public override int UnusedFields => Children.Sum(e => e.UnusedFields);
 

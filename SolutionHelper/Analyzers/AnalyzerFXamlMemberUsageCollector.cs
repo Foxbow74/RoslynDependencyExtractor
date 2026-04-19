@@ -14,17 +14,17 @@ public class AnalyzerFXamlMemberUsageCollector : AbstractAnalyzerEx<CachedXamlDo
         return SliceBy(projectDatas, d => XamlAnalyzerHelper.EnumerateXamlDocuments(d), 10);
     }
 
-    protected override async Task Process(AnalyzerProjectData projectData, CachedXamlDocument[] xamls, CancellationToken token)
+    protected override Task Process(AnalyzerProjectData projectData, CachedXamlDocument[] xamls, CancellationToken token)
     {
         foreach (var xaml in xamls)
         {
-            if (token.IsCancellationRequested) return;
+            if (token.IsCancellationRequested) return Task.CompletedTask;
 
             var result = projectData.Compilations.SelectMany(c => XamlDataContextUsage.GetUsedDataContextProperties(c, xaml, projectData)).ToHashSet();
 
             foreach (var member in result)
             {
-                if (token.IsCancellationRequested) return;
+                if (token.IsCancellationRequested) return Task.CompletedTask;
 
                 var symbols = RoslynExtensions.FindPropertyTypeAsync(projectData.Compilations[0], member);
                 if (symbols.Count == 0)
@@ -64,15 +64,12 @@ public class AnalyzerFXamlMemberUsageCollector : AbstractAnalyzerEx<CachedXamlDo
 
             CollectHandlers(projectData, xaml);
         }
+
+        return Task.CompletedTask;
     }
 
     private static void CollectHandlers(AnalyzerProjectData projectData, CachedXamlDocument xaml)
     {
-        if (xaml.Text.Contains("CollectionFilter"))
-        {
-
-        }
-
         var handlers = projectData.Compilations.SelectMany(c => XamlEventUsage.GetUsedEventHandlers(c, xaml, projectData));
 
         foreach (var (className, handler) in handlers)

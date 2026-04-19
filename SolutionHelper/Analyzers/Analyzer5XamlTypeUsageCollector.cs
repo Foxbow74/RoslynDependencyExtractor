@@ -1,4 +1,5 @@
 using SolutionHelper.Infrastructure;
+using SolutionHelper.Samples;
 using System.Text.RegularExpressions;
 
 namespace SolutionHelper.Analyzers;
@@ -16,7 +17,7 @@ public class Analyzer5XamlTypeUsageCollector : AbstractAnalyzerEx<CachedXamlDocu
         HashSet<string> usedInXaml = [];
 
         // Regex for element tags: <prefix:TypeName ...>
-        var tagRegex = new Regex(@"<\s*(\w+):(\w+)", RegexOptions.Compiled);
+        var tagRegex = new Regex(@"[<\{\s]\s*(\w+):(\w+)", RegexOptions.Compiled);
 
         // Regex for {x:Type prefix:TypeName}
         var xTypeRegex = new Regex(@"\{x:Type\s+(\w+):(\w+)\}", RegexOptions.Compiled);
@@ -36,6 +37,12 @@ public class Analyzer5XamlTypeUsageCollector : AbstractAnalyzerEx<CachedXamlDocu
 
                 var prefix = match.Groups[1].Value;
                 var typeName = match.Groups[2].Value;
+
+                if (typeName.Contains("DependencyExtension"))
+                {
+
+                }
+
                 if (xmlnsMap.TryGetValue(prefix, out var map))
                 {
                     var metadata = $"{map.clrNs}.{typeName}";

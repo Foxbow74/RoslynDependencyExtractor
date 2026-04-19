@@ -77,6 +77,7 @@ namespace DependencyExtractorTests
                          SolutionHelper.Samples.SelfReferenceStaticClass
                          SolutionHelper.Samples.UnusedClass
                          SolutionHelper.Samples.UnusedStaticClass
+                         SolutionHelper.Tabs.TreeItems.HeaderedData
                          SolutionHelper.Tabs.TreeItems.HeaderedData.Report()
                          SolutionHelper.Samples.DummyContainer.CollectByAttribute
                          SolutionHelper.Samples.UnusedStaticClass.UnusedStaticMethod()
