@@ -1,6 +1,7 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Newtonsoft.Json.Linq;
 using SolutionHelper.Extensions;
 using SolutionHelper.Infrastructure;
 
@@ -80,7 +81,7 @@ public class Analyzer3SourceCodeAnalyze : AbstractAnalyzerEx<Document>
             {
                 return;
             }
-
+            
             AddSymbolInfo(_semanticModel.GetSymbolInfo(node, _token), node);
 
             base.VisitInvocationExpression(node);
@@ -221,6 +222,13 @@ public class Analyzer3SourceCodeAnalyze : AbstractAnalyzerEx<Document>
 
         private void ProcessTypeSyntax(TypeSyntax node)
         {
+            var symbolInfo = _semanticModel.GetSymbolInfo(node, _token);
+            var symbol = symbolInfo.Symbol;
+            if (symbol != null)
+            {
+                TryAddSymbol(symbol, node);
+            }
+
             var typeInfo = _semanticModel.GetTypeInfo(node, _token);
 
             var type = typeInfo.Type;

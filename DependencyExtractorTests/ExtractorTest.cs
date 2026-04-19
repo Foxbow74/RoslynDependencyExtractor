@@ -1,6 +1,5 @@
 ﻿#define TEST
 
-using System.Diagnostics;
 using SolutionHelper.Infrastructure;
 using SolutionHelper.Tabs;
 using SolutionHelper.Units;
@@ -37,75 +36,116 @@ namespace DependencyExtractorTests
             foreach (var type in unusedTypes)
             {
                 found.Add(type.ToDisplayString());
-                Debug.WriteLine(type.ToDisplayString());
             }
 
             foreach (var symbol in unusedMembers)
             {
                 found.Add(symbol.ToDisplayString());
-                Debug.WriteLine(symbol.ToDisplayString());
             }
 
             var remove = """
-                         SolutionHelper.Infrastructure.NamedTypeSymbolDisplayStringComparer.UnusedNestedClass
-                         SolutionHelper.Samples.UnusedStaticClass
-                         SolutionHelper.Infrastructure.XamlDataContextUsage.BindingInfo.EqualityContract
-                         SolutionHelper.Samples.DummyMemberSampleRecord.UnusedField
-                         SolutionHelper.Samples.IDummySampleInterface.UnusedProperty
-                         SolutionHelper.Samples.DummyMemberSampleClass.UnusedProperty
-                         SolutionHelper.Infrastructure.NamedTypeSymbolDisplayStringComparer.SymbolStringComparer<T>.UnusedNested()
-                         SolutionHelper.Samples.DummyMemberSampleRecord.EqualityContract
-                         SolutionHelper.Samples.DummyMemberSampleStruct.UnusedField
-                         SolutionHelper.Samples.UnusedClass
-                         SolutionHelper.Samples.DependencyObj.UnusedGenericTask()
-                         SolutionHelper.Samples.DummyMemberSampleRecord.UnusedProperty
-                         SolutionHelper.Samples.DummySampleEnum.UnusedOne
-                         SolutionHelper.Samples.DummyMemberSampleClass.UnusedField
-                         SolutionHelper.Samples.DummyMemberSampleStruct.UnusedMethod()
-                         SolutionHelper.Samples.DummyMemberSampleClass.UnusedMethod()
-                         SolutionHelper.Samples.IDummySampleInterface.UnusedMethod()
-                         SolutionHelper.Samples.DependencyExtension.UnusedGetStringVal(System.Windows.UIElement)
                          SolutionHelper.Infrastructure.NamedTypeSymbolDisplayStringComparer.SymbolStringComparer<T>.UnusedInstance
-                         SolutionHelper.Samples.DummyMemberSampleStruct.UnusedProperty
+                         SolutionHelper.Infrastructure.NamedTypeSymbolDisplayStringComparer.SymbolStringComparer<T>.UnusedNested()
+                         SolutionHelper.Infrastructure.NamedTypeSymbolDisplayStringComparer.UnusedNestedClass
+                         SolutionHelper.Infrastructure.XamlDataContextUsage.BindingInfo.EqualityContract
+                         SolutionHelper.Infrastructure.XamlDocumentCache.Clear()
                          SolutionHelper.Samples.CollectByAttribute.UnusedField
                          SolutionHelper.Samples.CollectByAttribute.UnusedMethod()
                          SolutionHelper.Samples.CollectByAttribute.UnusedProperty
-                         SolutionHelper.Samples.DummyContainer.IDummySampleInterface
-                         SolutionHelper.Samples.DummyContainer.DummySampleEnum
-                         SolutionHelper.Samples.DummyContainer.DummyMemberSampleRecord
-                         SolutionHelper.Samples.DummyContainer.DummyMemberSampleClass
-                         SolutionHelper.Samples.DummyContainer.DummyMemberSampleStruct
-                         SolutionHelper.Samples.DummyContainer.CollectByAttribute
-                         SolutionHelper.Samples.DummyContainer.DummySampleDelegate
-                         SolutionHelper.Infrastructure.XamlDocumentCache.Clear()
-                         SolutionHelper.Infrastructure.RoslynExtensions.IsName(Microsoft.CodeAnalysis.ISymbol?, string)
+                         SolutionHelper.Samples.DependencyExtension.UnusedGetStringVal(System.Windows.UIElement)
+                         SolutionHelper.Samples.DependencyObj.UnusedGenericTask()
+                         SolutionHelper.Samples.DummyContainer.DummyMemberSampleClassProperty
+                         SolutionHelper.Samples.DummyContainer.DummyMemberSampleRecordProperty
+                         SolutionHelper.Samples.DummyContainer.DummyMemberSampleStructProperty
+                         SolutionHelper.Samples.DummyContainer.DummySampleDelegateProperty
+                         SolutionHelper.Samples.DummyContainer.DummySampleEnumProperty
+                         SolutionHelper.Samples.DummyContainer.DummySampleInterfaceProperty
                          SolutionHelper.Samples.DummyMemberSampleClass.DebuggerDisplayMethod()
-                         SolutionHelper.Tabs.TreeItems.HeaderedData.Report()
-                         SolutionHelper.Tabs.TreeItems.HeaderedData.Dispatcher
-                         SolutionHelper.Samples.SelfReferenceClass.SelfType
-                         SolutionHelper.Samples.SelfReferenceStaticClass
+                         SolutionHelper.Samples.DummyMemberSampleClass.UnusedField
+                         SolutionHelper.Samples.DummyMemberSampleClass.UnusedMethod()
+                         SolutionHelper.Samples.DummyMemberSampleClass.UnusedProperty
+                         SolutionHelper.Samples.DummyMemberSampleRecord.EqualityContract
+                         SolutionHelper.Samples.DummyMemberSampleRecord.UnusedField
+                         SolutionHelper.Samples.DummyMemberSampleRecord.UnusedProperty
+                         SolutionHelper.Samples.DummyMemberSampleStruct.UnusedField
+                         SolutionHelper.Samples.DummyMemberSampleStruct.UnusedMethod()
+                         SolutionHelper.Samples.DummyMemberSampleStruct.UnusedProperty
+                         SolutionHelper.Samples.DummySampleEnum.UnusedOne
+                         SolutionHelper.Samples.IDummySampleInterface.UnusedMethod()
+                         SolutionHelper.Samples.IDummySampleInterface.UnusedProperty
                          SolutionHelper.Samples.SelfReferenceClass
+                         SolutionHelper.Samples.SelfReferenceStaticClass
+                         SolutionHelper.Samples.UnusedClass
+                         SolutionHelper.Samples.UnusedStaticClass
+                         SolutionHelper.Tabs.TreeItems.HeaderedData.Report()
+                         SolutionHelper.Samples.DummyContainer.CollectByAttribute
+                         SolutionHelper.Samples.UnusedStaticClass.UnusedStaticMethod()
+                         SolutionHelper.Samples.SelfReferenceStaticClass.CommandProperty
+                         SolutionHelper.Samples.SelfReferenceClass.SelfType
+                         SolutionHelper.Samples.UnusedClass.DummySampleMethod()
+                         SolutionHelper.Extensions.RoslynExtensions.IsName(Microsoft.CodeAnalysis.ISymbol?, string)
                          """.Split(Environment.NewLine);
 
+            var notfoundTotal = new List<string>();
             var notfound = new List<string>();
 
-            foreach (var s in remove)
+            foreach (string str in remove)
             {
-                if (!found.Remove(s))
+                if (!found.Remove(str))
                 {
-                    notfound.Add(s);
+                    if (projectData.AllTypes.All(sym => sym.ToDisplayString() != str))
+                    {
+                        if (projectData.AllMembers.All(sym => sym.ToDisplayString() != str))
+                        {
+                            notfoundTotal.Add(str);
+                            continue;
+                        }
+                    }
+
+                    notfound.Add(str);
                 }
             }
 
             var sb = new StringBuilder();
-            foreach (var s in notfound)
+
+            if (notfoundTotal.Count > 0)
             {
-                sb.AppendLine($"Not found {s}");
+                sb.AppendLine("Вообще не найдены:");
+                foreach (var str in notfoundTotal)
+                {
+                    sb.AppendLine(str);
+                }
+                sb.AppendLine("");
             }
 
-            foreach (var s in found)
+
+            if (notfound.Count > 0)
             {
-                sb.AppendLine($"Found also {s}");
+                sb.AppendLine("Ошибочно найдены использования:");
+                foreach (var str in notfound)
+                {
+                    if (AnalyzerState.UsedTypes.Any(sym => sym.ToDisplayString() == str))
+                    {
+                        sb.AppendLine("type " + str);
+                    }
+                    else if(AnalyzerState.UsedMembers.Any(sym => sym.ToDisplayString() == str))
+                    {
+                        sb.AppendLine("member " + str);
+                    }
+                    else
+                    {
+                        sb.AppendLine("ээээээ " + str);
+                    }
+                }
+            }
+
+            if (found.Count > 0)
+            {
+                sb.AppendLine("Причислены к неиспользуемым:");
+                foreach (var str in found)
+                {
+                    sb.AppendLine(str);
+                }
             }
 
             if (sb.Length > 0)

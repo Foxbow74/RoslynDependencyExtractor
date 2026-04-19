@@ -43,15 +43,16 @@ public static class MemberUsageHelper
 
     private static bool AddUsedMethod(this AnalyzerProjectData projectData, IMethodSymbol item, ConcurrentSymbolHashSet<ISymbol> allMembers, bool addContainingType)
     {
-        if (item.IsName("OpenSolutionAsync"))
-        {
-
-        }
-
         foreach (IMethodSymbol methodSymbol in RoslynExtensions.GetOriginalSymbols(item, projectData.Data))
         {
             if (AnalyzerState.UsedMembers.Contains(methodSymbol))
+            {
+                if (addContainingType && !projectData.Data.UsedTypes.Contains(methodSymbol.ContainingType))
+                {
+                    projectData.Data.AddUsed(methodSymbol.ContainingType);
+                }
                 return true;
+            }
 
             if (methodSymbol.ExplicitInterfaceImplementations.Any())
                 return false;
@@ -86,7 +87,7 @@ public static class MemberUsageHelper
                 return true;
             }
 
-            if (AnalyzerState.UsedMembers.Add(methodSymbol))
+            if (AnalyzerState.AddUsedMembers(methodSymbol))
             {
                 return true;
             }

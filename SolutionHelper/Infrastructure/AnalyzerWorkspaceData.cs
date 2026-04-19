@@ -106,6 +106,8 @@ public class AnalyzerWorkspaceData : NotifierBase
     {
         if (symbol == null) throw new ArgumentNullException(nameof(symbol));
 
+        symbol = symbol.OriginalDefinition;
+
         if (symbol is INamedTypeSymbol nt)
         {
             if (UsedTypes.Add(nt))
@@ -123,10 +125,14 @@ public class AnalyzerWorkspaceData : NotifierBase
         }
         else
         {
-            if (UsedMembers.Add(symbol) && addContainingType)
+            if (UsedMembers.Add(symbol))
             {
-                AddUsed(symbol.ContainingType); // если используется member типа то используется и сам тип
-                AnalyzerState.UsedMembers.Add(symbol);
+                AnalyzerState.AddUsedMembers(symbol);
+                if (addContainingType)
+                {
+                    AddUsed(symbol.ContainingType); // если используется member типа то используется и сам тип
+                }
+
             }
         }
 

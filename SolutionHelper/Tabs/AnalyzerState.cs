@@ -3,6 +3,7 @@ using System.Diagnostics;
 using Microsoft.CodeAnalysis;
 using SolutionHelper.Infrastructure;
 using System.Windows.Threading;
+using SolutionHelper.Extensions;
 
 namespace SolutionHelper.Tabs;
 
@@ -13,6 +14,11 @@ public static class AnalyzerState
     public static ConcurrentSymbolHashSet<INamedTypeSymbol> UsedTypes { get; } = new();
     
     public static ConcurrentSymbolHashSet<ISymbol> UsedMembers { get; } = new();
+
+    public static bool AddUsedMembers(ISymbol symbol)
+    {
+        return UsedMembers.Add(symbol);
+    }
 
     public static ConcurrentSymbolHashSet<INamedTypeSymbol> UsedAsAssignableFrom { get; } = [];
 

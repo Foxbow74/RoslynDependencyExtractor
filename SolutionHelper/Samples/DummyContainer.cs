@@ -5,12 +5,12 @@ namespace SolutionHelper.Samples;
 
 public class DummyContainer
 {
-    public DummyMemberSampleClass DummyMemberSampleClass { get; set; } = new();
-    public DummyMemberSampleStruct DummyMemberSampleStruct { get; set; }
-    public DummyMemberSampleRecord DummyMemberSampleRecord { get; set; } = new();
-    public IDummySampleInterface? IDummySampleInterface { get; set; }
-    public DummySampleEnum DummySampleEnum { get; set; }
-    public DummySampleDelegate? DummySampleDelegate { get; set; }
+    public DummyMemberSampleClass DummyMemberSampleClassProperty { get; set; } = new();
+    public DummyMemberSampleStruct DummyMemberSampleStructProperty { get; set; }
+    public DummyMemberSampleRecord DummyMemberSampleRecordProperty { get; set; } = new();
+    public IDummySampleInterface? DummySampleInterfaceProperty { get; set; }
+    public DummySampleEnum DummySampleEnumProperty { get; set; }
+    public DummySampleDelegate? DummySampleDelegateProperty { get; set; }
     public CollectByAttribute CollectByAttribute { get; set; }
 
     public DummyContainer()

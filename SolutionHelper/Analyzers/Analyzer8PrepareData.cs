@@ -30,19 +30,19 @@ public class Analyzer8PrepareData : AbstractAnalyzerEx<INamedTypeSymbol>
 
                 }
             }
-            else
-            {
-                foreach (var member in symbol.GetMembers())
-                {
-                    if (!AnalyzerState.UsedMembers.Contains(member))
-                    {
-                        if (projectData.AllMembers.Contains(member))
-                        {
-                            AnalyzerState.UsedMembers.Add(member);
-                        }
-                    }
-                }
-            }
+            //else
+            //{
+            //    foreach (var member in symbol.GetMembers())
+            //    {
+            //        if (!AnalyzerState.UsedMembers.Contains(member))
+            //        {
+            //            if (projectData.AllMembers.Contains(member))
+            //            {
+            //                AnalyzerState.AddUsedMembers(member);
+            //            }
+            //        }
+            //    }
+            //}
         }
         return Task.CompletedTask;
     }

@@ -358,7 +358,7 @@ public static class RoslynExtensions
         }
     }
 
-    public static bool IsSelfReference(this SemanticModel semanticModel, ISymbol referencedSymbol,
+    public static bool IsSelfReference(this SemanticModel semanticModel, ISymbol symbol,
         SyntaxNode originNode, CancellationToken token)
     {
         var enclosing = semanticModel.GetEnclosingSymbol(originNode.SpanStart, token);
@@ -368,11 +368,11 @@ public static class RoslynExtensions
         }
 
         var enclosingComparable = GetComparableSymbol(enclosing);
-        var referencedComparable = GetComparableSymbol(referencedSymbol);
+        var referencedComparable = GetComparableSymbol(symbol);
         return SymbolEqualityComparer.Default.Equals(enclosingComparable, referencedComparable);
     }
 
-    public static bool IsSelfReferenceEx(this SemanticModel semanticModel, ISymbol referencedSymbol,
+    public static bool IsSelfReferenceEx(this SemanticModel semanticModel, ISymbol symbol,
         SyntaxNode originNode, CancellationToken token)
     {
         var enclosing = semanticModel.GetEnclosingSymbol(originNode.SpanStart, token);
@@ -383,14 +383,14 @@ public static class RoslynExtensions
 
         if (enclosing.ContainingType != null)
         {
-            if (referencedSymbol is INamedTypeSymbol)
+            if (symbol is INamedTypeSymbol)
             {
-                if (enclosing.ContainingType.SelfAndBaseTypes().Any(tp => tp.EqualsTo(referencedSymbol)))
+                if (enclosing.ContainingType.SelfAndBaseTypes().Any(tp => tp.EqualsTo(symbol)))
                 {
                     return true;
                 }
             }
-            else if (referencedSymbol.ContainingType is {} t)
+            else if (symbol.ContainingType is {} t)
             {
                 if (enclosing.ContainingType.SelfAndBaseTypes().Any(tp => tp.EqualsTo(t)))
                 {
@@ -400,7 +400,7 @@ public static class RoslynExtensions
         }
 
         var enclosingComparable = GetComparableSymbol(enclosing);
-        var referencedComparable = GetComparableSymbol(referencedSymbol);
+        var referencedComparable = GetComparableSymbol(symbol);
         return SymbolEqualityComparer.Default.Equals(enclosingComparable, referencedComparable);
     }
 

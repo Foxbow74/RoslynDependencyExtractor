@@ -61,7 +61,7 @@ public class MyTraceListener : TraceListener
 
         var fInline = _paragraph.Inlines.FirstInline;
 
-        var timeRun = new Run(Now.ToShortTimeString() + "\t")
+        var timeRun = new Run(NowTime.ToShortTimeString() + "\t")
         {
             Foreground = Brushes.Gray,
         };
@@ -106,5 +106,5 @@ public class MyTraceListener : TraceListener
 
     private static DateTime? _now;
 
-    public DateTime Now => _now ?? DateTime.Now;
+    public DateTime NowTime => _now ?? DateTime.Now;
 }
