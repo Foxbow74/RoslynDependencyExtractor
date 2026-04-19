@@ -16,32 +16,32 @@ public class AnalyzerCTypeUsage : AbstractAnalyzerEx<INamedTypeSymbol>
     
     protected override async Task Process(AnalyzerProjectData projectData, INamedTypeSymbol[] symbols, CancellationToken token)
     {
-        foreach (var type in symbols)
+        foreach (var namedTypeSymbol in symbols)
         {
             if (token.IsCancellationRequested)
             {
                 return;
             }
 
-            if (!AnalyzerState.UsedTypes.Contains(type))
+            if (!AnalyzerState.UsedTypes.Contains(namedTypeSymbol))
             {
-                if (await IsUsed(projectData, type, token).ConfigureAwait(false))
+                if (await IsUsed(projectData, namedTypeSymbol, token).ConfigureAwait(false))
                 {
-                    projectData.Data.AddUsed(type);
+                    projectData.Data.AddUsed(namedTypeSymbol);
                 }
             }
         }
     }
 
-    private async Task<bool> IsUsed(AnalyzerProjectData projectData, INamedTypeSymbol type, CancellationToken token)
+    private async Task<bool> IsUsed(AnalyzerProjectData projectData, INamedTypeSymbol namedTypeSymbol, CancellationToken token)
     {
         var used = false;
         var solution = projectData.Solution;
 
-        var allProjects = type.DeclaredAccessibility!=Microsoft.CodeAnalysis.Accessibility.Private?  projectData.Data.AnalyzedProjects: [projectData];
+        var allProjects = namedTypeSymbol.DeclaredAccessibility!=Microsoft.CodeAnalysis.Accessibility.Private?  projectData.Data.AnalyzedProjects: [projectData];
 
-        var references = await projectData.GetReferencesAsync(type, token).ConfigureAwait(false);
-        if (type.Name.EndsWith("Attribute") && type.BaseTypes().Any(e => e.ToDisplayString() == "System.Attribute"))
+        var references = await projectData.GetReferencesAsync(namedTypeSymbol, token).ConfigureAwait(false);
+        if (namedTypeSymbol.Name.EndsWith("Attribute") && namedTypeSymbol.BaseTypes().Any(e => e.ToDisplayString() == "System.Attribute"))
         {
             foreach (var location in references.SelectMany(r => r.Locations))
             {
@@ -67,7 +67,7 @@ public class AnalyzerCTypeUsage : AbstractAnalyzerEx<INamedTypeSymbol>
                             if (als.Attributes.Any(a =>
                                 {
                                     var attrSymbol = semanticModel.GetSymbolInfo(a, token).Symbol as IMethodSymbol;
-                                    return attrSymbol?.ContainingType.Equals(type, SymbolEqualityComparer.Default) == true;
+                                    return attrSymbol?.ContainingType.Equals(namedTypeSymbol, SymbolEqualityComparer.Default) == true;
                                 }))
                             {
                                 return false;
@@ -79,7 +79,7 @@ public class AnalyzerCTypeUsage : AbstractAnalyzerEx<INamedTypeSymbol>
                         if (target != null)
                         {
                             var symbol = semanticModel.GetDeclaredSymbol(target, token);
-                            if (symbol != null && symbol.GetAttributes().Any(e => e.AttributeClass == type))
+                            if (symbol != null && symbol.GetAttributes().Any(e => e.AttributeClass == namedTypeSymbol))
                             {
                                 return false;
                             }
@@ -93,12 +93,12 @@ public class AnalyzerCTypeUsage : AbstractAnalyzerEx<INamedTypeSymbol>
         }
         else
         {
-            used = await HasRelevantSourceReferenceAsync(projectData, references, type, token).ConfigureAwait(false);
+            used = await HasRelevantSourceReferenceAsync(projectData, references, namedTypeSymbol, token).ConfigureAwait(false);
         }
 
         if (!used)
         {
-            var constructors = type.InstanceConstructors
+            var constructors = namedTypeSymbol.InstanceConstructors
                 .Where(IsConstructorAccessible)
                 .Cast<ISymbol>()
                 .ToImmutableArray();
@@ -113,7 +113,7 @@ public class AnalyzerCTypeUsage : AbstractAnalyzerEx<INamedTypeSymbol>
                     {
                         await PrefetchReferencesAsync(project, constructors, token).ConfigureAwait(false);
                         var constructorReferences = await project.GetReferencesAsync(constructor, token).ConfigureAwait(false);
-                        if (await HasRelevantSourceReferenceAsync(project, constructorReferences, type, token).ConfigureAwait(false))
+                        if (await HasRelevantSourceReferenceAsync(project, constructorReferences, namedTypeSymbol, token).ConfigureAwait(false))
                         {
                             used = true;
                             break;
@@ -125,9 +125,9 @@ public class AnalyzerCTypeUsage : AbstractAnalyzerEx<INamedTypeSymbol>
         }
 
 
-        if (!used && type is { IsStatic: true, TypeKind: TypeKind.Class })
+        if (!used && namedTypeSymbol is { IsStatic: true, TypeKind: TypeKind.Class })
         {
-            var methods = type.GetMembers().OfType<IMethodSymbol>().Where(m => m.IsAccessibilityAllow()).ToImmutableArray();
+            var methods = namedTypeSymbol.GetMembers().OfType<IMethodSymbol>().Where(m => m.IsAccessibilityAllow()).ToImmutableArray();
             if (methods.Length > 0)
             {
                 foreach (var project in allProjects)
@@ -140,7 +140,7 @@ public class AnalyzerCTypeUsage : AbstractAnalyzerEx<INamedTypeSymbol>
                         token.ThrowIfCancellationRequested();
 
                         var methodReferences = await project.GetReferencesAsync(member, token).ConfigureAwait(false);
-                        if (await HasRelevantSourceReferenceAsync(project, methodReferences, type, token).ConfigureAwait(false))
+                        if (await HasRelevantSourceReferenceAsync(project, methodReferences, namedTypeSymbol, token).ConfigureAwait(false))
                         {
                             used = true;
                             break;
@@ -152,7 +152,7 @@ public class AnalyzerCTypeUsage : AbstractAnalyzerEx<INamedTypeSymbol>
 
         if (!used)
         {
-            var fields = type.GetMembers().OfType<IFieldSymbol>().Where(f => f.IsAccessibilityAllow() && f.IsStatic).ToImmutableArray();
+            var fields = namedTypeSymbol.GetMembers().OfType<IFieldSymbol>().Where(f => f.IsAccessibilityAllow() && f.IsStatic).ToImmutableArray();
             if (fields.Length > 0)
             {
                 foreach (var project in allProjects)
@@ -164,7 +164,7 @@ public class AnalyzerCTypeUsage : AbstractAnalyzerEx<INamedTypeSymbol>
                         token.ThrowIfCancellationRequested();
 
                         var fieldReferences = await project.GetReferencesAsync(field, token).ConfigureAwait(false);
-                        if (await HasRelevantSourceReferenceAsync(project, fieldReferences, type, token).ConfigureAwait(false))
+                        if (await HasRelevantSourceReferenceAsync(project, fieldReferences, namedTypeSymbol, token).ConfigureAwait(false))
                         {
                             used = true;
                             break;
@@ -205,6 +205,17 @@ public class AnalyzerCTypeUsage : AbstractAnalyzerEx<INamedTypeSymbol>
         foreach (var referencedSymbol in references)
         {
             var definition = referencedSymbol.Definition;
+
+            if (definition.EqualsTo(type))
+            {
+                continue;
+            }
+
+            if (referencedSymbol.Definition.ContainingType.EqualsTo(type))
+            {
+                continue;
+            }
+            
             foreach (var location in referencedSymbol.Locations)
             {
                 token.ThrowIfCancellationRequested();
@@ -238,10 +249,10 @@ public class AnalyzerCTypeUsage : AbstractAnalyzerEx<INamedTypeSymbol>
                     continue;
                 }
 
-                if (semanticModel.IsSelfReference(type, node, token))
-                {
-                    continue;
-                }
+                //if (semanticModel.IsSelfReference(type, node, token))
+                //{
+                //    continue;
+                //}
 
                 return true;
             }
@@ -249,45 +260,7 @@ public class AnalyzerCTypeUsage : AbstractAnalyzerEx<INamedTypeSymbol>
 
         return false;
     }
-
-    private static bool IsSelfReference(SemanticModel semanticModel, ISymbol definition, SyntaxNode referenceNode, CancellationToken token)
-    {
-        var enclosing = semanticModel.GetEnclosingSymbol(referenceNode.SpanStart, token);
-        if (enclosing is null)
-        {
-            return false;
-        }
-
-        var comparableEnclosing = GetComparableSymbol(enclosing);
-        var comparableDefinition = GetComparableSymbol(definition);
-        if (SymbolEqualityComparer.Default.Equals(comparableEnclosing, comparableDefinition))
-        {
-            return true;
-        }
-
-        if (definition is INamedTypeSymbol typeDefinition)
-        {
-            var enclosingType = enclosing.ContainingType?.OriginalDefinition;
-            if (enclosingType is not null
-                && SymbolEqualityComparer.Default.Equals(enclosingType, typeDefinition.OriginalDefinition))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private static ISymbol GetComparableSymbol(ISymbol symbol)
-    {
-        if (symbol is IMethodSymbol { AssociatedSymbol: { } associated })
-        {
-            return associated.OriginalDefinition;
-        }
-
-        return symbol.OriginalDefinition;
-    }
-
+    
     private async Task PrefetchReferencesAsync(AnalyzerProjectData projectData, ImmutableArray<ISymbol> symbols, CancellationToken token)
     {
         if (symbols.IsDefaultOrEmpty)

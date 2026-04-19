@@ -102,17 +102,12 @@ public class AnalyzerWorkspaceData : NotifierBase
         OnPropertyChanged(nameof(AnalyzedProjects));
     }
 
-    public void AddUsed(ISymbol symbol)
+    public void AddUsed(ISymbol symbol, bool addContainingType = true)
     {
         if (symbol == null) throw new ArgumentNullException(nameof(symbol));
 
         if (symbol is INamedTypeSymbol nt)
         {
-            if (symbol.IsName("Katharsis.Composite.Presentation.Commands.Click"))
-            {
-
-            }
-
             if (UsedTypes.Add(nt))
             {
                 AnalyzerState.UsedTypes.Add(nt);
@@ -121,14 +116,14 @@ public class AnalyzerWorkspaceData : NotifierBase
                 {
                     foreach (var member in nt.GetMembers().OfType<IMethodSymbol>())
                     {
-                        AddUsed(member);
+                        AddUsed(member, addContainingType);
                     }
                 }
             }
         }
         else
         {
-            if (UsedMembers.Add(symbol))
+            if (UsedMembers.Add(symbol) && addContainingType)
             {
                 AddUsed(symbol.ContainingType); // если используется member типа то используется и сам тип
                 AnalyzerState.UsedMembers.Add(symbol);

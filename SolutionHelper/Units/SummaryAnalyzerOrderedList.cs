@@ -17,7 +17,7 @@ namespace SolutionHelper.Units
                 new Analyzer1TypeCollector(),
                 new Analyzer2MembersCollector(),
 
-                new Analyzer3DocumentUsage(),
+                new Analyzer3SourceCodeAnalyze(),
 
                 new Analyzer4AppConfigTypeUsageCollector(),
                 new Analyzer5XamlTypeUsageCollector(),

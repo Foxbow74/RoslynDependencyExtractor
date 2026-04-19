@@ -16,9 +16,11 @@ namespace DependencyExtractorTests
         {
             AnalyzerBundle.Degree = 1;
 
-            var projectData = AnalyzerBundle.AnalyzerWorkspaceDatas.SelectMany(h => h.AnalyzedProjects).SingleOrDefault(p => p.AssemblyName != GetType().Assembly.GetName().Name);
+            AnalyzerProjectData? projectData = AnalyzerBundle.AnalyzerWorkspaceDatas.SelectMany(h => h.AnalyzedProjects).SingleOrDefault(p => p.AssemblyName != GetType().Assembly.GetName().Name);
 
             Assert.NotNull(projectData);
+
+            AnalyzerBundle.AnalyzerWorkspaceDatas[0].IsTarget = true;
 
             var unit = new SummaryAnalyzerOrderedList();
 
@@ -77,6 +79,12 @@ namespace DependencyExtractorTests
                          SolutionHelper.Samples.DummyContainer.DummySampleDelegate
                          SolutionHelper.Infrastructure.XamlDocumentCache.Clear()
                          SolutionHelper.Infrastructure.RoslynExtensions.IsName(Microsoft.CodeAnalysis.ISymbol?, string)
+                         SolutionHelper.Samples.DummyMemberSampleClass.DebuggerDisplayMethod()
+                         SolutionHelper.Tabs.TreeItems.HeaderedData.Report()
+                         SolutionHelper.Tabs.TreeItems.HeaderedData.Dispatcher
+                         SolutionHelper.Samples.SelfReferenceClass.SelfType
+                         SolutionHelper.Samples.SelfReferenceStaticClass
+                         SolutionHelper.Samples.SelfReferenceClass
                          """.Split(Environment.NewLine);
 
             var notfound = new List<string>();

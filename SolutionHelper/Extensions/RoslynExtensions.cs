@@ -358,7 +358,8 @@ public static class RoslynExtensions
         }
     }
 
-    public static bool IsSelfReference(this SemanticModel semanticModel, ISymbol referencedSymbol, SyntaxNode originNode, CancellationToken token)
+    public static bool IsSelfReference(this SemanticModel semanticModel, ISymbol referencedSymbol,
+        SyntaxNode originNode, CancellationToken token)
     {
         var enclosing = semanticModel.GetEnclosingSymbol(originNode.SpanStart, token);
         if (enclosing is null)
@@ -366,14 +367,36 @@ public static class RoslynExtensions
             return false;
         }
 
-        if (enclosing.ContainingType == referencedSymbol)
+        var enclosingComparable = GetComparableSymbol(enclosing);
+        var referencedComparable = GetComparableSymbol(referencedSymbol);
+        return SymbolEqualityComparer.Default.Equals(enclosingComparable, referencedComparable);
+    }
+
+    public static bool IsSelfReferenceEx(this SemanticModel semanticModel, ISymbol referencedSymbol,
+        SyntaxNode originNode, CancellationToken token)
+    {
+        var enclosing = semanticModel.GetEnclosingSymbol(originNode.SpanStart, token);
+        if (enclosing is null)
         {
-            return true;
+            return false;
         }
 
-        if (enclosing.ContainingType == referencedSymbol.ContainingType)
+        if (enclosing.ContainingType != null)
         {
-            return true;
+            if (referencedSymbol is INamedTypeSymbol)
+            {
+                if (enclosing.ContainingType.SelfAndBaseTypes().Any(tp => tp.EqualsTo(referencedSymbol)))
+                {
+                    return true;
+                }
+            }
+            else if (referencedSymbol.ContainingType is {} t)
+            {
+                if (enclosing.ContainingType.SelfAndBaseTypes().Any(tp => tp.EqualsTo(t)))
+                {
+                    return true;
+                }
+            }
         }
 
         var enclosingComparable = GetComparableSymbol(enclosing);

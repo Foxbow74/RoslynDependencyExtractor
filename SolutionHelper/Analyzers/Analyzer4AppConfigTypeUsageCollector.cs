@@ -28,7 +28,6 @@ public class Analyzer4AppConfigTypeUsageCollector : AbstractAnalyzerEx<string>
                     var typeSymbol = compilation.GetTypeByMetadataName(metadata);
                     if (typeSymbol != null)
                     {
-
                         projectData.Data.AddUsed(typeSymbol);
                         break;
                     }

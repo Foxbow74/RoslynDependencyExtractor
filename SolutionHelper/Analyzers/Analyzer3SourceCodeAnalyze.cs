@@ -7,11 +7,11 @@ using SolutionHelper.Infrastructure;
 namespace SolutionHelper.Analyzers;
 
 /// <summary>
-/// Îáõîäèò èñõîäíûå C#-äîêóìåíòû ïðîåêòà, èçâëåêàåò èç íèõ èñïîëüçîâàíèÿ òèïîâ,
-/// âûçîâîâ, êîíñòðóêòîðîâ, àòðèáóòîâ è äðóãèõ ñèìâîëîâ è äîáàâëÿåò íàéäåííûå çàâèñèìîñòè
-/// â îáùåå ñîñòîÿíèå àíàëèçà.
+/// Обходит исходные C#-документы проекта, извлекает из них использования типов,
+/// вызовов, конструкторов, атрибутов и других символов и добавляет найденные зависимости
+/// в общее состояние анализа.
 /// </summary>
-public class Analyzer3DocumentUsage : AbstractAnalyzerEx<Document>
+public class Analyzer3SourceCodeAnalyze : AbstractAnalyzerEx<Document>
 {
     public override string Name => "Source code analyze";
 
@@ -41,18 +41,18 @@ public class Analyzer3DocumentUsage : AbstractAnalyzerEx<Document>
                 continue;
             }
 
-            var walker = new DocumentUsageWalker(projectData, semanticModel, token);
-            walker.Visit(root);
+            var visitor = new DocumentUsageVisitor(projectData, semanticModel, token);
+            visitor.Visit(root);
         }
     }
 
-    private sealed class DocumentUsageWalker : CSharpSyntaxWalker
+    private sealed class DocumentUsageVisitor : CSharpSyntaxWalker
     {
         private readonly AnalyzerProjectData _projectData;
         private readonly SemanticModel _semanticModel;
         private readonly CancellationToken _token;
 
-        public DocumentUsageWalker(AnalyzerProjectData projectData, SemanticModel semanticModel, CancellationToken token)
+        public DocumentUsageVisitor(AnalyzerProjectData projectData, SemanticModel semanticModel, CancellationToken token)
         {
             _projectData = projectData;
             _semanticModel = semanticModel;
@@ -70,40 +70,7 @@ public class Analyzer3DocumentUsage : AbstractAnalyzerEx<Document>
             {
                 ProcessTypeSyntax(typeSyntax);
             }
-            //else if (node is CompilationUnitSyntax)
-            //{
 
-            //}
-            //else if (node is UsingDirectiveSyntax)
-            //{
-
-            //}
-            //else if (node is FileScopedNamespaceDeclarationSyntax)
-            //{
-
-            //}
-            //else if (node is TypeDeclarationSyntax)
-            //{
-
-            //}
-            //else if (node is EnumDeclarationSyntax)
-            //{
-
-            //}
-            //else if (node is EnumMemberDeclarationSyntax)
-            //{
-            //    var rr = _semanticModel.GetSymbolInfo(node, _token);
-            //}
-            //else if (node is VariableDeclarationSyntax vds)
-            //{
-            //    var rr = vds.Type;
-
-            //}
-            //else
-            //{
-            //  var  rrr = _semanticModel.GetSymbolInfo(node, _token);
-            //}
-            
             base.Visit(node);
         }
 
@@ -128,8 +95,8 @@ public class Analyzer3DocumentUsage : AbstractAnalyzerEx<Document>
 
             AddSymbolInfo(_semanticModel.GetSymbolInfo(node, _token), node);
             var typeInfo = _semanticModel.GetTypeInfo(node, _token);
-            AddTypeSymbol(typeInfo.Type);
-            AddTypeSymbol(typeInfo.ConvertedType);
+            AddTypeSymbol(typeInfo.Type, node);
+            AddTypeSymbol(typeInfo.ConvertedType, node);
 
             base.VisitObjectCreationExpression(node);
         }
@@ -143,8 +110,8 @@ public class Analyzer3DocumentUsage : AbstractAnalyzerEx<Document>
 
             AddSymbolInfo(_semanticModel.GetSymbolInfo(node, _token), node);
             var typeInfo = _semanticModel.GetTypeInfo(node, _token);
-            AddTypeSymbol(typeInfo.Type);
-            AddTypeSymbol(typeInfo.ConvertedType);
+            AddTypeSymbol(typeInfo.Type, node);
+            AddTypeSymbol(typeInfo.ConvertedType, node);
 
             base.VisitImplicitObjectCreationExpression(node);
         }
@@ -259,13 +226,13 @@ public class Analyzer3DocumentUsage : AbstractAnalyzerEx<Document>
             var type = typeInfo.Type;
             if (type is not null && !_semanticModel.IsSelfReference(type, node, _token))
             {
-                AddTypeSymbol(type);
+                AddTypeSymbol(type, node);
             }
 
             var converted = typeInfo.ConvertedType;
             if (converted is not null && !_semanticModel.IsSelfReference(converted, node, _token))
             {
-                AddTypeSymbol(converted);
+                AddTypeSymbol(converted, node);
             }
         }
 
@@ -304,72 +271,71 @@ public class Analyzer3DocumentUsage : AbstractAnalyzerEx<Document>
 
         private bool TryAddSymbol(ISymbol? symbol, SyntaxNode originNode)
         {
-            if (symbol is not null && _semanticModel.IsSelfReference(symbol, originNode, _token))
-            {
-                return false;
-            }
+            if (symbol == null) return false;
 
-            switch (symbol)
-            {
-                case null:
-                    return false;
-                case ITypeSymbol typeSymbol:
-                    return AddTypeSymbol(typeSymbol);
-            }
+            if (symbol is ITypeSymbol typeSymbol) return AddTypeSymbol(typeSymbol, originNode);
 
-            if (_projectData.AddUsedMember(symbol, _projectData.Data.AllMembers))
+
+            var selfReference = _semanticModel.IsSelfReferenceEx(symbol, originNode, _token);
+
+            if (_projectData.AddUsedMember(symbol, _projectData.Data.AllMembers, !selfReference))
             {
                 return true;
             }
 
             if (symbol is IMethodSymbol { MethodKind: MethodKind.Constructor } constructor)
             {
-                if (AddTypeSymbol(constructor.ContainingType))
+                if (AddTypeSymbol(constructor.ContainingType, originNode))
                 {
                     return true;
                 }
             }
 
-            return AddTypeSymbol(symbol.ContainingType);
+            if (_semanticModel.IsSelfReference(symbol, originNode, _token))
+            {
+                return false;
+            }
+
+            return AddTypeSymbol(symbol.ContainingType, originNode);
         }
 
-        private bool AddTypeSymbol(ITypeSymbol? typeSymbol)
+        private bool AddTypeSymbol(ITypeSymbol? typeSymbol, SyntaxNode node)
         {
             switch (typeSymbol)
             {
                 case null:
                     return false;
                 case IArrayTypeSymbol arrayType:
-                    return AddTypeSymbol(arrayType.ElementType);
+                    return AddTypeSymbol(arrayType.ElementType, node);
                 case IPointerTypeSymbol pointerType:
-                    return AddTypeSymbol(pointerType.PointedAtType);
+                    return AddTypeSymbol(pointerType.PointedAtType, node);
                 case INamedTypeSymbol { SpecialType: SpecialType.System_Void }:
                     return false;
                 case INamedTypeSymbol namedType:
-                    return AddNamedType(namedType);
+                    return AddNamedType(namedType, node);
                 default:
                     return false;
             }
         }
 
-        private bool AddNamedType(INamedTypeSymbol namedType)
+        private bool AddNamedType(INamedTypeSymbol namedType, SyntaxNode node)
         {
             if (namedType.TypeKind == TypeKind.Error || namedType.TypeKind == TypeKind.TypeParameter)
             {
                 return false;
             }
-
-            _projectData.Data.AddUsed(namedType);
-
-            if (!SymbolEqualityComparer.Default.Equals(namedType, namedType.OriginalDefinition))
-            {
-                _projectData.Data.AddUsed(namedType.OriginalDefinition);
-            }
-
+            
             foreach (var typeArgument in namedType.TypeArguments)
             {
-                AddTypeSymbol(typeArgument);
+                AddTypeSymbol(typeArgument, node);
             }
+
+            if (_semanticModel.IsSelfReferenceEx(namedType, node, _token))
+            {
+                return false;
+            }
+
+            _projectData.Data.AddUsed(namedType);
 
             return true;
         }
