@@ -12,7 +12,12 @@ public static class AnalyzerState
     private static readonly DispatcherTimer _timer;
 
     public static ConcurrentSymbolHashSet<INamedTypeSymbol> UsedTypes { get; } = new();
-    
+
+    public static bool AddUsedTypes(INamedTypeSymbol symbol)
+    {
+        return UsedTypes.Add(symbol);
+    }
+
     public static ConcurrentSymbolHashSet<ISymbol> UsedMembers { get; } = new();
 
     public static bool AddUsedMembers(ISymbol symbol)

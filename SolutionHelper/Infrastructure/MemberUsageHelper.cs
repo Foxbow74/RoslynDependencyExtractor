@@ -12,28 +12,28 @@ public static class MemberUsageHelper
         {
             null => false,
             IMethodSymbol method => projectData.AddUsedMethod(method, allMembers, addContainingType),
-            IPropertySymbol property => projectData.AddUsedProperty(property, allMembers),
-            IFieldSymbol field => projectData.AddUsedField(field, allMembers),
+            IPropertySymbol property => projectData.AddUsedProperty(property, allMembers, addContainingType),
+            IFieldSymbol field => projectData.AddUsedField(field, allMembers, addContainingType),
             _ => false
         };
     }
 
-    private static bool AddUsedField(this AnalyzerProjectData projectData, IFieldSymbol symbol, ConcurrentSymbolHashSet<ISymbol> allMembers)
+    private static bool AddUsedField(this AnalyzerProjectData projectData, IFieldSymbol symbol, ConcurrentSymbolHashSet<ISymbol> allMembers, bool addContainingType = true)
     {
         if (AnalyzerState.UsedMembers.Contains(symbol))
             return true;
 
         if (allMembers.Contains(symbol))
         {
-            projectData.Data.AddUsed(symbol);
+            projectData.Data.AddUsed(symbol, addContainingType);
             return true;
         }
 
         if (symbol.OriginalDefinition is { } od && od != symbol)
         {
-            if (projectData.AddUsedField(od, allMembers))
+            if (projectData.AddUsedField(od, allMembers, addContainingType))
             {
-                projectData.Data.AddUsed(symbol);
+                projectData.Data.AddUsed(symbol, addContainingType);
                 return true;
             }
         }
@@ -96,7 +96,7 @@ public static class MemberUsageHelper
         return false;
     }
 
-    private static bool AddUsedProperty(this AnalyzerProjectData projectData, IPropertySymbol item, ConcurrentSymbolHashSet<ISymbol> allMembers)
+    private static bool AddUsedProperty(this AnalyzerProjectData projectData, IPropertySymbol item, ConcurrentSymbolHashSet<ISymbol> allMembers, bool addContainingType = true)
     {
         foreach (IPropertySymbol symbol in RoslynExtensions.GetOriginalSymbols(item, projectData.Data))
         {
@@ -105,7 +105,7 @@ public static class MemberUsageHelper
 
             if (symbol.OverriddenProperty is { } op && projectData.AddUsedProperty(op, allMembers))
             {
-                projectData.Data.AddUsed(symbol);
+                projectData.Data.AddUsed(symbol, addContainingType);
                 return true;
             }
 
@@ -114,13 +114,13 @@ public static class MemberUsageHelper
 
             if (allMembers.Contains(symbol))
             {
-                projectData.Data.AddUsed(symbol);
+                projectData.Data.AddUsed(symbol, addContainingType);
                 return true;
             }
 
             if (symbol.OriginalDefinition is { } od && od != symbol && projectData.AddUsedProperty(od, allMembers))
             {
-                projectData.Data.AddUsed(symbol);
+                projectData.Data.AddUsed(symbol, addContainingType);
                 return true;
             }
         }

@@ -11,6 +11,8 @@ public class SelfReferenceClass
 
 public static class SelfReferenceStaticClass
 {
+    private static readonly DependencyProperty CommandPrivateProperty = DependencyProperty.RegisterAttached("Command", typeof(ICommand), typeof(SelfReferenceStaticClass), new PropertyMetadata(OnSetCommandCallback));
+
     public static readonly DependencyProperty CommandProperty = DependencyProperty.RegisterAttached("Command", typeof(ICommand), typeof(SelfReferenceStaticClass), new PropertyMetadata(OnSetCommandCallback));
 
     private static void OnSetCommandCallback(DependencyObject d, DependencyPropertyChangedEventArgs e)

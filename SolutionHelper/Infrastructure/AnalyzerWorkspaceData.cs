@@ -1,10 +1,10 @@
-﻿using System.IO;
-using System.ComponentModel;
-using System.Diagnostics;
-using System.Text.RegularExpressions;
-using Microsoft.CodeAnalysis;
+﻿using Microsoft.CodeAnalysis;
 using SolutionHelper.Extensions;
 using SolutionHelper.Tabs;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.IO;
+using System.Text.RegularExpressions;
 
 namespace SolutionHelper.Infrastructure;
 
@@ -17,6 +17,18 @@ public class AnalyzerWorkspaceData : NotifierBase
     public WorkspaceViewModel WorkspaceViewModel { get; }
 
     public ConcurrentSymbolHashSet<INamedTypeSymbol> UsedTypes { get; } = new();
+
+    public bool AddUsedTypes(INamedTypeSymbol namedTypeSymbol)
+    {
+        if (namedTypeSymbol.IsName("Katharsis.Composite.Presentation.Commands.Click"))
+        {
+
+        }
+        
+        AnalyzerState.AddUsedTypes(namedTypeSymbol);
+
+        return UsedTypes.Add(namedTypeSymbol);
+    }
 
     public ConcurrentSymbolHashSet<ISymbol> UsedMembers { get; } = new();
 
@@ -110,10 +122,8 @@ public class AnalyzerWorkspaceData : NotifierBase
 
         if (symbol is INamedTypeSymbol nt)
         {
-            if (UsedTypes.Add(nt))
+            if (AddUsedTypes(nt))
             {
-                AnalyzerState.UsedTypes.Add(nt);
-
                 if (nt.IsRecord)
                 {
                     foreach (var member in nt.GetMembers().OfType<IMethodSymbol>())

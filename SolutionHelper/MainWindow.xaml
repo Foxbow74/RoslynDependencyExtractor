@@ -175,29 +175,9 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
 
-                <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
-                    <TreeView ItemsSource="{Binding Tree}">
-                        
-                    </TreeView>
-                    <!--<ItemsControl ItemsSource="{Binding HeaderedDatas}" >
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate DataType="{x:Type tabs:HeaderedData}">
-                                <Expander>
-                                    <Expander.Header>
-                                        <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="{Binding Title}" FontWeight="Bold" FontSize="12"/>
-                                            <TextBlock Text="{Binding State}" Margin="10,0"  FontSize="12"/>
-                                            <TextBlock Text="{Binding ProgressString}" Margin="0"  FontSize="12" Foreground="DimGray"/>
-                                        </StackPanel>
-                                    </Expander.Header>
-                                    <ItemsControl ItemsSource="{Binding Results}" Margin="40,0,0,5" ItemTemplateSelector="{StaticResource unusedTemplateSelector}">
+                <TreeView Grid.Row="2" ItemsSource="{Binding Tree}" ScrollViewer.VerticalScrollBarVisibility="Auto"/>
 
-                                    </ItemsControl>
-                                </Expander>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>-->
-                </ScrollViewer>
+
             </Grid>
 
         </DataTemplate>
